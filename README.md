@@ -1,4 +1,4 @@
-# Loot Compass 1.6.3 · GateCraft Loot runs
+# Loot Compass 1.6.4 · GateCraft Loot runs
 
 [Download the latest JAR](https://github.com/kibubek/gc-lootruns-mod/releases/latest) · [Dungeon tracker](https://gatecraft.chillenzie.cz/)
 
@@ -9,9 +9,17 @@
 
 *Pick a route with **J** and review your loot after the run. The screenshots use test routes and sample results.*
 
-Install Fabric Loader and Fabric API for Minecraft Java 26.3. Download the `.jar` from **Assets**, put it in your instance's `mods` folder, and restart the game. Keep only one version of Loot Compass installed. Press **J** on GateCraft to see your routes.
+## Pick your loader
 
-A client-side Fabric mod for Minecraft Java 26.3. Tested with Fabric Loader 0.20.1, Fabric API 0.170.0+26.3 and Java 25. The mod records your interactions and inventory changes. You move and open containers yourself. No server installation is needed.
+Use Minecraft Java 26.3 with Java 25. Download **one JAR** for the loader in your Minecraft instance. Close Minecraft, replace any older Loot Compass JAR in the instance's `mods` folder, then launch the game. Press **J** on GateCraft to see your routes.
+
+| Loader | Download for 1.6.4 | Tested with |
+| --- | --- | --- |
+| Fabric | [Fabric JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.4/lootcompass-fabric-1.6.4+mc26.3.jar) | Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3 |
+| NeoForge | [NeoForge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.4/lootcompass-neoforge-1.6.4+mc26.3.jar) | NeoForge 26.3.0.119 |
+| Forge | [Forge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.4/lootcompass-forge-1.6.4+mc26.3.jar) | Forge 66.1.13 |
+
+All three builds are client-side and use the same routes, key bindings, reports and web tracker. You move and open containers yourself. No server installation is needed. Fabric API is only required for the Fabric build.
 
 ## Start with the included GateCraft routes
 
@@ -65,15 +73,15 @@ When a newer version is available, click **[Update]** in local chat or choose **
   <a href="docs/screenshots/update-confirm.png"><img src="docs/screenshots/update-confirm.png" width="396" alt="Confirmation shows the JAR, its size and options to cancel or install on exit."></a>
 </p>
 
-*The screenshots use a simulated version 9.9.9 to demonstrate the two steps.*
+*These examples show the NeoForge menu and the Forge confirmation screen with a simulated 9.9.9 release. Your loader stays the same throughout the update.*
 
-**Upgrading from 1.6.2 or earlier?** Install 1.6.3 manually once. Future versions can be installed from the game. If an update lacks a verifiable JAR, use **View release** for manual installation. A manually renamed JAR or a nonstandard launcher layout may also require a manual update.
+**Upgrading from 1.6.2 or earlier?** Install the latest version for your loader manually once. Future versions can be installed from the game. If an update lacks a verifiable JAR, use **View release** for manual installation. A manually renamed JAR or a nonstandard launcher layout may also require a manual update.
 
 Backups and the install log live under `lootcompass-updates/job-…` in your instance. If either JAR changes before the game exits or a second Loot Compass JAR appears, installation stops. Check `result.txt` and `install.log` in the latest job folder. To roll back, close Minecraft, move the new JAR out of `mods`, copy the previous `.jar.bak` into `mods` and remove its final `.bak` extension.
 
 Automatic checks are on by default. They start on GateCraft after you save either sharing choice and repeat every six hours while you play. **Decide later** keeps automatic checks off until you save a choice. Open **J → Updates** to see your installed version or switch **Auto checks** off. **Check now** works even with automatic checks off.
 
-The checker reads the 30 most recent [GitHub releases](https://github.com/kibubek/gc-lootruns-mod/releases) and looks for a stable Fabric JAR for your exact Minecraft version. It skips previews and sends no Minecraft name, UUID, credentials, routes or loot to GitHub. If a check fails, you can keep playing and see its status in **Updates**.
+The checker reads the 30 most recent [GitHub releases](https://github.com/kibubek/gc-lootruns-mod/releases) and looks for a stable JAR matching both your mod loader and your exact Minecraft version. It skips previews and sends no Minecraft name, UUID, credentials, routes or loot to GitHub. If a check fails, you can keep playing and see its status in **Updates**.
 
 ## Community timers and leaderboards
 
@@ -233,19 +241,23 @@ The mod counts positive inventory changes from the start of a run. It ignores in
 
 ## Files and rebuilding
 
-Install one copy of `lootcompass-1.6.3+mc26.3.jar` in the instance's `mods` folder. Restart Minecraft after replacing an older version. Data lives in `config/lootcompass.json`. A previous save is kept in `config/lootcompass.json.bak`. These files may include server addresses, coordinates and item metadata. Keep them private. Close the game and back up your data before editing it by hand.
+Each instance uses its own `mods` and `config` folders. Data lives in `config/lootcompass.json`. A previous save is kept in `config/lootcompass.json.bak`. These files may include server addresses, coordinates and item metadata. Keep them private. Close the game and back up your data before editing it by hand.
 
-To build on Windows, use PowerShell 7, JDK 25 on PATH and a CurseForge profile with the versions listed above. Launch the profile once to populate the local dependencies. Run this command from the folder containing `build.ps1`. Replace `GateCraft` with your profile folder name and adjust `-MinecraftHome` if your CurseForge installation uses a different location.
+To build on Windows, use PowerShell 7, JDK 25 on PATH and a CurseForge profile with the versions listed above. Launch the profile once to populate the local dependencies. Run the command for your loader from the folder containing `build.ps1`. Replace `GateCraft` with your profile folder name and adjust `-MinecraftHome` if your CurseForge installation uses a different location.
 
 ```powershell
-./build.ps1 -MinecraftHome "$env:USERPROFILE\curseforge\minecraft" -Instance "GateCraft"
+./build.ps1 -ModLoader fabric -Instance "GateCraft"
+./build.ps1 -ModLoader neoforge
+./build.ps1 -ModLoader forge
 ```
 
-Alternatively, supply `-Ecj C:\path\to\ecj-3.45.0.jar` to use Eclipse Compiler for Java with the CurseForge Java 25 runtime. The script runs the tests and writes the mod JAR to `build`. Only classes from `src` and files from `resources` go into the mod. The parchment textures are included. To regenerate them from the project root, run `java art/ScrollArt.java` with JDK 17 or newer.
+For Forge and NeoForge, install the matching client with the official installer first. If the loader uses a separate installation, pass `-LoaderHome` pointing to its folder containing `versions` and `libraries`. Vanilla Minecraft and Java still come from `-MinecraftHome`.
+
+Alternatively, supply `-Ecj C:\path\to\ecj-3.45.0.jar` to use Eclipse Compiler for Java with the CurseForge Java 25 runtime. The script runs the tests and writes the mod JAR to `build`. The script compiles shared code in `src` with one platform adapter in `loaders`. Forge and NeoForge also share `loaders/fml` for update verification. The parchment textures are included. To regenerate them from the project root, run `java art/ScrollArt.java` with JDK 17 or newer.
 
 ## Publishing a GitHub release
 
-Maintainers can use `release.ps1` with PowerShell 7, Git and an authenticated GitHub CLI. Update the version in `resources/fabric.mod.json`, prepare the release notes, commit the changes and push to `main`. From a clean checkout, run the command below. It checks the remote commit, builds and tests the mod, verifies the archive, then publishes a versioned GitHub release with the JAR attached.
+Maintainers can use `release.ps1` with PowerShell 7, Git and an authenticated GitHub CLI. Update the version in `resources/fabric.mod.json` and both loader TOML files, prepare the release notes, commit the changes and push to `main`. From a clean checkout, run the command below. It checks the remote commit, builds and tests the mod, checks each archive for the matching loader metadata, then publishes one release with all three JARs. Use `-ForgeHome` and `-NeoForgeHome` for separate installations.
 
 ```powershell
 ./release.ps1 -Instance "GateCraft" -NotesFile ./CHANGELOG.md

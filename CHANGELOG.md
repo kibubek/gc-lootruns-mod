@@ -1,4 +1,13 @@
-# Loot Compass 1.6.3 · GateCraft Loot runs
+# Loot Compass 1.6.4 · GateCraft Loot runs
+
+For Minecraft Java 26.3 and Java 25.
+
+- Loot Compass now supports NeoForge 26.3.0.119 and Forge 66.1.13 alongside Fabric Loader 0.20.1 with Fabric API 0.170.0+26.3.
+- Download **one** JAR marked with your loader. All builds include the same GateCraft presets, navigation, recording, reports, privacy options and community tracker.
+- In-game updates only offer files for the active loader and Minecraft version. Fabric users on 1.6.3 can update through **J → Updates**. On older versions, replace your JAR manually with the Fabric build.
+- When changing instances, back up your data and copy `config/lootcompass.json` while both games are closed. Each instance has its own local history and preferences.
+
+## 1.6.3
 
 For Minecraft Java 26.3 with Fabric.
 
