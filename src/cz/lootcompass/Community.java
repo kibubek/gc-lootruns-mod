@@ -21,9 +21,9 @@ final class Community {
     private record Session(String session) {}
     private record Signed(String session,long seq,String payload,String signature) {}
     interface Proof {void join(String serverId) throws Exception;}
-    private record Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing,List<Book.Drop> drops) {
+    private record Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing,List<Book.Drop> drops,Integer spots) {
         Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing) {
-            this(id,route,kind,ticks,items,missing,null);
+            this(id,route,kind,ticks,items,missing,null,null);
         }
     }
     private static final Pattern HIDDEN=Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]|§[0-9A-FK-ORX]",Pattern.CASE_INSENSITIVE);
@@ -96,7 +96,7 @@ final class Community {
                     if (last==null || last.ready<=0) yield new Availability("No live data","The tracker has no reset time.",muted);
                     long left=(last.ready-now+999)/1000;
                     if (left<=0) yield new Availability("Likely ready","The estimated respawn time has passed.",mint);
-                    String label=String.format(Locale.ROOT,"Reset %02d:%02d",left/60,left%60);
+                    String label=resetLabel(left);
                     String detail="partial".equals(last.kind)?"Partial run reported. Some spots may still have loot.":
                             "Estimated reset after a clear"+(last.alias==null?".":" by "+last.alias+".");
                     yield new Availability(label,detail,gold);
@@ -178,10 +178,17 @@ final class Community {
         queue=future.handle((_,_)->null);
         return future;
     }
+    static String resetLabel(long seconds) {
+        return seconds>=3600
+                ?String.format(Locale.ROOT,"Reset %d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60)
+                :String.format(Locale.ROOT,"Reset %02d:%02d",seconds/60,seconds%60);
+    }
     void begin(Evidence e,Consumer<String> feedback) {
         if(e.route==null || e.started || !e.fresh) return;
         e.started=true;
-        send(new Event(e.id,e.route,"start",null,null,null)).thenAcceptAsync(state->{
+        // Pin this attempt to the current Maze layout. Earlier clients omitted the count.
+        Integer spots="chaos-maze".equals(e.route)?e.spots:null;
+        send(new Event(e.id,e.route,"start",null,null,null,null,spots)).thenAcceptAsync(state->{
             if (!"start".equals(state)) {
                 e.started=false;
                 feedback.accept("Loot Compass • Online start failed. Local only. Reset to try again.");
@@ -202,7 +209,7 @@ final class Community {
         result.error=null;
         result.busy=true;
         var event=publish?new Event(result.id,result.route,result.anonymous?"share-anonymous":"share",
-                report.ticks(),LootCompass.count(report.loot()),null,Boolean.TRUE.equals(result.includeDrops)?publicDrops(report):null):
+                report.ticks(),LootCompass.count(report.loot()),null,Boolean.TRUE.equals(result.includeDrops)?publicDrops(report):null,null):
                 result.partial?new Event(result.id,result.route,"partial",null,null,result.missing):
                 new Event(result.id,result.route,"clear",null,null,null);
         send(event).whenCompleteAsync((state,err)->{

@@ -9,6 +9,9 @@ final class ChaosChecks {
     private static final String SERVER="gatecraft.cz:27770",CHAOS="minecraft:world_chaos",INFERNO="minecraft:world_inferno_2";
 
     static void run() throws Exception {
+        assert Community.resetLabel(7200).equals("Reset 2:00:00");
+        assert Community.resetLabel(3661).equals("Reset 1:01:01");
+        assert Community.resetLabel(3599).equals("Reset 59:59");
         // Check the actual distributed file. Gson ignores unknown fields when reading a Route.
         try (var in=ChaosChecks.class.getResourceAsStream("/assets/lootcompass/gatecraft-chaos.json")) {
             assert in!=null;
@@ -33,7 +36,9 @@ final class ChaosChecks {
         assert GateCraftRoutes.install(zone,SERVER,CHAOS,false)==0;
         var ids=List.of("enderie","marshes-of-oblivion","skeledar","chaos-maze");
         var names=List.of("Enderia","Marshes of Oblivion","Skeledar","Chaos Maze");
-        assert zone.importedPresets.equals(Set.copyOf(ids));
+        assert zone.importedPresets.size()==5 && zone.importedPresets.containsAll(ids)
+                && zone.importedPresets.contains("chaos-maze@45");
+        checkMazeUpgrade();
         assert zone.routes.stream().map(r->r.name).toList().equals(names);
         // Beta 4 has two presets and beta 5 has three. Import only unseen routes.
         for (int known:List.of(2,3)) {
@@ -57,7 +62,7 @@ final class ChaosChecks {
             boolean skeledar=r.name.equals("Skeledar");
             boolean maze=r.name.equals("Chaos Maze");
             String id=ids.get(names.indexOf(r.name));
-            int n=enderia?10:skeledar?15:maze?43:46;
+            int n=enderia?10:skeledar?15:maze?45:46;
             assert r.total()==n && r.spots.size()==n && r.done()==0 && r.history.isEmpty() && r.loot.isEmpty();
             assert r.startPoint==null && r.finishPoint==null && GateCraftRoutes.chestStart(r,CHAOS);
             assert GateCraftRoutes.identify(r,INFERNO)==null && GateCraftRoutes.identify(r,null)==null;
@@ -78,17 +83,16 @@ final class ChaosChecks {
                 }
                 assert !GateCraftRoutes.startsAt(r,CHAOS,s->s.x==767 && s.y==73 && s.z==1872);
             } else if (maze) {
-                // https://vlkodlak148.github.io/Gatecraft-Coords/chaosphere/chaos-maze.html
-                // Only chests 1–43. Both entrances and placeholders 44–48 are excluded.
+                // Preserve the published numbering for 1–43, then append the two new chests.
                 int[][] expected={{-247,78,329},{-373,79,281},{-411,80,344},{-393,80,448},{-347,79,407},
                         {-315,80,451},{-14,78,54},{-50,80,1},{-174,79,46},{-211,78,39},
-                        {-241,78,73},{-275,77,13},{-271,78,146},{190,79,104},{-150,80,155},
+                        {-241,78,73},{-275,77,13},{-271,78,146},{-190,79,104},{-150,80,155},
                         {-171,107,190},{-183,105,196},{-186,105,201},{-164,108,198},{-152,81,211},
                         {-215,80,447},{-158,79,468},{2,80,503},{-14,79,315},{-60,79,226},
                         {-126,80,191},{-133,73,274},{-173,81,269},{-34,79,167},{-362,89,351},
                         {-380,89,351},{-374,110,354},{-264,78,579},{-457,78,219},{-529,83,93},
                         {-508,82,0},{-414,85,64},{-414,85,128},{-414,112,96},{-385,100,79},
-                        {-443,100,113},{-414,136,79},{-414,86,103}};
+                        {-443,100,113},{-414,136,79},{-414,86,103},{-180,72,-68},{-166,72,-40}};
                 assert expected.length==r.spots.size();
                 for (int i=0;i<expected.length;i++) {
                     Spot chest=r.spots.get(i);
@@ -146,6 +150,46 @@ final class ChaosChecks {
         for (Route r:inferno.routes) {
             assert GateCraftRoutes.identify(r,CHAOS)==null && !GateCraftRoutes.chestStart(r,INFERNO);
         }
-        System.out.println("OK: Chaosphere 10 + 46 + 15 + 43 chests, beta 4/5 upgrades, dimension isolation, any chest, missing IDs and restore");
+        System.out.println("OK: Chaosphere 10 + 46 + 15 + 45 chests, preset upgrades, dimension isolation, any chest, missing IDs and restore");
+    }
+
+    private static void checkMazeUpgrade() throws Exception {
+        for (int x:List.of(190,-190)) {
+            Zone zone=new Zone();
+            GateCraftRoutes.install(zone,SERVER,CHAOS,false);
+            zone.importedPresets.remove("chaos-maze@45");
+            zone.selected=3;
+            Route maze=zone.route();
+            maze.spots.subList(43,45).clear();
+            Spot chest=maze.spots.get(13);
+            chest.x=x;
+            maze.name="Custom maze";
+            chest.name="My chest";
+            Collections.reverse(maze.spots);
+            Room room=maze.createRoom("My room",1,2,3,false);
+            maze.assign(room,Set.of(chest));
+            maze.finish();
+            maze.reset();
+            chest.done=true;
+            maze.ticks=120;
+            assert GateCraftRoutes.install(zone,SERVER,CHAOS,false)==0;
+            assert zone.route()==maze && maze.name.equals("Custom maze") && maze.spots.size()==45;
+            assert maze.spots.get(29)==chest && chest.name.equals("My chest") && chest.x==-190;
+            assert chest.owner==room && chest.done && maze.ticks==120 && maze.history.getFirst().total()==43;
+            assert GateCraftRoutes.spotNumber(maze,CHAOS,chest)==14 && GateCraftRoutes.chestStart(maze,CHAOS);
+            maze.spots.subList(43,45).clear();
+            GateCraftRoutes.install(zone,SERVER,CHAOS,false);
+            assert maze.spots.size()==43;
+            zone.importedPresets.remove("chaos-maze@45");
+            chest.x=190;
+            maze.spots.getLast().x++;
+            GateCraftRoutes.install(zone,SERVER,CHAOS,false);
+            assert maze.spots.size()==43 && chest.x==190;
+            zone.importedPresets.remove("chaos-maze@45");
+            zone.routes.removeLast();
+            zone.selected=0;
+            GateCraftRoutes.install(zone,SERVER,CHAOS,false);
+            assert zone.routes.size()==3;
+        }
     }
 }

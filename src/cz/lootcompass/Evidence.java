@@ -5,6 +5,7 @@ import java.util.*;
 
 final class Evidence {
     final String route;
+    final int spots;
     private final String dimension;
     final String id=UUID.randomUUID().toString();
     boolean started;
@@ -15,6 +16,7 @@ final class Evidence {
     Evidence(Route r,String dimension) {
         this.dimension=dimension;
         route=GateCraftRoutes.identify(r,dimension);
+        spots=r.spots.size();
         fresh=r.done()==0 && r.loot.isEmpty() && r.ticks==0;
     }
     void found(Spot s) {

@@ -126,12 +126,35 @@ final class GateCraftRoutes {
         }
     }
 
+    // Keep public chest numbers stable even if a player rearranged or grouped the old preset.
+    private static void upgradeMaze(Route route,Definition preset) {
+        if (route.spots.size()!=43 || route.rooms.stream().anyMatch(r->r.quick)) return;
+        Point old=new Point(190,79,104,Kind.CHEST,Trigger.OPEN);
+        Point corrected=new Point(-190,79,104,Kind.CHEST,Trigger.OPEN);
+        BitSet seen=new BitSet(43);
+        Spot chest14=null;
+        for (Spot spot:route.spots) {
+            Point point=new Point(spot);
+            Integer index=preset.index.get(point.equals(old)?corrected:point);
+            if (index==null || index>=43 || seen.get(index)) return;
+            seen.set(index);
+            if (index==13) chest14=spot;
+        }
+        Route template=JSON.fromJson(preset.template,Route.class);
+        chest14.x=corrected.x;
+        route.spots.addAll(template.spots.subList(43,45));
+    }
+
     // Return the number of additions. A consumed ID stays consumed after renames or deletion.
     static int install(Zone zone,String address,String dimension,boolean restore) throws IOException {
         if (!available(address,dimension)) return 0;
         int added=0;
         for (Definition preset:definitions(dimension)) {
-            if (!zone.importedPresets.add(preset.id) && !restore) continue;
+            boolean fresh=zone.importedPresets.add(preset.id);
+            // Record the revision even for new installs so later user deletions stay deleted.
+            if (preset.id.equals("chaos-maze") && zone.importedPresets.add("chaos-maze@45") && !fresh)
+                for (Route route:zone.routes) upgradeMaze(route,preset);
+            if (!fresh && !restore) continue;
             if (zone.routes.stream().anyMatch(r->r.name.equalsIgnoreCase(preset.name) ||
                     (!restore && preset.id.equals(identify(r,dimension))))) continue;
             // Every save owns a separate graph, including room membership and progress.
