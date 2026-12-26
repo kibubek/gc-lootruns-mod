@@ -8,6 +8,7 @@ import java.util.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -17,7 +18,9 @@ final class RunScreen extends Screen {
     private static final int MINT=0xff62edc1, GOLD=0xffffc761, LIGHT=0xffeff6ff, MUTED=0xffadbed2, RED=0xffff8682;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd MMM HH:mm",java.util.Locale.ENGLISH).withZone(ZoneId.systemDefault());
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("dd MMM yyyy  HH:mm:ss",Locale.ENGLISH).withZone(ZoneId.systemDefault());
-    private enum View { PLAYER, TRACKER, BAG, SPOTS, LOOT, HISTORY, ROUTE, SPOT, CONFIRM, GATES, END }
+    private enum View { PLAYER, TRACKER, UPDATES, BAG, SPOTS, LOOT, HISTORY, ROUTE, SPOT, CONFIRM, GATES, END }
+    private UpdateChecker.State displayedCheck;
+    private Button checkNow;
     private final boolean fromShortcut;
     private final EditBox[][] gateFields=new EditBox[2][3];
     private final LootCompass mod;
@@ -78,6 +81,12 @@ final class RunScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
     @Override public void tick() {
         if (zone!=mod.zone || minecraft.player==null) { onClose(); return; }
+        if (view==View.UPDATES) {
+            if (displayedCheck!=mod.updates.state()) init();
+            else refreshCheckButton();
+            return;
+        }
+        if (view==View.PLAYER && displayedCheck!=mod.updates.state()) init();
         if (view==View.TRACKER && ++trackerTicks>=5) {
             trackerTicks=0;
             var updated=mod.allRouteStatuses();
@@ -107,6 +116,7 @@ final class RunScreen extends Screen {
         checked=route==null?0:route.done();
         wasRunning=mod.running!=null;
         if (view==View.PLAYER) { playerMenu(); return; }
+        if (view==View.UPDATES) { updatesMenu(); return; }
         if (view==View.TRACKER) { trackerMenu(); return; }
         label(view==View.HISTORY?"RUN HISTORY":view==View.BAG?"RUN LOOT":"LOOT COMPASS",0,3,MINT);
         boolean settings=view==View.SPOTS || view==View.LOOT;
@@ -164,6 +174,10 @@ final class RunScreen extends Screen {
             default -> mod.dimension.replace("minecraft:","").replace('_',' ');
         };
         label("LOOT COMPASS",0,3,MINT);
+        displayedCheck=mod.updates.state();
+        boolean found=mod.updates.available()!=null;
+        tip(btn(found?"Update!":"Updates",w-134,-2,64,()->{view=View.UPDATES;init();},found?Tone.GOLD:Tone.PLAIN),
+                found?"Loot Compass "+mod.updates.available()+" is available.":"Check for new versions on GitHub.");
         tip(btn("Settings",w-66,-2,66,()->minecraft.gui.setScreen(new SharingScreen(mod,this,false))),
                 "Sharing, privacy, reports and sound");
         label(fit(world+"   •   "+count+(count==1?" route":" routes"),w-105),0,24,GOLD);
@@ -207,6 +221,50 @@ final class RunScreen extends Screen {
                 "Check community reset estimates for all GateCraft dungeons.");
         tip(btn("Advanced",3*col+12,h-18,w-3*col-12,()->{page=0;home();}),
                 "Record or edit routes, manage rooms, spots and markers.");
+    }
+    private void updatesMenu() {
+        var checker=mod.updates;
+        displayedCheck=checker.state();
+        w=Math.min(w,340);
+        h=176;
+        left=(width-w)/2;
+        top=(height-h)/2;
+        label("LOOT COMPASS",0,3,MINT);
+        String context="Fabric • Minecraft "+checker.minecraft;
+        label(context,w-font.width(context),3,MUTED);
+        center("Installed version   "+checker.installed,27,LIGHT);
+        boolean found=checker.available()!=null;
+        String status=found?"Version "+checker.available()+" available":switch (displayedCheck) {
+            case CHECKING -> "Checking GitHub…";
+            case CURRENT -> "You're up to date";
+            case LIMITED -> "GitHub rate limit reached";
+            case FAILED -> "Could not verify the latest release";
+            default -> "No checks this session";
+        };
+        center(fit(status,w),46,found?GOLD:displayedCheck==UpdateChecker.State.CURRENT?MINT:LIGHT);
+        String detail=switch (displayedCheck) {
+            case FAILED -> "Check your connection and try again later.";
+            case LIMITED -> "Try again in an hour.";
+            case CHECKING -> "Looking for a compatible Fabric JAR.";
+            default -> found?"Open GitHub to download the update.":"Only stable releases for this Minecraft version.";
+        };
+        center(fit(detail,w),61,MUTED);
+        int half=(w-4)/2;
+        boolean enabled=mod.autoUpdates();
+        btn("Auto checks • "+(enabled?"On":"Off"),0,85,half,()->{mod.toggleUpdates();init();},enabled?Tone.MINT:Tone.PLAIN);
+        checkNow=btn("Check now",half+4,85,half,()->{checker.check(minecraft::execute,true);init();});
+        refreshCheckButton();
+        center(fit(enabled?"Checks on GateCraft after saving a sharing choice.":"Automatic checks are off.",w),114,MUTED);
+        center(fit("GitHub receives no player or run data.",w),128,MUTED);
+        btn("Back",0,h-18,found?half:w,this::playerHome);
+        if (found) btn("View release",half+4,h-18,half,()->ConfirmLinkScreen.confirmLinkNow(this,checker.releaseUrl()),Tone.GOLD);
+    }
+    private void refreshCheckButton() {
+        boolean busy=displayedCheck==UpdateChecker.State.CHECKING;
+        int seconds=mod.updates.waitSeconds();
+        checkNow.active=!busy && seconds==0;
+        String label=busy?"Checking…":seconds>0?"Retry in "+(seconds>=60?(seconds+59)/60+"m":seconds+"s"):"Check now";
+        if (!checkNow.getMessage().getString().equals(label)) checkNow.setMessage(Component.literal(label));
     }
     private void trackerMenu() {
         tracker=mod.allRouteStatuses();
@@ -682,7 +740,7 @@ final class RunScreen extends Screen {
         if(view==View.END && event.isEscape()){cancelEnd();return true;}
         if(view==View.HISTORY && event.isEscape()){backFromHistory();return true;}
         if(view==View.CONFIRM && event.isEscape()){dismissPrompt();return true;}
-        if((view==View.SPOTS || view==View.LOOT || view==View.BAG || view==View.TRACKER) && event.isEscape()){playerHome();return true;}
+        if((view==View.SPOTS || view==View.LOOT || view==View.BAG || view==View.TRACKER || view==View.UPDATES) && event.isEscape()){playerHome();return true;}
         if (view==View.GATES && event.isConfirmation()) {saveGates();return true;}
         if (view==View.SPOT || view==View.ROUTE) {
             if (event.isConfirmation()) {submit();return true;}

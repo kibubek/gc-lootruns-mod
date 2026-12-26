@@ -319,6 +319,7 @@ public class Checks {
         System.out.println("OK: partial end, inventory evidence, canonical missing IDs, status persistence and fresh restart");
     }
     public static void main(String[] args) throws Exception {
+        UpdateChecks.run();
         DropChecks.run();
         earlyEnd();
         ChaosChecks.run();

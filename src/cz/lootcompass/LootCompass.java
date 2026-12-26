@@ -20,6 +20,8 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.InteractionResult;
@@ -35,6 +37,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 public final class LootCompass implements ClientModInitializer {
     private final Path file = FabricLoader.getInstance().getConfigDir().resolve("lootcompass.json");
     private Community community;
+    final UpdateChecker updates=new UpdateChecker(versionOf("lootcompass"),versionOf("minecraft"));
     private boolean prompted;
     private ChestMenu watching;
     private Evidence.ContainerCheck contents;
@@ -74,6 +77,9 @@ public final class LootCompass implements ClientModInitializer {
     private Spot openStandard;
     private int pendingTicks, recorded;
 
+    private static String versionOf(String id) {
+        return FabricLoader.getInstance().getModContainer(id).orElseThrow().getMetadata().getVersion().getFriendlyString();
+    }
     @Override public void onInitializeClient() {
         try { book = Book.read(file); }
         catch (Exception e) { e.printStackTrace(); }
@@ -121,6 +127,20 @@ public final class LootCompass implements ClientModInitializer {
         }
     }
     boolean saveFailed() { return failed; }
+    boolean autoUpdates() {return !book.disableUpdateChecks;}
+    void toggleUpdates() {
+        book.disableUpdateChecks=!book.disableUpdateChecks;
+        save();
+        if (failed) book.disableUpdateChecks=!book.disableUpdateChecks;
+    }
+    static Component updateMessage(String version) {
+        var link=Component.literal("[View release]").withStyle(s->s.withColor(0x71edcd)
+                .withBold(true).withUnderlined(true)
+                .withClickEvent(new ClickEvent.OpenUrl(UpdateChecker.releaseUrl(version)))
+                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Open Loot Compass "+version+" on GitHub"))));
+        return Component.literal("Loot Compass • ").withColor(0xffcd6b)
+                .append(Component.literal("Version "+version+" is available. ").withColor(0xfff1d0)).append(link);
+    }
     String hudPosition() {
         return switch (book.hud) {
             case 1 -> "left";
@@ -545,9 +565,16 @@ public final class LootCompass implements ClientModInitializer {
             mc.gui.setScreen(new SharingScreen(this,mc.gui.screen(),true));
             return;
         }
-        if (book!=null && book.choseSharing(publicAlias()) && GateCraftRoutes.isServer(routeServer)) community.poll(msg->{
-            if (GateCraftRoutes.isServer(routeServer) && player!=null) player.sendSystemMessage(Component.literal("Loot Compass • "+msg));
-        });
+        if (book!=null && book.choseSharing(publicAlias()) && GateCraftRoutes.isServer(routeServer)) {
+            community.poll(msg->{
+                if (GateCraftRoutes.isServer(routeServer) && player!=null) player.sendSystemMessage(Component.literal("Loot Compass • "+msg));
+            });
+            if (autoUpdates() && mc.getCurrentServer()!=null && player!=null && player.tickCount>40 && mc.gui.screen()==null) {
+                updates.check(mc::execute,false);
+                String version=updates.takeNotice();
+                if (version!=null) player.sendSystemMessage(updateMessage(version));
+            }
+        }
         if (saveDelay == 1) flush();
         else if (saveDelay > 1) saveDelay--;
         if (recording!=null || running!=null || pendingStart!=null) {

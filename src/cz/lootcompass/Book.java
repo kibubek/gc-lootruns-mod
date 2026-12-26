@@ -11,6 +11,7 @@ final class Book {
     Map<String, Zone> zones = new LinkedHashMap<>();
     int hud;
     boolean showAllPins;
+    boolean disableUpdateChecks;
     boolean manualReports, muteFanfare, anonymousShare, shareDrops;
     Boolean autoShare;
     String shareAlias;
