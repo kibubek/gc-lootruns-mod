@@ -321,6 +321,7 @@ public class Checks {
     public static void main(String[] args) throws Exception {
         UpdateChecks.run();
         DistributionChecks.run();
+        RunHistoryChecks.run();
         DropChecks.run();
         earlyEnd();
         ChaosChecks.run();

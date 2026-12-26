@@ -413,6 +413,7 @@ public final class LootCompass {
             save();
         } else if (connected()) submit(result,false,true);
     }
+    List<RunHistory.Entry> allHistory() {return RunHistory.all(book,zone);}
     boolean inHistory(Report selected) {
         return book.zones.values().stream().flatMap(z->z.routes.stream())
                 .flatMap(r->r.history.stream()).anyMatch(report->report==selected);
@@ -448,10 +449,10 @@ public final class LootCompass {
         }
         return true;
     }
-    boolean connected() {return hasGateCraftRoutes() && community.enabled() && book.choseSharing(publicAlias());}
+    // Saving or sharing an existing report also works in the lobby after a world transfer.
+    boolean connected() {return GateCraftRoutes.isServer(routeServer) && community.enabled() && book.choseSharing(publicAlias());}
     Map<String,Community.Availability> allRouteStatuses() {
-        return GateCraftRoutes.isServer(routeServer) && community.enabled() && book.choseSharing(publicAlias())
-                ?community.allRouteStatuses():Map.of();
+        return connected()?community.allRouteStatuses():Map.of();
     }
     Community.Availability routeStatus(Route route) {
         String id=hasGateCraftRoutes()?GateCraftRoutes.identify(route,dimension):null;

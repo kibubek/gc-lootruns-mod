@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
@@ -43,6 +44,8 @@ final class RunScreen extends Screen {
     private int returnPage;
     private View returnView;
     private Report mostRecent;
+    private boolean allRuns;
+    private List<RunHistory.Entry> historyRows=List.of();
     private record Label(String text,int x,int y,int color) {}
     private final List<Label> labels = new ArrayList<>();
     private final List<LootItems.Display> itemTips = new ArrayList<>();
@@ -105,7 +108,7 @@ final class RunScreen extends Screen {
             else tracker=updated;
         }
         if (view==View.END && !mod.canEnd(route)) {onClose();return;}
-        if (view==View.HISTORY && mostRecent!=(route.history.isEmpty()?null:route.history.getFirst())) init();
+        if (view==View.HISTORY && (route!=zone.route() || mostRecent!=latestReport())) init();
         if (route!=null && (view==View.SPOTS || view==View.LOOT || view==View.PLAYER || view==View.BAG) &&
                 (nearest!=mod.nearest(route) || checked!=route.done() ||
                         lootCount!=LootCompass.count(route.loot) || wasRunning!=(mod.running!=null))) init();
@@ -152,13 +155,13 @@ final class RunScreen extends Screen {
             btn("Cancel",w/2-102,h/2+14,98,this::dismissPrompt);
             btn("Confirm",w/2+4,h/2+14,98,confirm);
         } else if (view==View.ROUTE || view==View.SPOT) form();
+        else if (view==View.HISTORY) history();
         else if (route==null) {
             center("No routes in this dimension yet.",h/2-34,LIGHT);
             center("Create a route and record it as you go.",h/2-19,MUTED);
             btn("+ New route",w/2-68,h/2+4,136,()->editRoute(true));
             btn("Back",w/2-45,h-18,90,this::playerHome);
-        } else if (view==View.HISTORY) history();
-        else if (view==View.BAG) {
+        } else if (view==View.BAG) {
             label(fit(route.name,w),0,23,LIGHT);
             label("Hover over an item for details.",0,42,MUTED);
             rewards();
@@ -229,7 +232,7 @@ final class RunScreen extends Screen {
             } else runControls(mod.canEnd(route)?(w-9)/4:(w-6)/3,false,false);
         }
         int col=(w-12)/4;
-        btn("History",0,h-18,col,this::openHistory).active=route!=null;
+        tip(btn("History",0,h-18,col,this::openHistory),"Browse saved runs across all dimensions here.");
         btn("Loot",col+4,h-18,col,()->{view=View.BAG;page=report=0;init();}).active=route!=null;
         tip(btn("All worlds",2*col+8,h-18,col,()->{page=0;view=View.TRACKER;init();},Tone.GOLD),
                 "Check community reset estimates for all GateCraft dungeons.");
@@ -486,7 +489,11 @@ final class RunScreen extends Screen {
     }
     private void openHistory() {
         returnView=view;returnPage=page;
+        allRuns=route==null || (view==View.PLAYER && route.history.isEmpty());
         view=View.HISTORY;page=0;init();
+    }
+    private Report latestReport() {
+        return route==null || route.history.isEmpty()?null:route.history.getFirst();
     }
     private void listControls() {
         int foot=h-41;
@@ -549,35 +556,54 @@ final class RunScreen extends Screen {
         view=returnView;page=returnPage;init();
     }
     private void history() {
-        var saved=route.history;
-        mostRecent=saved.isEmpty()?null:saved.getFirst();
+        if (route==null) allRuns=true;
+        mostRecent=latestReport();
+        historyRows=allRuns?mod.allHistory():route.history.stream().map(r->new RunHistory.Entry(route,r)).toList();
+        var saved=historyRows;
         paginate(saved.size());
-        label(fit(route.name,w-112),0,22,LIGHT);
-        String limit="Latest "+Route.HISTORY_LIMIT+" runs";
+        label(allRuns?"All dimensions":fit(route.name,w-112),0,22,LIGHT);
+        String limit=allRuns?"Latest "+Route.HISTORY_LIMIT+" per route":"Latest "+Route.HISTORY_LIMIT+" runs";
         label(limit,w-font.width(limit),22,MUTED);
         int full=0;
         long items=0;
-        for(Report entry:saved) {
+        for(var row:saved) {
+            Report entry=row.report();
             if(entry.checkpoint()==null && !entry.partial() && !entry.alreadyLooted() && entry.done()==entry.total())full++;
             items+=LootCompass.count(entry.loot());
         }
         label(saved.size()+" saved   •   "+full+" complete   •   "+items+" "+(items==1?"item":"items"),0,42,GOLD);
-        boolean resumable=saved.stream().anyMatch(route::canResume);
+        boolean resumable=!allRuns && route.history.stream().anyMatch(route::canResume);
         int dateWidth=w>=365?121:85;
         int column=(w-dateWidth-(resumable?103:53))/3;
-        label("SAVED",5,67,MUTED);
-        label(column>=56?"DURATION":"TIME",dateWidth,67,MUTED);
-        label("SPOTS",dateWidth+column,67,MUTED);
-        label("ITEMS",dateWidth+2*column,67,MUTED);
+        int routeWidth=w-54-85-48;
+        if (allRuns) {
+            label("ROUTE",5,67,MUTED);
+            label("SAVED",routeWidth,67,MUTED);
+            label("SPOTS",routeWidth+85,67,MUTED);
+        } else {
+            label("SAVED",5,67,MUTED);
+            label(column>=56?"DURATION":"TIME",dateWidth,67,MUTED);
+            label("SPOTS",dateWidth+column,67,MUTED);
+            label("ITEMS",dateWidth+2*column,67,MUTED);
+        }
         if(saved.isEmpty()) center("Finish a run to see its report here.",h/2,LIGHT);
         for (int i=page*rows; i<Math.min(saved.size(),(page+1)*rows); i++) {
-            Report entry=saved.get(i);
+            var row=saved.get(i);
+            Report entry=row.report();
             int y=81+i%rows*21;
             String stamp=STAMP.format(Instant.ofEpochMilli(entry.time()));
+            String progress=entry.done()+"/"+entry.total();
+            tip(btn("Report",w-50,y,50,()->mod.showReport(row.route().name,entry,this)),
+                    row.route().name+" • "+stamp+" • "+progress+" spots • "+(entry.alreadyLooted()?"Already looted":LootCompass.itemCount(entry.loot())));
+            if (allRuns) {
+                label(fit(row.route().name,routeWidth-9),5,y+5,LIGHT);
+                label(fit(DATE.format(Instant.ofEpochMilli(entry.time())),81),routeWidth,y+5,LIGHT);
+                label(fit(progress,46),routeWidth+85,y+5,entry.done()==entry.total() && !entry.partial() && !entry.alreadyLooted()?MINT:GOLD);
+                continue;
+            }
             String savedAt=font.width(stamp)<=dateWidth-11?stamp:DATE.format(Instant.ofEpochMilli(entry.time()));
             label(fit(savedAt,dateWidth-7),5,y+5,LIGHT);
             label(fit(ReportScreen.duration(entry.ticks()),column-3),dateWidth,y+5,LIGHT);
-            String progress=entry.done()+"/"+entry.total();
             if (entry.alreadyLooted()) {
                 label(fit(column>=46?"Already looted":"Looted",2*column-3),dateWidth+column,y+5,GOLD);
             } else {
@@ -592,15 +618,30 @@ final class RunScreen extends Screen {
                 resume.active=!mod.recording();
                 tip(resume,"Continue from the saved checklist, loot and time. This run will stay local.");
             }
-            tip(btn("Report",w-50,y,50,()->mod.showReport(route.name,entry,this)),
-                    stamp+" • "+progress+" spots • "+(entry.alreadyLooted()?"Already looted":LootCompass.itemCount(entry.loot())));
         }
         label("Newest first",0,h-37,MUTED);
         btn("<",0,h-18,19,()->{page--;init();}).active=page>0;
         btn(">",64,h-18,19,()->{page++;init();}).active=page+1<pages;
         String pg=(page+1)+"/"+pages;
         label(pg,42-font.width(pg)/2,h-13,MUTED);
+        if (route!=null) tip(btn(allRuns?"This route":"All runs",88,h-18,Math.min(w-172,102),()->{
+            allRuns=!allRuns;page=0;init();
+        }),allRuns?"Show "+route.name:"Show all routes across dimensions here.");
         btn("Back",w-79,h-18,79,this::backFromHistory);
+    }
+    @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice) {
+        if (view==View.HISTORY && e.button()==0 && e.x()>=left && e.x()<left+w-50) {
+            double offset=e.y()-top-81;
+            int i=page*rows+(int)(offset/21);
+            if (offset>=0 && offset<rows*21 && offset%21<18 && i<historyRows.size()) {
+                var row=historyRows.get(i);
+                if (allRuns || e.x()<left+w-101 || !route.canResume(row.report())) {
+                    mod.showReport(row.route().name,row.report(),this);
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(e,twice);
     }
     private void checklist() {
         paginate(route.spots.size());
@@ -803,9 +844,9 @@ final class RunScreen extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
         CompassButton.panel(g,left,top,w,h);
         if (view==View.TRACKER) drawTracker(g,mx,my);
-        if (route!=null && (view==View.SPOTS || view==View.LOOT || view==View.HISTORY || view==View.BAG)) {
+        if (view==View.HISTORY || route!=null && (view==View.SPOTS || view==View.LOOT || view==View.BAG)) {
             for (int i=0;i<rows;i++) {
-                if (view==View.HISTORY && page*rows+i>=route.history.size()) break;
+                if (view==View.HISTORY && page*rows+i>=historyRows.size()) break;
                 int row=top+81+i*21;
                 g.fill(left,row,left+w,row+18,i%2==0?0xff1d2b3b:0xff182433);
                 if (i<itemTips.size()) itemTips.get(i).draw(g,left+4,row+1,w-5,net.minecraft.util.Util.getMillis());
