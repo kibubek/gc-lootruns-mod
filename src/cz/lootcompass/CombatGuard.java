@@ -1,11 +1,8 @@
 package cz.lootcompass;
 
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -22,16 +19,10 @@ public final class CombatGuard {
 
     void register() {
         active = this;
-        AttackEntityCallback.EVENT.register((who, world, _, target, _) -> {
-            if (world.isClientSide() && target instanceof LivingEntity) {
-                var mc = Minecraft.getInstance();
-                if (who == mc.player) {
-                    syncPlayer(mc);
-                    quietTicks = QUIET_TICKS;
-                }
-            }
-            return InteractionResult.PASS;
-        });
+    }
+    void attacked() {
+        syncPlayer(Minecraft.getInstance());
+        quietTicks = QUIET_TICKS;
     }
 
     // Vanilla's two empty handlers can run on a network thread, even when the world is changing.

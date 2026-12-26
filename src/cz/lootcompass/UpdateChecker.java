@@ -11,6 +11,11 @@ import java.util.regex.Pattern;
 
 /** Game-thread state. Only the public release lookup and parsing run off-thread. */
 final class UpdateChecker {
+    static final String LOADER=switch (Platform.ID) {
+        case "forge" -> "Forge";
+        case "neoforge" -> "NeoForge";
+        default -> "Fabric";
+    };
     private static final String REPO="kibubek/gc-lootruns-mod";
     private static final URI API=URI.create("https://api.github.com/repos/"+REPO+"/releases?per_page=30");
     private static final Pattern VERSION=Pattern.compile("(?:0|[1-9][0-9]{0,8})(?:\\.(?:0|[1-9][0-9]{0,8})){2}");
@@ -22,7 +27,8 @@ final class UpdateChecker {
         boolean matches(String minecraft) {
             if (!VERSION.matcher(version).matches() || !minecraft.matches("[0-9]+(\\.[0-9]+)+")) return false;
             String suffix=version+"+mc"+minecraft+".jar";
-            return ("lootcompass-"+suffix).equals(name) || ("lootcompass-fabric-"+suffix).equals(name);
+            return ("lootcompass-"+Platform.ID+"-"+suffix).equals(name) ||
+                    ("fabric".equals(Platform.ID) && ("lootcompass-"+suffix).equals(name));
         }
         boolean installable(String minecraft) {
             return matches(minecraft) && size>0 && size<=16*1024*1024 &&

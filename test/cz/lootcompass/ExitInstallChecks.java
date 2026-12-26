@@ -5,7 +5,8 @@ import java.nio.file.*;
 import java.util.concurrent.TimeUnit;
 
 final class ExitInstallChecks {
-    private static final String OLD="lootcompass-1.6.2+mc26.3.jar", NEW="lootcompass-1.6.3+mc26.3.jar";
+    private static final String PREFIX="lootcompass-"+Platform.ID+"-";
+    private static final String OLD=PREFIX+"1.6.3+mc26.3.jar", NEW=PREFIX+"1.6.4+mc26.3.jar";
     private enum Scenario { INSTALL, CHANGED_DOWNLOAD, CHANGED_ORIGINAL, COLLISION }
 
     // Stand in for a running Minecraft process. The test owns the other end of stdin.

@@ -1,0 +1,7 @@
+{
+  "pack": {
+    "description": "Loot Compass resources for GateCraft",
+    "min_format": [97, 1],
+    "max_format": [97, 1]
+  }
+}

@@ -25,7 +25,7 @@ final class ExitInstaller {
     static void validatePaths(Path mods,String oldName,String newName) throws IOException {
         require(Files.isDirectory(mods,NOFOLLOW_LINKS),"Expected a local mods folder");
         require(oldName.matches("lootcompass[-+a-zA-Z0-9._ ()]*\\.jar") &&
-                newName.matches("lootcompass-(fabric-)?[0-9]+\\.[0-9]+\\.[0-9]+\\+mc[0-9]+(\\.[0-9]+)+\\.jar"),
+                newName.matches("lootcompass-((fabric|forge|neoforge)-)?[0-9]+\\.[0-9]+\\.[0-9]+\\+mc[0-9]+(\\.[0-9]+)+\\.jar"),
                 "Unsupported Loot Compass filename");
         require(Files.isRegularFile(mods.resolve(oldName),NOFOLLOW_LINKS),"Missing original JAR");
         require(Files.notExists(mods.resolve(newName),NOFOLLOW_LINKS),"Target already exists");

@@ -3,14 +3,8 @@ package cz.lootcompass;
 import cz.lootcompass.Book.*;
 import java.nio.file.Path;
 import java.util.*;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.loader.api.FabricLoader;
+import java.util.function.Consumer;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -24,7 +18,8 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.level.block.AbstractChestBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -34,10 +29,10 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.*;
 import com.mojang.blaze3d.platform.InputConstants;
 
-public final class LootCompass implements ClientModInitializer {
-    private final Path file = FabricLoader.getInstance().getConfigDir().resolve("lootcompass.json");
+public final class LootCompass {
+    private final Path file = Platform.configDir().resolve("lootcompass.json");
     private Community community;
-    final UpdateChecker updates=new UpdateChecker(versionOf("lootcompass"),versionOf("minecraft"));
+    final UpdateChecker updates=new UpdateChecker(Platform.versionOf("lootcompass"),Platform.versionOf("minecraft"));
     private boolean prompted;
     private ChestMenu watching;
     private Evidence.ContainerCheck contents;
@@ -77,43 +72,39 @@ public final class LootCompass implements ClientModInitializer {
     private Spot openStandard;
     private int pendingTicks, recorded;
 
-    private static String versionOf(String id) {
-        return FabricLoader.getInstance().getModContainer(id).orElseThrow().getMetadata().getVersion().getFriendlyString();
-    }
-    @Override public void onInitializeClient() {
+    void initialize(KeyMapping.Category category,Consumer<KeyMapping> registerKey) {
         try { book = Book.read(file); }
         catch (Exception e) { e.printStackTrace(); }
-        var category = KeyMapping.Category.register(id("main"));
         menu = key("menu", InputConstants.KEY_J,category);
         add = key("add", InputConstants.KEY_N,category);
         done = key("done", InputConstants.KEY_V,category);
         roomKey = key("room", InputConstants.KEY_H,category);
         pauseKey = key("pause",InputConstants.KEY_PAUSE,category);
         endKey = key("end",InputConstants.KEY_END,category);
+        for (var mapping:List.of(menu,add,done,roomKey,pauseKey,endKey)) registerKey.accept(mapping);
         guard.register();
-        ClientTickEvents.END_CLIENT_TICK.register(this::tick);
-        ClientLifecycleEvents.CLIENT_STOPPING.register(_ -> flush());
-        UseBlockCallback.EVENT.register((who,world,_,hit) -> {
-            if (world.isClientSide() && who==player && world==level && !who.isSpectator()) {
-                if (recording!=null || running!=null || hasGateCraftRoutes()) observeClick(hit.getBlockPos());
-            }
-            return InteractionResult.PASS;
-        });
-        ScreenEvents.AFTER_INIT.register((mc,screen,_,_) -> {
-            if (pendingChest!=null && screen instanceof ContainerScreen && mc.level==level && mc.player==player)
-                confirmChest();
-        });
-        HudElementRegistry.addLast(id("navigation"),this::draw);
+    }
+    void blockClick(Player who,BlockPos pos) {
+        if (who==player && who.level()==level && !who.isSpectator() &&
+                (recording!=null || running!=null || hasGateCraftRoutes())) observeClick(pos);
+    }
+    void attack(Player who,Entity target) {
+        if (who==Minecraft.getInstance().player && target instanceof net.minecraft.world.entity.LivingEntity)
+            guard.attacked();
+    }
+    void screenReady(Minecraft mc,Screen screen) {
+        if (pendingChest!=null && screen instanceof ContainerScreen && mc.level==level && mc.player==player)
+            confirmChest();
     }
     private static Identifier id(String path) { return Identifier.fromNamespaceAndPath("lootcompass",path); }
     private static KeyMapping key(String action, int code, KeyMapping.Category category) {
-        return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lootcompass."+action,code,category));
+        return new KeyMapping("key.lootcompass."+action,code,category);
     }
     private void tell(String text) {
         if (player != null) player.sendOverlayMessage(Component.literal(text));
     }
     void save() { saveDelay = 1; flush(); }
-    private void flush() {
+    void flush() {
         if (saveDelay == 0 || book == null) return;
         try {
             book.save(file);
@@ -563,7 +554,7 @@ public final class LootCompass implements ClientModInitializer {
             tell("Loot Compass • Could not load bundled GateCraft routes.");
         }
     }
-    private void tick(Minecraft mc) {
+    void tick(Minecraft mc) {
         guard.tick(mc);
         if (community==null) community=Community.create(mc);
         sync(mc);
@@ -833,7 +824,7 @@ public final class LootCompass implements ClientModInitializer {
         previous = now;
     }
 
-    private void draw(GuiGraphicsExtractor g, DeltaTracker time) {
+    void draw(GuiGraphicsExtractor g, DeltaTracker time) {
         var mc = Minecraft.getInstance();
         if ((running==null && recording==null) || mc.player != player || mc.level != level || mc.gui.hud.isHidden() || mc.gui.screen()!=null) return;
         var f = mc.font;

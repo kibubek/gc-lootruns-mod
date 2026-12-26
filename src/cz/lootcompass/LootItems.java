@@ -113,7 +113,7 @@ final class LootItems {
         int name=dominant(item.getHoverName());
         if(name!=NONE && name!=0xffffff) return name;
         if(item.getRarity()!=Rarity.COMMON) {
-            var c=TextColor.fromLegacyFormat(item.getRarity().color());
+            var c=Platform.rarityColor(item.getRarity());
             if(c!=null) return c.getValue()&0xffffff;
         }
         return name;

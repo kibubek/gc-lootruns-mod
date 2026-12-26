@@ -1,33 +1,66 @@
 param(
     [string]$MinecraftHome = "$env:USERPROFILE\curseforge\minecraft",
     [string]$Instance = 'GateCraft',
-    [string]$Ecj = ''
+    [string]$Ecj = '',
+    [ValidateSet('fabric','forge','neoforge')][string]$ModLoader = 'fabric',
+    [string]$LoaderHome = ''
 )
 $ErrorActionPreference = 'Stop'
+if ($Ecj) { $Ecj=(Resolve-Path -LiteralPath $Ecj).Path }
+if ($LoaderHome) { $LoaderHome=(Resolve-Path -LiteralPath $LoaderHome).Path }
 Set-Location -LiteralPath $PSScriptRoot
 $install = "$MinecraftHome\Install"
+if (!$LoaderHome) { $LoaderHome=$install }
+$ModLoader=$ModLoader.ToLowerInvariant()
 $profile = "$MinecraftHome\Instances\$Instance"
 $version = '26.3'
-$loader = 'fabric-loader-0.20.1-26.3'
+$loader = switch ($ModLoader) {
+    'fabric'   { 'fabric-loader-0.20.1-26.3' }
+    'forge'    { '26.3-forge-66.1.13' }
+    'neoforge' { 'neoforge-26.3.0.119' }
+}
 $mc = Get-Content "$install\versions\$version\$version.json" -Raw | ConvertFrom-Json
-$fab = Get-Content "$install\versions\$loader\$loader.json" -Raw | ConvertFrom-Json
+$loaderJson = Get-Content "$LoaderHome\versions\$loader\$loader.json" -Raw | ConvertFrom-Json
 $deps = @()
-foreach($lib in $fab.libraries){
+$overrides = @{}
+if ($ModLoader -eq 'neoforge') {
+    $neoVersion=$loader.Substring('neoforge-'.Length)
+    $deps += "$LoaderHome\libraries\net\neoforged\minecraft-client-patched\$neoVersion\minecraft-client-patched-$neoVersion.jar"
+    $deps += "$LoaderHome\libraries\net\neoforged\neoforge\$neoVersion\neoforge-$neoVersion-universal.jar"
+}
+foreach($lib in $loaderJson.libraries){
     $g,$a,$v = $lib.name.Split(':')
-    $deps += "$install\libraries\$($g.Replace('.','\'))\$a\$v\$a-$v.jar"
+    $overrides["$g/$a"]=$true
+    $relative=$lib.downloads.artifact.path
+    if (!$relative) { $relative="$($g.Replace('.','\'))\$a\$v\$a-$v.jar" }
+    $deps += "$LoaderHome\libraries\$relative"
 }
 foreach($lib in $mc.libraries){
+    $g,$a,$v = $lib.name.Split(':')
+    if ($overrides["$g/$a"]) {continue}
     $path = "$install\libraries\$($lib.downloads.artifact.path)"
     if ((Test-Path -LiteralPath $path -PathType Leaf) -and ($lib.name -notmatch 'natives-(linux|macos|windows-arm64|windows-x86)')) { $deps += $path }
 }
-$deps += "$install\versions\$version\$version.jar"
+if ($ModLoader -eq 'fabric') {
+    $deps += "$install\versions\$version\$version.jar"
+    $fab=$loaderJson
+}
+foreach ($lib in $deps) {
+    if (!(Test-Path -LiteralPath $lib -PathType Leaf)) { throw "Missing $ModLoader dependency $lib" }
+}
 $build = New-Item -ItemType Directory -Force -Path 'build'
 $stage = New-Item -ItemType Directory -Path "$build\$([guid]::NewGuid())"
 $classes = New-Item -ItemType Directory -Path "$stage\classes"
-$api = Get-Item -LiteralPath "$profile\mods\fabric-api-0.170.0-26.3.jar"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[IO.Compression.ZipFile]::ExtractToDirectory($api.FullName, "$stage\api")
-$cp = ($deps + @(Get-ChildItem "$stage\api" -Recurse -Filter *.jar | ForEach-Object { $_.FullName })) -join ';'
+$sources=@('src',"loaders\$ModLoader\src")
+$cp=$deps -join ';'
+if ($ModLoader -eq 'fabric') {
+    $api = Get-Item -LiteralPath "$profile\mods\fabric-api-0.170.0-26.3.jar"
+    [IO.Compression.ZipFile]::ExtractToDirectory($api.FullName, "$stage\api")
+    $cp = ($deps + @(Get-ChildItem "$stage\api" -Recurse -Filter *.jar | ForEach-Object { $_.FullName })) -join ';'
+} else {
+    $sources+='loaders\fml\src'
+}
 $java = "$install\java\java-runtime-epsilon\bin\java.exe"
 $compiler = 'javac'
 $flags = @('--release','25')
@@ -40,13 +73,18 @@ function Build-JavaFiles($folder,$dest,$classpath) {
     & $compiler @flags -encoding UTF-8 -proc:none -classpath $classpath -d $dest @files
     if ($LASTEXITCODE) {throw "Compilation failed in $folder"}
 }
-Build-JavaFiles 'src' $classes.FullName $cp
-Copy-Item 'resources\*' -Destination $classes.FullName -Recurse
+Build-JavaFiles $sources $classes.FullName $cp
+Copy-Item 'resources\*' -Destination $classes.FullName -Recurse -Exclude 'fabric.mod.json'
+if ($ModLoader -eq 'fabric') {
+    Copy-Item 'resources\fabric.mod.json' -Destination $classes.FullName
+} else {
+    Copy-Item "loaders\$ModLoader\resources\*" -Destination $classes.FullName -Recurse
+}
 Build-JavaFiles 'test' "$stage\test" "$classes;$cp"
 & $java -ea -cp "$stage\test;$classes;$cp" cz.lootcompass.Checks
 if ($LASTEXITCODE) { throw 'Tests failed' }
 $modVersion=(Get-Content 'resources\fabric.mod.json' -Raw | ConvertFrom-Json).version
-$out = "$build\lootcompass-$modVersion.jar"
+$out = "$build\lootcompass-$ModLoader-$modVersion.jar"
 if (Test-Path -LiteralPath $out) {Remove-Item -LiteralPath $out}
 [IO.Compression.ZipFile]::CreateFromDirectory($classes.FullName,$out)
 Write-Output $out

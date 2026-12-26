@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[66,67)"
+license="MIT"
+clientSideOnly=true
+
+[[mods]]
+modId="lootcompass"
+version="1.6.4"
+displayName="Loot Compass"
+displayURL="https://github.com/kibubek/gc-lootruns-mod"
+logoFile="assets/lootcompass/icon.png"
+displayTest="IGNORE_ALL_VERSION"
+description="Client-side loot routes, navigation, reports and community respawn timers for GateCraft."
+
+[[dependencies.lootcompass]]
+modId="forge"
+mandatory=true
+versionRange="[66.1.13,67)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.lootcompass]]
+modId="minecraft"
+mandatory=true
+versionRange="[26.3]"
+ordering="NONE"
+side="CLIENT"

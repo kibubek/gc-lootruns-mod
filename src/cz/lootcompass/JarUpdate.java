@@ -1,6 +1,5 @@
 package cz.lootcompass;
 
-import com.google.gson.JsonParser;
 import java.io.*;
 import java.net.URI;
 import java.net.http.*;
@@ -9,9 +8,6 @@ import java.nio.file.*;
 import java.time.Duration;
 import java.util.Set;
 import java.util.zip.ZipFile;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.metadata.ModOrigin;
-import net.fabricmc.loader.api.metadata.version.VersionPredicate;
 import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 
 /** Downloads only the exact GitHub asset the player confirmed. Runs off the render thread. */
@@ -23,14 +19,7 @@ final class JarUpdate {
     interface Dependencies { boolean meets(String id,String requirement) throws Exception; }
 
     static void prepare(UpdateChecker.Download release,String current,String minecraft) throws Exception {
-        var loader=FabricLoader.getInstance();
-        var origin=loader.getModContainer("lootcompass").orElseThrow().getOrigin();
-        if (origin.getKind()!=ModOrigin.Kind.PATH || origin.getPaths().size()!=1)
-            throw new Refused("This installation needs a manual update.");
-        prepare(loader.getGameDir(),origin.getPaths().getFirst(),release,current,minecraft,(id,requirement)->{
-            var mod=loader.getModContainer(id);
-            return mod.isPresent() && VersionPredicate.parse(requirement).test(mod.get().getMetadata().getVersion());
-        });
+        prepare(Platform.gameDir(),Platform.origin(),release,current,minecraft,ModMetadata::meets);
     }
 
     static void prepare(Path game,Path origin,UpdateChecker.Download release,String current,
@@ -95,24 +84,12 @@ final class JarUpdate {
 
     private static void inspect(Path jar,String version,String minecraft,Dependencies dependencies) throws Exception {
         try (var zip=new ZipFile(jar.toFile())) {
-            var entry=zip.getEntry("fabric.mod.json");
+            var entry=zip.getEntry(ModMetadata.ENTRY);
             var client=zip.getEntry("cz/lootcompass/LootCompass.class");
             if (entry==null || entry.getSize()<=0 || entry.getSize()>65536 || client==null || client.getSize()<=0)
                 throw new Refused("Invalid Loot Compass JAR.");
             try (var input=zip.getInputStream(entry)) {
-                var json=JsonParser.parseString(new String(input.readNBytes(65536),StandardCharsets.UTF_8)).getAsJsonObject();
-                var requires=json.getAsJsonObject("depends");
-                if (!"lootcompass".equals(json.get("id").getAsString()) ||
-                        !(version+"+mc"+minecraft).equals(json.get("version").getAsString()) ||
-                        !"client".equals(json.get("environment").getAsString()) ||
-                        !minecraft.equals(requires.get("minecraft").getAsString()))
-                    throw new Refused("Unexpected mod or Minecraft version.");
-                if (dependencies!=null) {
-                    for (String id:requires.keySet()) {
-                        if (!dependencies.meets(id,requires.get(id).getAsString()))
-                            throw new Refused("Check required versions in View release.");
-                    }
-                }
+                ModMetadata.inspect(new String(input.readNBytes(65536),StandardCharsets.UTF_8),version,minecraft,dependencies);
             }
         }
     }

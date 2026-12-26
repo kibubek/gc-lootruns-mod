@@ -244,7 +244,7 @@ final class RunScreen extends Screen {
         left=(width-w)/2;
         top=(height-h)/2;
         label("LOOT COMPASS",0,3,MINT);
-        String context="Fabric • Minecraft "+checker.minecraft;
+        String context=UpdateChecker.LOADER+" • Minecraft "+checker.minecraft;
         label(context,w-font.width(context),3,MUTED);
         int half=(w-4)/2;
         if (confirmDownload!=null) {
@@ -287,7 +287,7 @@ final class RunScreen extends Screen {
             case INSTALL_FAILED -> checker.failure();
             case FAILED -> "Check your connection and try again later.";
             case LIMITED -> "Try again in an hour.";
-            case CHECKING -> "Looking for a compatible Fabric JAR.";
+            case CHECKING -> "Looking for a compatible "+UpdateChecker.LOADER+" JAR.";
             default -> installable?"Install on exit or read the release notes.":
                     found?"Manual download only. Open View release.":"Only stable releases for this Minecraft version.";
         };

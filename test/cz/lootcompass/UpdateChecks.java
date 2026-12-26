@@ -12,14 +12,27 @@ final class UpdateChecks {
                 """.formatted(version,file);
     }
     static void run() throws Exception {
-        String old=release("1.6.1","1.6.1+mc26.3");
-        String good=release("1.10.0","fabric-1.10.0+mc26.3");
+        String prefix=Platform.ID+"-";
+        String old=release("1.6.1",prefix+"1.6.1+mc26.3");
+        String good=release("1.10.0",prefix+"1.10.0+mc26.3");
+        String generic=release("1.6.3","1.6.3+mc26.3");
+        assert (UpdateChecker.latest("["+generic+"]","26.3")!=null)==Platform.ID.equals("fabric");
+        String multi="""
+                [{"tag_name":"v1.6.4","assets":[
+                    {"state":"uploaded","size":1000,"name":"lootcompass-forge-1.6.4+mc26.3.jar"},
+                    {"state":"uploaded","size":1000,"name":"lootcompass-neoforge-1.6.4+mc26.3.jar"},
+                    {"state":"uploaded","size":1000,"name":"lootcompass-fabric-1.6.4+mc26.3.jar"}]}]
+                """;
+        assert UpdateChecker.latest(multi,"26.3").name().equals("lootcompass-"+prefix+"1.6.4+mc26.3.jar");
+        for (String id:new String[]{"fabric","forge","neoforge"}) {
+            String single=release("1.6.4",id+"-1.6.4+mc26.3");
+            assert (UpdateChecker.latest("["+single+"]","26.3")!=null)==Platform.ID.equals(id);
+        }
         String[] invalid={
-            release("4.1.0","4.1.0+mc26.4"),
-            release("4.1.0","neoforge-4.1.0+mc26.3"),
-            release("4.1.0","4.1.1+mc26.3"),
-            release("4.1.0-beta.3","4.1.0-beta.3+mc26.3"),
-            release("4.1.0","4.1.0+mc26.3-sources"),
+            release("4.1.0",prefix+"4.1.0+mc26.4"),
+            release("4.1.0",prefix+"4.1.1+mc26.3"),
+            release("4.1.0-beta.3",prefix+"4.1.0-beta.3+mc26.3"),
+            release("4.1.0",prefix+"4.1.0+mc26.3-sources"),
             good.replace("\"draft\":false","\"draft\":true"),
             good.replace("\"prerelease\":false","\"prerelease\":true"),
             good.replace("uploaded","starter"),
