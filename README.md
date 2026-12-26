@@ -190,3 +190,11 @@ To build on Windows, use PowerShell 7, JDK 25 on PATH and a CurseForge profile w
 ```
 
 Alternatively, supply `-Ecj C:\path\to\ecj-3.45.0.jar` to use Eclipse Compiler for Java with the CurseForge Java 25 runtime. The script runs the tests and writes the mod JAR to `build`. Only classes from `src` and files from `resources` go into the mod. The parchment textures are included. To regenerate them from the project root, run `java art/ScrollArt.java` with JDK 17 or newer.
+
+## Publishing a GitHub release
+
+Maintainers can use `release.ps1` with PowerShell 7, Git and an authenticated GitHub CLI. Update the version in `resources/fabric.mod.json`, prepare the release notes, commit the changes and push to `main`. From a clean checkout, run the command below. It checks the remote commit, builds and tests the mod, verifies the archive, then publishes a versioned GitHub release with the JAR attached.
+
+```powershell
+./release.ps1 -Instance "GateCraft" -NotesFile ./CHANGELOG.md
+```
