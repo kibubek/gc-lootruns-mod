@@ -1,6 +1,14 @@
-# Loot Compass 1.6.5 · GateCraft Loot runs
+# Loot Compass 1.6.6 · GateCraft Loot runs
 
 For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or Forge.
+
+- Open **J → History** in the lobby or another dimension on the same server. Choose **All runs** to browse saved reports.
+- Personal waypoints can coexist with a complete preset. Only loot traced to preset spots counts toward the shared total. Other items remain in your local report.
+- Wither Dungeon has 110 spots. The complete preset drops Chest 8 on your next visit to Inferno and keeps older reports intact.
+- The tracker estimates each reset from the first confirmed pickup at that spot. Expand a dungeon timer to see the individual times. Private timer updates include spot numbers and pickup timing. Item details remain opt-in.
+- Finishing with missing or unavailable spots can send an unranked partial update when the run has a verified start and confirmed pickups.
+
+## 1.6.5
 
 - Chaos Maze now has 45 unique chests. Chest 14 moves to the correct side of the map and two new chests join the route. Open any of the 45 to start.
 - The original complete preset upgrades once. Previous reports keep their original chest numbers. Finish a paused 43-chest run before updating, as it cannot be resumed on the new layout.
