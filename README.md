@@ -1,4 +1,4 @@
-# Loot Compass 1.6.2 · GateCraft Loot runs
+# Loot Compass 1.6.3 · GateCraft Loot runs
 
 [Download the latest JAR](https://github.com/kibubek/gc-lootruns-mod/releases/latest) · [Dungeon tracker](https://gatecraft.chillenzie.cz/)
 
@@ -54,7 +54,22 @@ Use **Advanced** for recording, room assignments, marker options and route editi
 
 ## Check for updates
 
-When a newer version is available, a local chat message shows **[View release]** and the **Updates** button in **J** turns gold and reads **Update!**. You get one message per new version each time you launch Minecraft. Open the link to read the release notes and download the JAR. Close Minecraft before replacing your old JAR. Loot Compass never downloads or installs updates automatically.
+When a newer version is available, click **[Update]** in local chat or choose **J → Update! → Update**. You can also use **View release** to read the notes on GitHub. Each version triggers one message per game session.
+
+1. Check the version and download size. **Cancel** or **Esc** returns to the update menu without downloading anything.
+2. Select **Install on exit** to download this release from GitHub. Keep playing until you see **Ready**. Loot Compass checks the file size, GitHub's SHA-256 digest, the mod ID, the Minecraft version and the required dependencies.
+3. Quit Minecraft completely. A small Java helper waits for the game process to exit, verifies both files again, backs up your old JAR and moves the new one into `mods`. Start Minecraft again and check **J → Updates**. Your routes and settings stay in place.
+
+<p align="center">
+  <a href="docs/screenshots/update-menu.png"><img src="docs/screenshots/update-menu.png" width="396" alt="The Updates menu with a simulated release, manual check and Update button."></a>
+  <a href="docs/screenshots/update-confirm.png"><img src="docs/screenshots/update-confirm.png" width="396" alt="Confirmation shows the JAR, its size and options to cancel or install on exit."></a>
+</p>
+
+*The screenshots use a simulated version 9.9.9 to demonstrate the two steps.*
+
+**Upgrading from 1.6.2 or earlier?** Install 1.6.3 manually once. Future versions can be installed from the game. If an update lacks a verifiable JAR, use **View release** for manual installation. A manually renamed JAR or a nonstandard launcher layout may also require a manual update.
+
+Backups and the install log live under `lootcompass-updates/job-…` in your instance. If either JAR changes before the game exits or a second Loot Compass JAR appears, installation stops. Check `result.txt` and `install.log` in the latest job folder. To roll back, close Minecraft, move the new JAR out of `mods`, copy the previous `.jar.bak` into `mods` and remove its final `.bak` extension.
 
 Automatic checks are on by default. They start on GateCraft after you save either sharing choice and repeat every six hours while you play. **Decide later** keeps automatic checks off until you save a choice. Open **J → Updates** to see your installed version or switch **Auto checks** off. **Check now** works even with automatic checks off.
 
@@ -218,7 +233,7 @@ The mod counts positive inventory changes from the start of a run. It ignores in
 
 ## Files and rebuilding
 
-Install one copy of `lootcompass-1.6.2+mc26.3.jar` in the instance's `mods` folder. Restart Minecraft after replacing an older version. Data lives in `config/lootcompass.json`. A previous save is kept in `config/lootcompass.json.bak`. These files may include server addresses, coordinates and item metadata. Keep them private. Close the game and back up your data before editing it by hand.
+Install one copy of `lootcompass-1.6.3+mc26.3.jar` in the instance's `mods` folder. Restart Minecraft after replacing an older version. Data lives in `config/lootcompass.json`. A previous save is kept in `config/lootcompass.json.bak`. These files may include server addresses, coordinates and item metadata. Keep them private. Close the game and back up your data before editing it by hand.
 
 To build on Windows, use PowerShell 7, JDK 25 on PATH and a CurseForge profile with the versions listed above. Launch the profile once to populate the local dependencies. Run this command from the folder containing `build.ps1`. Replace `GateCraft` with your profile folder name and adjust `-MinecraftHome` if your CurseForge installation uses a different location.
 

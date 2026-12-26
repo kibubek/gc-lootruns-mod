@@ -1,4 +1,13 @@
-# Loot Compass 1.6.2 · GateCraft Loot runs
+# Loot Compass 1.6.3 · GateCraft Loot runs
+
+For Minecraft Java 26.3 with Fabric.
+
+- Click **[Update]** in chat or **J → Update! → Update**. Review the version and size, then choose **Install on exit**. **Cancel** and **Esc** leave the file untouched.
+- Keep playing while Loot Compass downloads and verifies the selected GitHub release. When you see **Ready**, quit Minecraft completely. The installer backs up the old JAR and replaces it after the game closes.
+- A changed JAR, a conflicting file or a failed verification stops the update. Backups and logs are in `lootcompass-updates` inside your instance. Your routes and settings stay in place.
+- Install 1.6.3 manually if you're on an earlier version. In-game installation is available for future updates.
+
+## 1.6.2
 
 For Minecraft Java 26.3 with Fabric.
 
