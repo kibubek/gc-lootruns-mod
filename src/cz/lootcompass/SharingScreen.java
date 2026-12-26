@@ -145,7 +145,7 @@ final class SharingScreen extends Screen {
         row(g,124,"Unassigned means the source is uncertain.",MUTED);
         heading(g,137,"Dungeon timers",GOLD);
         row(g,148,"Both send dungeon, run ID, start, end and warnings.",WHITE);
-        row(g,159,"End early also sends unlooted spot numbers.",WHITE);
+        row(g,159,"Timers use spot numbers, pickup times and misses.",WHITE);
         row(g,170,alias.isEmpty()?"Sign in to Minecraft to share runs.":"Minecraft name and UUID verify your account.",MUTED);
         super.extractRenderState(g,mx,my,delta);
     }

@@ -97,6 +97,8 @@ public class Checks {
         assert !e.unavailable(r.spots.getLast());
         assert e.result(r).id==null;
         r.spots.forEach(e::found);
+        e.pickup(r.spots.getFirst());
+        r.recordDrop(1,"Item",3);
         assert !e.unavailable(r.spots.getFirst());
         assert e.result(r).id!=null;
         r.finish();
@@ -323,6 +325,7 @@ public class Checks {
         DistributionChecks.run();
         RunHistoryChecks.run();
         WitherChecks.run();
+        PresetExtrasChecks.run();
         DropChecks.run();
         earlyEnd();
         ChaosChecks.run();

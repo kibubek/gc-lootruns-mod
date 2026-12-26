@@ -78,7 +78,7 @@ final class ReportScreen extends Screen {
     @Override public boolean isPauseScreen() {return false;}
     @Override public void onClose() {minecraft.gui.setScreen(parent);}
     @Override protected void init() {
-        int extra=result.status()!=null?28:0;
+        int extra=result.status()!=null || result.checkpoint()==null?28:0;
         w=Math.min(384,width-42);h=Math.min(282,height-36-extra);
         cx=width/2;l=cx-w/2;t=(height-extra-h)/2;
         bar=t+h+13;
@@ -256,7 +256,8 @@ final class ReportScreen extends Screen {
         image(g,BANNER,cx-90,t+5,180,26);
         var room=selectedRoom();
         boolean grouped=!trail && !result.rooms().isEmpty();
-        String title=result.alreadyLooted()?"ALREADY LOOTED":result.partial()?"ENDED EARLY":result.checkpoint()!=null?"PAUSED RUN":"RUN REPORT";
+        String title=result.alreadyLooted()?"ALREADY LOOTED":result.partial()?
+                (result.status().atFinish?"PARTIAL CLEAR":"ENDED EARLY"):result.checkpoint()!=null?"PAUSED RUN":"RUN REPORT";
         center(g,trail?"ROUTE SPLITS":room==null?title:"ROOM "+section+"/"+result.rooms().size(),cx,t+12,CREAM);
         if(grouped) {
             button(g,l+22,t+29,20,"<",mx,my);
@@ -305,18 +306,22 @@ final class ReportScreen extends Screen {
             sparkle(g,x,y,(int)(Math.sin(p*Math.PI)*(3+i%3)));
         }
         var state=result.status();
-        if (state!=null) {
+        if (state==null && result.checkpoint()==null) {
+            g.fill(l-4,bar-3,l+w+4,bar+21,0xf00f1520);
+            g.text(font,fit("Local only • No verified online run",w),l+1,bar+5,CREAM);
+        } else if (state!=null) {
             boolean actionable=mod.connected() && !state.busy && !state.shared && state.reason==null && !(state.partial && state.accepted);
             boolean overShare=mx>=l+w-82 && mx<l+w && my>=bar && my<bar+18;
             boolean preview=actionable && state.accepted && (confirming || overShare);
             boolean wantsDrops=state.includeDrops!=null?state.includeDrops:mod.shareDrops();
             if (preview && wantsDrops && canShareDrops==null) canShareDrops=Community.canShareDrops(result);
             boolean withDrops=wantsDrops && Boolean.TRUE.equals(canShareDrops);
+            int tracked=Community.publicCount(result);
             String note=state.alreadyLooted?"No score • Respawn timer unchanged":state.reason!=null?"Local only • "+state.reason:
-                    state.shared?(state.anonymous?"Shared as Anonymous":"Shared on the leaderboard"):
+                    state.shared?(state.anonymous?"Shared as Anonymous":"Shared on the leaderboard")+" • "+tracked+" items":
                     state.partial && state.accepted?"Timer updated • "+state.missing.size()+" unlooted • Unranked":
                     !mod.connected()?"Local only • J > Settings":state.busy?"Sending…":
-                    confirming?"Publish as "+mod.sharingName(state)+"?":state.error!=null?state.error:
+                    confirming?"Publish "+tracked+" items as "+mod.sharingName(state)+"?":state.error!=null?state.error:
                     !state.accepted?"Status not sent":"Private • Timer updated";
             g.fill(l-4,bar-3,l+w+4,bar+21,0xf00f1520);
             boolean reviewing=confirming && preview;
@@ -327,10 +332,10 @@ final class ReportScreen extends Screen {
             }
             if (actionable) button(g,l+w-82,bar,82,!state.accepted?"Retry timer":confirming?"Publish":"Share run",mx,my);
             if (preview && overShare) {
-                String scope=withDrops?"Includes item names, colors, quantities and spot numbers. Uncertain pickups appear as Unassigned.":
+                String scope=withDrops?"Includes item names, colors, quantities and spot numbers. Only preset pickups count for new runs.":
                     wantsDrops?"No breakdown available for this run. Only totals will be shared.":"Loot details stay private.";
                 String message="Public • "+mod.sharingName(state)+" • "+duration(result.ticks())+" • "+
-                    LootCompass.itemCount(result.loot())+"\n"+scope;
+                    tracked+" tracked items\n"+scope;
                 g.setTooltipForNextFrame(font.split(Component.literal(message),Math.min(230,width-48)),mx,my);
             }
         }

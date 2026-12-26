@@ -102,6 +102,9 @@ final class Book {
             return n;
         }
         boolean complete() { return total()>0 && done()==total(); }
+        boolean readyToFinish() {
+            return evidence!=null && evidence.route!=null?evidence.complete():complete();
+        }
         boolean hasProgress() {
             return !finished && (ticks>0 || done()>0 || !loot.isEmpty() || !legs.isEmpty());
         }
@@ -307,8 +310,8 @@ final class Book {
             // Only a real entry arms the finish. Starting a loop inside this same zone is not a return.
             if (active && (enteringB || waitingForSpots)) {
                 // Wither's final chest is in the finish zone. Wait for it unless the dungeon was empty.
-                waitingForSpots=!r.loop() && r.evidence!=null && r.evidence.route!=null && !r.complete()
-                        && !r.evidence.alreadyLooted(r) && r.spots.stream().anyMatch(s->!s.done && b.contains(s.x,s.y,s.z));
+                  waitingForSpots=!r.loop() && r.evidence!=null && r.evidence.route!=null && !r.readyToFinish()
+                          && !r.evidence.alreadyLooted(r) && r.evidence.required.stream().anyMatch(s->!s.done && b.contains(s.x,s.y,s.z));
                 if (!waitingForSpots) return Action.FINISH;
             }
             if (enteringA && r.hasTarget() && (!active || !inB)) return Action.START;

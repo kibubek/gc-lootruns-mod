@@ -380,7 +380,7 @@ public final class LootCompass {
         route.begin(resume,hasGateCraftRoutes()?dimension:null);
         running = route;
         previous = inventory();
-        if (route.complete() && route.finishPoint==null) ending=60;
+        if (route.readyToFinish() && route.finishPoint==null) ending=60;
         save();
         if (!keepSession && connected()) community.begin(route.evidence,this::tell);
     }
@@ -748,7 +748,7 @@ public final class LootCompass {
         if (running != null) {
             if (!running.hasTarget()) pause();
             else if (!finishingAtGate) {
-                if (running.finishPoint!=null || !running.complete()) ending=0;
+                if (running.finishPoint!=null || !running.readyToFinish()) ending=0;
                 else if (ending==0) ending=60;
             }
         }
@@ -801,8 +801,9 @@ public final class LootCompass {
             gains.forEach((key,count)->running.recordDrop(0,key,count));
             return;
         }
-        int number=GateCraftRoutes.spotNumber(running,dimension,pickupSpot);
-        pickupSource.record(running,number,gains,pickupMenu==null?Map.of():containerItems(pickupMenu));
+        int number=running.evidence.number(pickupSpot,running);
+        if (pickupSource.record(running,number,gains,pickupMenu==null?Map.of():containerItems(pickupMenu)))
+            running.evidence.pickup(pickupSpot);
     }
     private void sample() {
         if(player.containerMenu==player.inventoryMenu) openStandard=null;
@@ -816,7 +817,6 @@ public final class LootCompass {
         var now = inventory();
         if (now == null) return;
         if (previous != null && Book.gain(previous,now,running.loot,activeRoom!=null?activeRoom:roomGrace>0?lastRoom:null)>0) {
-            if (pickupSpot!=null) running.evidence.pickup(pickupSpot);
             items.capture(running);
             recordDrops(now);
             if (saveDelay == 0) saveDelay = 20;

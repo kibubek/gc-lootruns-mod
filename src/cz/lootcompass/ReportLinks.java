@@ -39,7 +39,10 @@ public final class ReportLinks {
             }
             mod.showReport(name, selected, null);
         });
-        String outcome = result.alreadyLooted() ? "Already looted" : result.partial() ? "Run ended early" : "Run finished";
+        String outcome = result.alreadyLooted() ? "Already looted" : result.partial()
+                ? (result.status().atFinish?"Partial clear":"Run ended early") : "Run finished";
+        if (result.status()!=null && result.status().reason!=null && !result.alreadyLooted())
+            outcome+=" • Local only • "+result.status().reason;
         var button = Component.literal("[Report]").withStyle(style -> style.withColor(0x71edcd).withBold(true)
                 .withUnderlined(true).withClickEvent(link)
                 .withHoverEvent(new HoverEvent.ShowText(Component.literal("Open "+name+" • "+result.done()+"/"+result.total()+" spots"))));

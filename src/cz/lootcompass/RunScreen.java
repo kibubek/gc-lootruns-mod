@@ -390,7 +390,7 @@ final class RunScreen extends Screen {
         private String finishLabel() {
             if (!entry.history.isEmpty()) {
                 var report=entry.history.getFirst();
-                if (report.partial()) return "Ended early";
+                if (report.partial()) return report.status().atFinish?"Partial clear":"Ended early";
                 if (report.alreadyLooted()) return "Already looted";
             }
             return "Finished";

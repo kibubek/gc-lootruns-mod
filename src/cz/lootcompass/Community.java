@@ -21,9 +21,9 @@ final class Community {
     private record Session(String session) {}
     private record Signed(String session,long seq,String payload,String signature) {}
     interface Proof {void join(String serverId) throws Exception;}
-    private record Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing,List<Book.Drop> drops,Integer spots) {
+    private record Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing,List<Book.Drop> drops,Integer spots,Map<Integer,Long> ages) {
         Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing) {
-            this(id,route,kind,ticks,items,missing,null,null);
+            this(id,route,kind,ticks,items,missing,null,null,null);
         }
     }
     private static final Pattern HIDDEN=Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]|§[0-9A-FK-ORX]",Pattern.CASE_INSENSITIVE);
@@ -31,8 +31,18 @@ final class Community {
 
     // Export only plain item names, RGB colours, counts and canonical spot numbers.
     // A modded stack can contain arbitrary metadata and must never cross this boundary.
+    private static List<Book.Drop> trackedDrops(Report report) {
+        Result state=report.status();
+        if (state==null || state.presetSpots==0) return report.drops(); // Previously accepted summaries.
+        return report.drops().stream().filter(d->d.spot()>0 && d.spot()<=state.presetSpots
+                && state.pickups!=null && state.pickups.containsKey(d.spot())).toList();
+    }
+    static int publicCount(Report report) {
+        if (report.status()==null || report.status().presetSpots==0) return LootCompass.count(report.loot());
+        return trackedDrops(report).stream().mapToInt(Book.Drop::count).sum();
+    }
     static List<Book.Drop> publicDrops(Report report) {
-        var source=report.drops();
+        var source=trackedDrops(report);
         if (source==null || source.isEmpty() || source.size()>768) return null;
         long count=0;
         var details=new ArrayList<Book.Drop>(source.size());
@@ -44,7 +54,7 @@ final class Community {
             if (name.codePointCount(0,name.length())>96) name=name.substring(0,name.offsetByCodePoints(0,95))+"…";
             details.add(new Book.Drop(row.spot(),name,row.count(),row.color()&0xffffff));
         }
-        if (count!=LootCompass.count(report.loot())) return null;
+        if (count!=publicCount(report)) return null;
         // Leave headroom for the event header and JSON escaping inside the signed envelope.
         return JSON.toJson(details).getBytes(StandardCharsets.UTF_8).length<=250*1024?details:null;
     }
@@ -188,7 +198,7 @@ final class Community {
         e.started=true;
         // Distinguish revised layouts from clients that predate the change.
         Integer spots="chaos-maze".equals(e.route) || "wither-dungeon".equals(e.route)?e.spots:null;
-        send(new Event(e.id,e.route,"start",null,null,null,null,spots)).thenAcceptAsync(state->{
+        send(new Event(e.id,e.route,"start",null,null,null,null,spots,null)).thenAcceptAsync(state->{
             if (!"start".equals(state)) {
                 e.started=false;
                 feedback.accept("Loot Compass • Online start failed. Local only. Reset to try again.");
@@ -209,9 +219,9 @@ final class Community {
         result.error=null;
         result.busy=true;
         var event=publish?new Event(result.id,result.route,result.anonymous?"share-anonymous":"share",
-                report.ticks(),LootCompass.count(report.loot()),null,Boolean.TRUE.equals(result.includeDrops)?publicDrops(report):null,null):
-                result.partial?new Event(result.id,result.route,"partial",null,null,result.missing):
-                new Event(result.id,result.route,"clear",null,null,null);
+                report.ticks(),publicCount(report),null,Boolean.TRUE.equals(result.includeDrops)?publicDrops(report):null,null,null):
+                new Event(result.id,result.route,result.partial?"partial":"clear",null,null,
+                        result.partial?result.missing:null,null,null,result.ages(System.currentTimeMillis()));
         send(event).whenCompleteAsync((state,err)->{
             result.busy=false;
             if (err!=null || state==null) result.error="Offline";

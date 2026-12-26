@@ -38,23 +38,35 @@ final class GateCraftRoutes {
                 || host.endsWith(".gatecraft.cz") || host.endsWith(".gatecraft.eu");
     }
 
-    // A rename or regrouping is fine. Never report arbitrary recorded coordinates as a preset.
+    // Personal waypoints may surround a complete preset. Only the canonical slots go online.
     private static Match match(Route route,String dimension) {
         if (route==null || dimension==null || !FILES.containsKey(dimension) ||
                 route.rooms.stream().anyMatch(r->r.quick)) return null;
         try {
+            Match matched=null;
             candidates: for (Definition p:definitions(dimension)) {
-                if (p.index.size()!=route.spots.size()) continue;
+                if (p.index.size()>route.spots.size()) continue;
                 Spot[] ordered=new Spot[p.index.size()];
+                int count=0;
                 for (Spot s:route.spots) {
                     Integer index=p.index.get(new Point(s));
-                    if (index==null || ordered[index]!=null) continue candidates;
+                    if (index==null) continue;
+                    if (ordered[index]!=null) continue candidates;
                     ordered[index]=s;
+                    count++;
                 }
-                return new Match(p,ordered);
+                if (count!=ordered.length) continue;
+                if (matched!=null) return null; // Ambiguous combination of two complete dungeons.
+                matched=new Match(p,ordered);
             }
+            return matched;
         } catch (IOException|RuntimeException ignored) {}
         return null;
+    }
+
+    static List<Spot> required(Route route,String dimension) {
+        Match match=match(route,dimension);
+        return match==null?List.of():List.of(match.ordered);
     }
 
     static String identify(Route route,String dimension) {
@@ -77,7 +89,9 @@ final class GateCraftRoutes {
     }
 
     static boolean startsAt(Route route,String dimension,Predicate<Spot> opened) {
-        return chestStart(route,dimension) && route.spots.stream().anyMatch(opened);
+        if (route==null || route.startPoint!=null || route.finishPoint!=null) return false;
+        Match match=match(route,dimension);
+        return match!=null && match.definition.chestStart && Arrays.stream(match.ordered).anyMatch(opened);
     }
 
     // Public reports use the original 1-based position, never a player's local names or coordinates.
