@@ -1,4 +1,4 @@
-# Loot Compass 1.6.1 · GateCraft Loot runs
+# Loot Compass 1.6.2 · GateCraft Loot runs
 
 [Download the latest JAR](https://github.com/kibubek/gc-lootruns-mod/releases/latest) · [Dungeon tracker](https://gatecraft.chillenzie.cz/)
 
@@ -51,6 +51,14 @@ Use **Advanced** for recording, room assignments, marker options and route editi
 </p>
 
 *Use **All worlds** to compare timers and **Settings** to choose what you share. Anonymous sharing and loot details are both off by default.*
+
+## Check for updates
+
+When a newer version is available, a local chat message shows **[View release]** and the **Updates** button in **J** turns gold and reads **Update!**. You get one message per new version each time you launch Minecraft. Open the link to read the release notes and download the JAR. Close Minecraft before replacing your old JAR. Loot Compass never downloads or installs updates automatically.
+
+Automatic checks are on by default. They start on GateCraft after you save either sharing choice and repeat every six hours while you play. **Decide later** keeps automatic checks off until you save a choice. Open **J → Updates** to see your installed version or switch **Auto checks** off. **Check now** works even with automatic checks off.
+
+The checker reads the 30 most recent [GitHub releases](https://github.com/kibubek/gc-lootruns-mod/releases) and looks for a stable Fabric JAR for your exact Minecraft version. It skips previews and sends no Minecraft name, UUID, credentials, routes or loot to GitHub. If a check fails, you can keep playing and see its status in **Updates**.
 
 ## Community timers and leaderboards
 
@@ -210,7 +218,7 @@ The mod counts positive inventory changes from the start of a run. It ignores in
 
 ## Files and rebuilding
 
-Install one copy of `lootcompass-1.6.1+mc26.3.jar` in the instance's `mods` folder. Restart Minecraft after replacing an older version. Data lives in `config/lootcompass.json`. A previous save is kept in `config/lootcompass.json.bak`. These files may include server addresses, coordinates and item metadata. Keep them private. Close the game and back up your data before editing it by hand.
+Install one copy of `lootcompass-1.6.2+mc26.3.jar` in the instance's `mods` folder. Restart Minecraft after replacing an older version. Data lives in `config/lootcompass.json`. A previous save is kept in `config/lootcompass.json.bak`. These files may include server addresses, coordinates and item metadata. Keep them private. Close the game and back up your data before editing it by hand.
 
 To build on Windows, use PowerShell 7, JDK 25 on PATH and a CurseForge profile with the versions listed above. Launch the profile once to populate the local dependencies. Run this command from the folder containing `build.ps1`. Replace `GateCraft` with your profile folder name and adjust `-MinecraftHome` if your CurseForge installation uses a different location.
 

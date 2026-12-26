@@ -1,4 +1,13 @@
-# Loot Compass 1.6.1 · GateCraft Loot runs
+# Loot Compass 1.6.2 · GateCraft Loot runs
+
+For Minecraft Java 26.3 with Fabric.
+
+- New stable versions appear in local chat with a clickable **[View release]** link. Each version triggers one message per game session.
+- Open **J → Updates** to check manually or turn off automatic checks. A gold **Update!** button means a compatible JAR is available.
+- Automatic checks start on GateCraft after you save a sharing choice and repeat every six hours. The checker skips previews and other Minecraft versions. It sends no player or run data to GitHub.
+- Updates are manual. Close Minecraft, replace the old Loot Compass JAR in your `mods` folder and restart. Version 1.6.2 is the first version with notifications.
+
+## 1.6.1
 
 For Minecraft Java 26.3 with Fabric.
 
