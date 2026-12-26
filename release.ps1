@@ -44,6 +44,7 @@ try {
     $zip = [IO.Compression.ZipFile]::OpenRead($jar)
     try {
         foreach ($name in 'fabric.mod.json','lootcompass.mixins.json','cz/lootcompass/LootCompass.class',
+            'cz/lootcompass/ExitInstaller.class','cz/lootcompass/JarUpdate.class','cz/lootcompass/UpdateChecker.class',
             'assets/lootcompass/gatecraft-routes.json','assets/lootcompass/gatecraft-chaos.json','assets/lootcompass/icon.png','LICENSE') {
             if ($zip.GetEntry($name).Length -le 0) { throw "Missing or empty JAR entry $name" }
         }

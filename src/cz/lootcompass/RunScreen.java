@@ -20,6 +20,7 @@ final class RunScreen extends Screen {
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("dd MMM yyyy  HH:mm:ss",Locale.ENGLISH).withZone(ZoneId.systemDefault());
     private enum View { PLAYER, TRACKER, UPDATES, BAG, SPOTS, LOOT, HISTORY, ROUTE, SPOT, CONFIRM, GATES, END }
     private UpdateChecker.State displayedCheck;
+    private UpdateChecker.Download confirmDownload;
     private Button checkNow;
     private final boolean fromShortcut;
     private final EditBox[][] gateFields=new EditBox[2][3];
@@ -48,6 +49,15 @@ final class RunScreen extends Screen {
 
     RunScreen(LootCompass mod) {
         this(mod,false);
+    }
+    static RunScreen forUpdate(LootCompass mod,String version) {
+        var screen=new RunScreen(mod);
+        screen.view=View.UPDATES;
+        var checker=mod.updates;
+        if (version.equals(checker.available()) && !checker.pending() &&
+                checker.state()!=UpdateChecker.State.CHECKING && checker.download().installable(checker.minecraft))
+            screen.confirmDownload=checker.download();
+        return screen;
     }
     RunScreen(LootCompass mod,boolean end) {
         super(Component.literal("Loot Compass"));
@@ -82,6 +92,7 @@ final class RunScreen extends Screen {
     @Override public void tick() {
         if (zone!=mod.zone || minecraft.player==null) { onClose(); return; }
         if (view==View.UPDATES) {
+            if (confirmDownload!=null) return;
             if (displayedCheck!=mod.updates.state()) init();
             else refreshCheckButton();
             return;
@@ -176,7 +187,10 @@ final class RunScreen extends Screen {
         label("LOOT COMPASS",0,3,MINT);
         displayedCheck=mod.updates.state();
         boolean found=mod.updates.available()!=null;
-        tip(btn(found?"Update!":"Updates",w-134,-2,64,()->{view=View.UPDATES;init();},found?Tone.GOLD:Tone.PLAIN),
+        boolean ready=displayedCheck==UpdateChecker.State.READY;
+        String title=ready?"Ready":mod.updates.pending()?"Updating":found?"Update!":"Updates";
+        tip(btn(title,w-134,-2,64,()->{view=View.UPDATES;init();},ready?Tone.MINT:found?Tone.GOLD:Tone.PLAIN),
+                ready?"Quit Minecraft to install.":mod.updates.pending()?"Downloading and verifying the update.":
                 found?"Loot Compass "+mod.updates.available()+" is available.":"Check for new versions on GitHub.");
         tip(btn("Settings",w-66,-2,66,()->minecraft.gui.setScreen(new SharingScreen(mod,this,false))),
                 "Sharing, privacy, reports and sound");
@@ -232,38 +246,69 @@ final class RunScreen extends Screen {
         label("LOOT COMPASS",0,3,MINT);
         String context="Fabric • Minecraft "+checker.minecraft;
         label(context,w-font.width(context),3,MUTED);
+        int half=(w-4)/2;
+        if (confirmDownload!=null) {
+            var selected=confirmDownload;
+            center("Update to "+selected.version()+"?",28,GOLD);
+            center(fit(selected.name()+"  •  "+((selected.size()+1023)/1024)+" KiB",w),46,LIGHT);
+            center("Download from GitHub and verify now.",68,MUTED);
+            center("Install after Minecraft closes.",82,LIGHT);
+            center("Your current JAR will be backed up.",105,MUTED);
+            center("Your routes and settings stay in place.",119,MUTED);
+            btn("Cancel",0,h-18,half,()->{confirmDownload=null;init();});
+            btn("Install on exit",half+4,h-18,half,()->{
+                confirmDownload=null;
+                mod.startUpdate(selected);
+                init();
+            },Tone.GOLD);
+            return;
+        }
         center("Installed version   "+checker.installed,27,LIGHT);
         boolean found=checker.available()!=null;
-        String status=found?"Version "+checker.available()+" available":switch (displayedCheck) {
+        boolean installable=found && checker.download().installable(checker.minecraft);
+        String status=switch (displayedCheck) {
+            case READY -> "Version "+checker.available()+" is ready";
+            case DOWNLOADING -> "Downloading and verifying "+checker.available()+"…";
+            case INSTALL_FAILED -> "Update stopped";
             case CHECKING -> "Checking GitHub…";
             case CURRENT -> "You're up to date";
             case LIMITED -> "GitHub rate limit reached";
             case FAILED -> "Could not verify the latest release";
-            default -> "No checks this session";
+            default -> found?"Version "+checker.available()+" available":"No checks this session";
         };
-        center(fit(status,w),46,found?GOLD:displayedCheck==UpdateChecker.State.CURRENT?MINT:LIGHT);
+        center(fit(status,w),46,switch (displayedCheck) {
+            case READY,CURRENT -> MINT;
+            case INSTALL_FAILED -> RED;
+            default -> found?GOLD:LIGHT;
+        });
         String detail=switch (displayedCheck) {
+            case DOWNLOADING -> "Keep Minecraft open. You can keep playing.";
+            case READY -> "Quit Minecraft to install, then launch it again.";
+            case INSTALL_FAILED -> checker.failure();
             case FAILED -> "Check your connection and try again later.";
             case LIMITED -> "Try again in an hour.";
             case CHECKING -> "Looking for a compatible Fabric JAR.";
-            default -> found?"Open GitHub to download the update.":"Only stable releases for this Minecraft version.";
+            default -> installable?"Install on exit or read the release notes.":
+                    found?"Manual download only. Open View release.":"Only stable releases for this Minecraft version.";
         };
         center(fit(detail,w),61,MUTED);
-        int half=(w-4)/2;
         boolean enabled=mod.autoUpdates();
         btn("Auto checks • "+(enabled?"On":"Off"),0,85,half,()->{mod.toggleUpdates();init();},enabled?Tone.MINT:Tone.PLAIN);
         checkNow=btn("Check now",half+4,85,half,()->{checker.check(minecraft::execute,true);init();});
         refreshCheckButton();
         center(fit(enabled?"Checks on GateCraft after saving a sharing choice.":"Automatic checks are off.",w),114,MUTED);
         center(fit("GitHub receives no player or run data.",w),128,MUTED);
-        btn("Back",0,h-18,found?half:w,this::playerHome);
-        if (found) btn("View release",half+4,h-18,half,()->ConfirmLinkScreen.confirmLinkNow(this,checker.releaseUrl()),Tone.GOLD);
+        boolean offer=installable && !checker.pending() && displayedCheck!=UpdateChecker.State.CHECKING;
+        int col=offer?(w-8)/3:found?half:w;
+        btn("Back",0,h-18,col,this::playerHome);
+        if (found) btn("View release",col+4,h-18,col,()->ConfirmLinkScreen.confirmLinkNow(this,checker.releaseUrl()));
+        if (offer) btn("Update",2*col+8,h-18,w-2*col-8,()->{confirmDownload=checker.download();init();},Tone.GOLD);
     }
     private void refreshCheckButton() {
         boolean busy=displayedCheck==UpdateChecker.State.CHECKING;
         int seconds=mod.updates.waitSeconds();
-        checkNow.active=!busy && seconds==0;
-        String label=busy?"Checking…":seconds>0?"Retry in "+(seconds>=60?(seconds+59)/60+"m":seconds+"s"):"Check now";
+        checkNow.active=!busy && seconds==0 && !mod.updates.pending();
+        String label=mod.updates.pending()?"Check now":busy?"Checking…":seconds>0?"Check in "+(seconds>=60?(seconds+59)/60+"m":seconds+"s"):"Check now";
         if (!checkNow.getMessage().getString().equals(label)) checkNow.setMessage(Component.literal(label));
     }
     private void trackerMenu() {
@@ -740,6 +785,7 @@ final class RunScreen extends Screen {
         if(view==View.END && event.isEscape()){cancelEnd();return true;}
         if(view==View.HISTORY && event.isEscape()){backFromHistory();return true;}
         if(view==View.CONFIRM && event.isEscape()){dismissPrompt();return true;}
+        if(view==View.UPDATES && confirmDownload!=null && event.isEscape()){confirmDownload=null;init();return true;}
         if((view==View.SPOTS || view==View.LOOT || view==View.BAG || view==View.TRACKER || view==View.UPDATES) && event.isEscape()){playerHome();return true;}
         if (view==View.GATES && event.isConfirmation()) {saveGates();return true;}
         if (view==View.SPOT || view==View.ROUTE) {

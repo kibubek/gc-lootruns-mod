@@ -15,16 +15,34 @@ final class UpdateChecker {
     private static final URI API=URI.create("https://api.github.com/repos/"+REPO+"/releases?per_page=30");
     private static final Pattern VERSION=Pattern.compile("(?:0|[1-9][0-9]{0,8})(?:\\.(?:0|[1-9][0-9]{0,8})){2}");
     private static final long MINUTE=60_000L,HOUR=60*MINUTE;
-    private record Asset(String name,String state,long size) {}
+    private record Asset(String name,String state,long size,String digest) {}
     private record Release(String tag_name,boolean draft,boolean prerelease,Asset[] assets) {}
+    private record Result(Download candidate,boolean limited) {}
+    record Download(String version,String name,long size,String digest) {
+        boolean matches(String minecraft) {
+            if (!VERSION.matcher(version).matches() || !minecraft.matches("[0-9]+(\\.[0-9]+)+")) return false;
+            String suffix=version+"+mc"+minecraft+".jar";
+            return ("lootcompass-"+suffix).equals(name) || ("lootcompass-fabric-"+suffix).equals(name);
+        }
+        boolean installable(String minecraft) {
+            return matches(minecraft) && size>0 && size<=16*1024*1024 &&
+                    digest!=null && digest.matches("sha256:[0-9a-f]{64}");
+        }
+        URI url(String minecraft) {
+            if (!installable(minecraft)) throw new IllegalArgumentException("Unverified release");
+            return URI.create("https://github.com/"+REPO+"/releases/download/v"+version+"/"+name);
+        }
+    }
     record Response(int code,String body) {}
-    enum State { IDLE, CHECKING, CURRENT, AVAILABLE, FAILED, LIMITED }
+    enum State { IDLE, CHECKING, CURRENT, AVAILABLE, FAILED, LIMITED, DOWNLOADING, READY, INSTALL_FAILED }
     final String installed,minecraft;
     private final Supplier<Response> lookup;
     private final LongSupplier clock;
     private long automaticAt=Long.MIN_VALUE,manualAt=Long.MIN_VALUE;
     private State state=State.IDLE;
-    private String available,announced;
+    private Download available;
+    private String announced;
+    private String failure;
 
     UpdateChecker(String installed,String minecraft) {
         this(installed,minecraft,UpdateChecker::fetch,()->TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
@@ -41,7 +59,8 @@ final class UpdateChecker {
                 .GET().build();
         try (var client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
                 .followRedirects(HttpClient.Redirect.NEVER).build()) {
-            var response=client.send(request,HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            var response=client.send(request,HttpResponse.BodyHandlers.limiting(
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8),4*1024*1024));
             return new Response(response.statusCode(),response.body());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -60,19 +79,19 @@ final class UpdateChecker {
         return 0;
     }
     // A newer release for a different game version must not hide a compatible update.
-    static String latest(String json,String minecraft) {
+    static Download latest(String json,String minecraft) {
         var releases=new Gson().fromJson(json,Release[].class);
-        String best=null;
+        Download best=null;
         if (releases==null) return null;
         for (Release r:releases) {
             if (r==null || r.draft || r.prerelease || r.tag_name==null || !r.tag_name.startsWith("v") || r.assets==null) continue;
             String version=r.tag_name.substring(1);
-            if (!VERSION.matcher(version).matches() || best!=null && compare(version,best)<=0) continue;
-            String suffix=version+"+mc"+minecraft+".jar";
+            if (!VERSION.matcher(version).matches() || best!=null && compare(version,best.version)<=0) continue;
             for (Asset a:r.assets) {
-                if (a!=null && "uploaded".equals(a.state) && a.size>0 &&
-                        (("lootcompass-"+suffix).equals(a.name) || ("lootcompass-fabric-"+suffix).equals(a.name))) {
-                    best=version;
+                if (a==null || !"uploaded".equals(a.state) || a.size<=0) continue;
+                var asset=new Download(version,a.name,a.size,a.digest);
+                if (asset.matches(minecraft)) {
+                    best=asset;
                     break;
                 }
             }
@@ -83,38 +102,61 @@ final class UpdateChecker {
         if (!VERSION.matcher(version).matches()) throw new IllegalArgumentException("Invalid release version");
         return URI.create("https://github.com/"+REPO+"/releases/tag/v"+version);
     }
-    URI releaseUrl() {return releaseUrl(available);}
-    String available() {return available;}
+    URI releaseUrl() {return releaseUrl(available());}
+    String available() {return available==null?null:available.version;}
+    Download download() {return available;}
+    boolean pending() {return state==State.DOWNLOADING || state==State.READY;}
+    String failure() {return failure;}
     State state() {return state;}
     String takeNotice() {
-        if (available==null || available.equals(announced)) return null;
-        announced=available;
-        return available;
+        if (available==null || pending() || available.version.equals(announced)) return null;
+        announced=available.version;
+        return announced;
+    }
+    void install(Executor game,Download confirmed,Consumer<String> notify) {
+        if (confirmed==null || confirmed!=available || !confirmed.installable(minecraft) ||
+                state==State.CHECKING || pending() || compare(confirmed.version,installed)<=0) return;
+        state=State.DOWNLOADING;
+        announced=confirmed.version;
+        CompletableFuture.runAsync(()->{
+            try { JarUpdate.prepare(confirmed,installed,minecraft); }
+            catch (Exception e) { throw new CompletionException(e); }
+        }).whenCompleteAsync((_,error)->{
+            if (error==null) {
+                state=State.READY;
+                notify.accept("Version "+confirmed.version+" is ready. Quit Minecraft to install.");
+            } else {
+                state=State.INSTALL_FAILED;
+                failure=error.getCause() instanceof JarUpdate.Refused reason ? reason.getMessage() :
+                        "Could not prepare the update. Try again later.";
+                notify.accept(failure);
+            }
+        },game);
     }
     int waitSeconds() {
         long now=clock.getAsLong();
         return now>=manualAt?0:(int)((manualAt-now+999)/1000);
     }
     void check(Executor game,boolean manual) {
-        if (state==State.CHECKING || clock.getAsLong()<(manual?manualAt:automaticAt)) return;
+        if (pending() || state==State.CHECKING || clock.getAsLong()<(manual?manualAt:automaticAt)) return;
         state=State.CHECKING;
         CompletableFuture.supplyAsync(()->{
             Response response=lookup.get();
-            if (response.code==403 || response.code==429) return "limited";
+            if (response.code==403 || response.code==429) return new Result(null,true);
             if (response.code!=200 || !VERSION.matcher(installed).matches()) return null;
-            return latest(response.body,minecraft);
-        }).whenCompleteAsync((version,error)->{
+            return new Result(latest(response.body,minecraft),false);
+        }).whenCompleteAsync((result,error)->{
             long now=clock.getAsLong();
             manualAt=now+MINUTE;
-            if (error!=null || version==null) {
+            if (error!=null || result==null || (!result.limited && result.candidate==null)) {
                 automaticAt=now+HOUR;
                 state=State.FAILED;
-            } else if ("limited".equals(version)) {
+            } else if (result.limited) {
                 manualAt=automaticAt=now+HOUR;
                 state=State.LIMITED;
             } else {
                 automaticAt=now+6*HOUR;
-                available=compare(version,installed)>0?version:null;
+                available=compare(result.candidate.version,installed)>0?result.candidate:null;
                 state=available!=null?State.AVAILABLE:State.CURRENT;
             }
         },game);

@@ -14,6 +14,17 @@ import net.minecraft.resources.Identifier;
 public final class ReportLinks {
     private static final WeakHashMap<ClickEvent.Custom, Runnable> actions = new WeakHashMap<>();
 
+    static Component update(LootCompass mod,String version) {
+        var link=new ClickEvent.Custom(Identifier.fromNamespaceAndPath("lootcompass","update/"+UUID.randomUUID()),Optional.empty());
+        actions.put(link,()->{
+            var mc=Minecraft.getInstance();
+            if (mc.player!=null && mc.player.isAlive() && mod.zone!=null)
+                mc.gui.setScreen(RunScreen.forUpdate(mod,version));
+        });
+        return Component.literal("[Update]").withStyle(s->s.withColor(0xffcd6b).withBold(true).withUnderlined(true)
+                .withClickEvent(link).withHoverEvent(new HoverEvent.ShowText(Component.literal("Review the update before downloading"))));
+    }
+
     static Component message(LootCompass mod, String name, Book.Report result) {
         var link = new ClickEvent.Custom(Identifier.fromNamespaceAndPath("lootcompass","report/"+UUID.randomUUID()), Optional.empty());
         var report = new WeakReference<>(result);
@@ -38,7 +49,7 @@ public final class ReportLinks {
 
     public static boolean open(ClickEvent event) {
         if (!(event instanceof ClickEvent.Custom link) || !link.id().getNamespace().equals("lootcompass")
-                || !link.id().getPath().startsWith("report/")) return false;
+                || !(link.id().getPath().startsWith("report/") || link.id().getPath().startsWith("update/"))) return false;
         var action = actions.get(link);
         if (action != null) action.run();
         return true;

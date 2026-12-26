@@ -29,8 +29,9 @@ final class UpdateChecks {
         };
         assert UpdateChecker.latest("["+String.join(",",invalid)+"]","26.3")==null;
         String data="["+String.join(",",invalid)+","+good+","+old+"]";
-        assert "1.10.0".equals(UpdateChecker.latest(data,"26.3"));
-        assert "4.1.0".equals(UpdateChecker.latest(data,"26.4"));
+        assert "1.10.0".equals(UpdateChecker.latest(data,"26.3").version());
+        assert "4.1.0".equals(UpdateChecker.latest(data,"26.4").version());
+        assert !UpdateChecker.latest(data,"26.3").installable("26.3");
         assert UpdateChecker.compare("1.10.0","1.9.9")>0;
         assert UpdateChecker.compare("1.6.2","1.6.2")==0;
         try {

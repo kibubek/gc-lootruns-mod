@@ -133,13 +133,21 @@ public final class LootCompass implements ClientModInitializer {
         save();
         if (failed) book.disableUpdateChecks=!book.disableUpdateChecks;
     }
-    static Component updateMessage(String version) {
+    Component updateMessage(String version) {
         var link=Component.literal("[View release]").withStyle(s->s.withColor(0x71edcd)
                 .withBold(true).withUnderlined(true)
                 .withClickEvent(new ClickEvent.OpenUrl(UpdateChecker.releaseUrl(version)))
                 .withHoverEvent(new HoverEvent.ShowText(Component.literal("Open Loot Compass "+version+" on GitHub"))));
-        return Component.literal("Loot Compass • ").withColor(0xffcd6b)
-                .append(Component.literal("Version "+version+" is available. ").withColor(0xfff1d0)).append(link);
+        var message=Component.literal("Loot Compass • ").withColor(0xffcd6b)
+                .append(Component.literal("Version "+version+" is available. ").withColor(0xfff1d0));
+        if (updates.download()!=null && updates.download().installable(updates.minecraft))
+            message.append(ReportLinks.update(this,version)).append(" ");
+        return message.append(link);
+    }
+    void startUpdate(UpdateChecker.Download confirmed) {
+        updates.install(Minecraft.getInstance()::execute,confirmed,text->{
+            if (player!=null) player.sendSystemMessage(Component.literal("Loot Compass • "+text));
+        });
     }
     String hudPosition() {
         return switch (book.hud) {
