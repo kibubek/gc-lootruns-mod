@@ -289,7 +289,8 @@ final class RunScreen extends Screen {
             case LIMITED -> "Try again in an hour.";
             case CHECKING -> "Looking for a compatible "+UpdateChecker.LOADER+" JAR.";
             default -> installable?"Install on exit or read the release notes.":
-                    found?"Manual download only. Open View release.":"Only stable releases for this Minecraft version.";
+                    found?(JarUpdate.SUPPORTED?"Manual download only. Open View release.":"Update through the CurseForge app."):
+                            "Only stable releases for this Minecraft version.";
         };
         center(fit(detail,w),61,MUTED);
         boolean enabled=mod.autoUpdates();
@@ -301,7 +302,7 @@ final class RunScreen extends Screen {
         boolean offer=installable && !checker.pending() && displayedCheck!=UpdateChecker.State.CHECKING;
         int col=offer?(w-8)/3:found?half:w;
         btn("Back",0,h-18,col,this::playerHome);
-        if (found) btn("View release",col+4,h-18,col,()->ConfirmLinkScreen.confirmLinkNow(this,checker.releaseUrl()));
+        if (found) btn(JarUpdate.SUPPORTED?"View release":"CurseForge",col+4,h-18,col,()->ConfirmLinkScreen.confirmLinkNow(this,checker.releaseUrl()));
         if (offer) btn("Update",2*col+8,h-18,w-2*col-8,()->{confirmDownload=checker.download();init();},Tone.GOLD);
     }
     private void refreshCheckButton() {

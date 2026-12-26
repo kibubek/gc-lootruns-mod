@@ -320,8 +320,7 @@ public class Checks {
     }
     public static void main(String[] args) throws Exception {
         UpdateChecks.run();
-        JarUpdateChecks.run();
-        ExitInstallChecks.run();
+        DistributionChecks.run();
         DropChecks.run();
         earlyEnd();
         ChaosChecks.run();

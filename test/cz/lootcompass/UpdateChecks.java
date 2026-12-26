@@ -55,7 +55,8 @@ final class UpdateChecks {
         var game=new LinkedBlockingQueue<Runnable>();
         var calls=new AtomicInteger();
         var clock=new AtomicLong();
-        var reply=new AtomicReference<>(new UpdateChecker.Response(200,data));
+        String verified=data.replace("\"size\":1000", "\"size\":1000,\"digest\":\"sha256:"+"a".repeat(64)+"\"");
+        var reply=new AtomicReference<>(new UpdateChecker.Response(200,verified));
         var checker=new UpdateChecker("1.6.2+mc26.3","26.3",()->{
             calls.incrementAndGet();
             return reply.get();
@@ -66,7 +67,14 @@ final class UpdateChecks {
         assert checker.state()==UpdateChecker.State.CHECKING;
         game.poll(5,TimeUnit.SECONDS).run();
         assert calls.get()==1 && checker.state()==UpdateChecker.State.AVAILABLE;
-        assert checker.releaseUrl().toString().equals("https://github.com/kibubek/gc-lootruns-mod/releases/tag/v1.10.0");
+        assert checker.download().installable("26.3")==JarUpdate.SUPPORTED;
+        if (JarUpdate.SUPPORTED) {
+            assert checker.releaseUrl().toString().equals("https://github.com/kibubek/gc-lootruns-mod/releases/tag/v1.10.0");
+        } else {
+            assert checker.releaseUrl().toString().equals("https://www.curseforge.com/minecraft/mc-mods/gatecraft-loot-runs/files/all");
+            checker.install(game::add,checker.download(),message->{throw new AssertionError(message);});
+            assert checker.state()==UpdateChecker.State.AVAILABLE && game.isEmpty();
+        }
         assert "1.10.0".equals(checker.takeNotice()) && checker.takeNotice()==null;
         checker.check(game::add,false);
         checker.check(game::add,true);

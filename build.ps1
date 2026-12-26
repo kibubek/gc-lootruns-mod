@@ -3,7 +3,8 @@ param(
     [string]$Instance = 'GateCraft',
     [string]$Ecj = '',
     [ValidateSet('fabric','forge','neoforge')][string]$ModLoader = 'fabric',
-    [string]$LoaderHome = ''
+    [string]$LoaderHome = '',
+    [ValidateSet('github','curseforge')][string]$Distribution = 'github'
 )
 $ErrorActionPreference = 'Stop'
 if ($Ecj) { $Ecj=(Resolve-Path -LiteralPath $Ecj).Path }
@@ -48,7 +49,14 @@ if ($ModLoader -eq 'fabric') {
 foreach ($lib in $deps) {
     if (!(Test-Path -LiteralPath $lib -PathType Leaf)) { throw "Missing $ModLoader dependency $lib" }
 }
-$build = New-Item -ItemType Directory -Force -Path 'build'
+$Distribution=$Distribution.ToLowerInvariant()
+$buildPath='build'
+$exclude=@()
+if ($Distribution -eq 'curseforge') {
+    $buildPath='build\curseforge'
+    $exclude=@('JarUpdate.java','ExitInstaller.java','ModMetadata.java','JarUpdateChecks.java','ExitInstallChecks.java')
+}
+$build = New-Item -ItemType Directory -Force -Path $buildPath
 $stage = New-Item -ItemType Directory -Path "$build\$([guid]::NewGuid())"
 $classes = New-Item -ItemType Directory -Path "$stage\classes"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -68,19 +76,23 @@ if ($Ecj) {
     $compiler = $java
     $flags = @('-jar',(Resolve-Path $Ecj).Path,'-25')
 }
-function Build-JavaFiles($folder,$dest,$classpath) {
-    $files = @(Get-ChildItem -LiteralPath $folder -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+function Build-JavaFiles($folder,$dest,$classpath,$extra) {
+    $files = @(Get-ChildItem -LiteralPath $folder -Recurse -Filter *.java |
+        Where-Object { $_.Name -notin $exclude } | ForEach-Object { $_.FullName })
+    if (Test-Path -LiteralPath $extra) {
+        $files += @(Get-ChildItem -LiteralPath $extra -Recurse -Filter *.java | ForEach-Object { $_.FullName })
+    }
     & $compiler @flags -encoding UTF-8 -proc:none -classpath $classpath -d $dest @files
     if ($LASTEXITCODE) {throw "Compilation failed in $folder"}
 }
-Build-JavaFiles $sources $classes.FullName $cp
+Build-JavaFiles $sources $classes.FullName $cp "distributions\$Distribution\src"
 Copy-Item 'resources\*' -Destination $classes.FullName -Recurse -Exclude 'fabric.mod.json'
 if ($ModLoader -eq 'fabric') {
     Copy-Item 'resources\fabric.mod.json' -Destination $classes.FullName
 } else {
     Copy-Item "loaders\$ModLoader\resources\*" -Destination $classes.FullName -Recurse
 }
-Build-JavaFiles 'test' "$stage\test" "$classes;$cp"
+Build-JavaFiles 'test' "$stage\test" "$classes;$cp" "distributions\$Distribution\test"
 & $java -ea -cp "$stage\test;$classes;$cp" cz.lootcompass.Checks
 if ($LASTEXITCODE) { throw 'Tests failed' }
 $modVersion=(Get-Content 'resources\fabric.mod.json' -Raw | ConvertFrom-Json).version

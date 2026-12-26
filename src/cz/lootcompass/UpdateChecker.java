@@ -16,7 +16,7 @@ final class UpdateChecker {
         case "neoforge" -> "NeoForge";
         default -> "Fabric";
     };
-    private static final String REPO="kibubek/gc-lootruns-mod";
+    static final String REPO="kibubek/gc-lootruns-mod";
     private static final URI API=URI.create("https://api.github.com/repos/"+REPO+"/releases?per_page=30");
     private static final Pattern VERSION=Pattern.compile("(?:0|[1-9][0-9]{0,8})(?:\\.(?:0|[1-9][0-9]{0,8})){2}");
     private static final long MINUTE=60_000L,HOUR=60*MINUTE;
@@ -31,12 +31,13 @@ final class UpdateChecker {
                     ("fabric".equals(Platform.ID) && ("lootcompass-"+suffix).equals(name));
         }
         boolean installable(String minecraft) {
+            if (!JarUpdate.SUPPORTED) return false;
             return matches(minecraft) && size>0 && size<=16*1024*1024 &&
                     digest!=null && digest.matches("sha256:[0-9a-f]{64}");
         }
         URI url(String minecraft) {
             if (!installable(minecraft)) throw new IllegalArgumentException("Unverified release");
-            return URI.create("https://github.com/"+REPO+"/releases/download/v"+version+"/"+name);
+            return JarUpdate.url(this);
         }
     }
     record Response(int code,String body) {}
@@ -106,6 +107,7 @@ final class UpdateChecker {
     }
     static URI releaseUrl(String version) {
         if (!VERSION.matcher(version).matches()) throw new IllegalArgumentException("Invalid release version");
+        if (!JarUpdate.SUPPORTED) return URI.create("https://www.curseforge.com/minecraft/mc-mods/gatecraft-loot-runs/files/all");
         return URI.create("https://github.com/"+REPO+"/releases/tag/v"+version);
     }
     URI releaseUrl() {return releaseUrl(available());}
@@ -120,6 +122,7 @@ final class UpdateChecker {
         return announced;
     }
     void install(Executor game,Download confirmed,Consumer<String> notify) {
+        if (!JarUpdate.SUPPORTED) return;
         if (confirmed==null || confirmed!=available || !confirmed.installable(minecraft) ||
                 state==State.CHECKING || pending() || compare(confirmed.version,installed)<=0) return;
         state=State.DOWNLOADING;

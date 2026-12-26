@@ -12,6 +12,12 @@ import static java.nio.file.LinkOption.NOFOLLOW_LINKS;
 
 /** Downloads only the exact GitHub asset the player confirmed. Runs off the render thread. */
 final class JarUpdate {
+    static final boolean SUPPORTED=true;
+
+    static URI url(UpdateChecker.Download release) {
+        return URI.create("https://github.com/"+UpdateChecker.REPO+"/releases/download/v"+release.version()+"/"+release.name());
+    }
+
     static final class Refused extends IOException {
         private static final long serialVersionUID=1;
         Refused(String reason) { super(reason); }

@@ -125,10 +125,11 @@ public final class LootCompass {
         if (failed) book.disableUpdateChecks=!book.disableUpdateChecks;
     }
     Component updateMessage(String version) {
-        var link=Component.literal("[View release]").withStyle(s->s.withColor(0x71edcd)
+        var link=Component.literal(JarUpdate.SUPPORTED?"[View release]":"[CurseForge]").withStyle(s->s.withColor(0x71edcd)
                 .withBold(true).withUnderlined(true)
                 .withClickEvent(new ClickEvent.OpenUrl(UpdateChecker.releaseUrl(version)))
-                .withHoverEvent(new HoverEvent.ShowText(Component.literal("Open Loot Compass "+version+" on GitHub"))));
+                .withHoverEvent(new HoverEvent.ShowText(Component.literal(JarUpdate.SUPPORTED?
+                        "Open Loot Compass "+version+" on GitHub":"View files on CurseForge"))));
         var message=Component.literal("Loot Compass • ").withColor(0xffcd6b)
                 .append(Component.literal("Version "+version+" is available. ").withColor(0xfff1d0));
         if (updates.download()!=null && updates.download().installable(updates.minecraft))
@@ -459,7 +460,9 @@ public final class LootCompass {
         return community.availability(id);
     }
     String publicAlias() {return community.alias();}
-    boolean suggestedSharing() {return !book.choseSharing(publicAlias()) || Boolean.TRUE.equals(book.autoShare);}
+    boolean suggestedSharing() {
+        return book.choseSharing(publicAlias())?Boolean.TRUE.equals(book.autoShare):JarUpdate.SUPPORTED;
+    }
     boolean anonymousSharing() {return book.anonymousShare;}
     boolean shareDrops() {return book.sharesDrops(publicAlias());}
     String sharingName(Evidence.Result result) {
