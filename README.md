@@ -2,6 +2,13 @@
 
 [Download the latest JAR](https://github.com/kibubek/gc-lootruns-mod/releases/latest) · [Dungeon tracker](https://gatecraft.chillenzie.cz/)
 
+<p align="center">
+  <a href="docs/screenshots/routes.png"><img src="docs/screenshots/routes.png" width="396" alt="The J menu shows four Chaosphere routes, chest progress and a reset countdown for Chaos Maze."></a>
+  <a href="docs/screenshots/run-report.png"><img src="docs/screenshots/run-report.png" width="396" alt="A parchment report for a five-spot test run shows 8 emeralds, 5 diamonds and 3 gold ingots."></a>
+</p>
+
+*Pick a route with **J** and review your loot after the run. The screenshots use test routes and sample results.*
+
 Install Fabric Loader and Fabric API for Minecraft Java 26.3. Download the `.jar` from **Assets**, put it in your instance's `mods` folder, and restart the game. Keep only one version of Loot Compass installed. Press **J** on GateCraft to see your routes.
 
 A client-side Fabric mod for Minecraft Java 26.3. Tested with Fabric Loader 0.20.1, Fabric API 0.170.0+26.3 and Java 25. The mod records your interactions and inventory changes. You move and open containers yourself. No server installation is needed.
@@ -38,9 +45,18 @@ Open **All worlds** to check other dungeons before travelling. The tracker estim
 
 Use **Advanced** for recording, room assignments, marker options and route editing. While recording, **J** opens the editor directly so you can quickly choose **Stop**.
 
+<p align="center">
+  <a href="docs/screenshots/all-worlds.png"><img src="docs/screenshots/all-worlds.png" width="396" alt="All worlds lists eight dungeons across Inferno, Chaosphere and Mining with estimated availability."></a>
+  <a href="docs/screenshots/sharing.png"><img src="docs/screenshots/sharing.png" width="396" alt="Settings with automatic sharing, anonymous publishing and optional loot details enabled for this example."></a>
+</p>
+
+*Use **All worlds** to compare timers and **Settings** to choose what you share. Anonymous sharing and loot details are both off by default.*
+
 ## Community timers and leaderboards
 
 Visit [the tracker](https://gatecraft.chillenzie.cz/) without an account. Use a signed-in Minecraft Java account to contribute. No manual key is required. The first launch asks how to share. **Decide later** stays offline until you save a choice.
+
+![The GateCraft dungeon tracker shows sample respawn timers, a partial run with four unlooted spots and filters for each world.](docs/screenshots/tracker.png)
 
 An enabled client checks the available timers every 30 seconds while connected to GateCraft. It shows local messages when a cooldown begins, a dungeon may have respawned, or someone reports an empty spot. All times are estimates based on community observations. Submissions are restricted to matching presets in Inferno and Chaosphere. The homepage shows all eight locations. “Likely unlooted” means there is no recent evidence. “Tracking pending” marks locations without an active preset.
 
@@ -59,6 +75,15 @@ An enabled client checks the available timers every 30 seconds while connected t
 For each drop, the public breakdown shows the item display name, quantity, rarity color and the spot number from the bundled route. Spot numbers follow the preset even if you open chests in a different order. **Unassigned** (spot 0) includes gains the mod could not reliably trace to a particular spot. Attribution is an estimate based on inventory changes.
 
 **Custom names can identify you even on an anonymous run.** The same loot setting applies to named and anonymous shares. Leave it off if an item name could reveal your identity. The mod does not upload raw NBT, item models, a full inventory, your exact armor or equipment setup, route coordinates or split times.
+
+<details>
+<summary>See a sample Wither Dungeon loot breakdown</summary>
+
+Open **View run → Loot breakdown** on the tracker. Choose a chest or barrel from **All spots** to see what came from it. In this example, the Nightfall Runes came from Barrel 1, while the gold came from both Barrel 1 and Chest 2.
+
+![Shared Wither Dungeon report showing item quantities, source containers, unassigned crystals and a comparison with the dungeon record.](docs/screenshots/loot-breakdown.png)
+
+</details>
 
 ## Pause or end early
 
@@ -97,6 +122,10 @@ The mod looks for a standard chest inventory within about three seconds of click
 Recording and running are separate. Recording adds spots. A run activates markers, completion checks and loot tracking. Switching routes or dimensions, dying or disconnecting stops recording or pauses a run. Saved spots and progress remain available.
 
 ## Navigate rooms
+
+<p align="center">
+  <a href="docs/screenshots/navigation.png"><img src="docs/screenshots/navigation.png" width="640" alt="In a test room, the 3D arrow points toward Barrel 2, three blocks away. The HUD tracks barrels, chests and glowstone separately."></a>
+</p>
 
 - **Detailed** shows the next entrance with the number of spots still missing. Walk into the entrance zone to target the nearest remaining spot inside. The panel shows progress by category. Open a saved barrel or chest to check it off, even if it is empty. The room closes automatically once complete and the container menu is closed.
 - **Quick** counts as one goal. Enter the room, loot at your own pace, then press **V** to confirm. A Quick room works even without recorded spots. Switching modes retains the individual spots. **Rooms → Edit → Mark incomplete** reopens a confirmed Quick room.
