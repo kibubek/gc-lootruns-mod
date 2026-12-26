@@ -1,4 +1,4 @@
-# Loot Compass 1.6.4 · GateCraft Loot runs
+# Loot Compass 1.6.5 · GateCraft Loot runs
 
 [Download the latest JAR](https://github.com/kibubek/gc-lootruns-mod/releases/latest) · [Dungeon tracker](https://gatecraft.chillenzie.cz/)
 
@@ -13,11 +13,11 @@
 
 Use Minecraft Java 26.3 with Java 25. Download **one JAR** for the loader in your Minecraft instance. Close Minecraft, replace any older Loot Compass JAR in the instance's `mods` folder, then launch the game. Press **J** on GateCraft to see your routes.
 
-| Loader | Download for 1.6.4 | Tested with |
+| Loader | Download for 1.6.5 | Tested with |
 | --- | --- | --- |
-| Fabric | [Fabric JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.4/lootcompass-fabric-1.6.4+mc26.3.jar) | Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3 |
-| NeoForge | [NeoForge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.4/lootcompass-neoforge-1.6.4+mc26.3.jar) | NeoForge 26.3.0.119 |
-| Forge | [Forge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.4/lootcompass-forge-1.6.4+mc26.3.jar) | Forge 66.1.13 |
+| Fabric | [Fabric JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.5/lootcompass-fabric-1.6.5+mc26.3.jar) | Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3 |
+| NeoForge | [NeoForge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.5/lootcompass-neoforge-1.6.5+mc26.3.jar) | NeoForge 26.3.0.119 |
+| Forge | [Forge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.5/lootcompass-forge-1.6.5+mc26.3.jar) | Forge 66.1.13 |
 
 All three builds are client-side and use the same routes, key bindings, reports and web tracker. You move and open containers yourself. No server installation is needed. Fabric API is only required for the Fabric build.
 
@@ -27,9 +27,11 @@ This unofficial, 100% AI-generated project is made for the GateCraft community a
 
 Join GateCraft and enter the dimension `minecraft:world_inferno_2`. Press **J** and click the row for **Blazing Bridges** (20 glowstone zones) or **Wither dungeon** (64 barrels, 47 chests, 9 rooms and a finish point). Pick **Start** when ready. The Wither route also includes 13 spots outside the rooms.
 
-In **Chaosphere** (`minecraft:world_chaos`), open **any recorded chest** in **Enderia** (10 chests), **Marshes of Oblivion** (46 chests), **Skeledar** (15 chests) or **Chaos Maze** (43 chests). The first chest you open starts the matching route and counts toward its progress, even if a different route is selected. Opening another chest in the same run never restarts it. There are no gates on these four presets. Open all the remaining chests in any order and close the final one to finish. A click without an opened container, an unrelated chest, recording mode or another active run cannot trigger this start. If you pause, use **Resume** to continue or **Reset** to arm a new attempt.
+In **Chaosphere** (`minecraft:world_chaos`), open **any recorded chest** in **Enderia** (10 chests), **Marshes of Oblivion** (46 chests), **Skeledar** (15 chests) or **Chaos Maze** (45 chests). The first chest you open starts the matching route and counts toward its progress, even if a different route is selected. Opening another chest in the same run never restarts it. There are no gates on these four presets. Open all the remaining chests in any order and close the final one to finish. A click without an opened container, an unrelated chest, recording mode or another active run cannot trigger this start. If you pause, use **Resume** to continue or **Reset** to arm a new attempt.
 
-Skeledar follows the numbered chests in [Gatecraft Coords](https://vlkodlak148.github.io/Gatecraft-Coords/chaosphere/Skeledar.html). [Chaos Maze](https://vlkodlak148.github.io/Gatecraft-Coords/chaosphere/chaos-maze.html) uses chests 1–43 in the published numbering. Chests 44–48 are excluded from navigation, completion and missing chest reports. Neither entrance starts a run.
+Skeledar follows the numbered chests in [Gatecraft Coords](https://vlkodlak148.github.io/Gatecraft-Coords/chaosphere/Skeledar.html). Chaos Maze has 45 unique locations. The original chest numbers 1–43 are preserved, with Chest 14 corrected to X = −190. Chest 44 is at `-180, 72, -68` and Chest 45 is at `-166, 72, -40`. Neither entrance starts a run.
+
+The complete 43-chest preset upgrades automatically on your next visit to Chaosphere. Renames, detailed room assignments and past results are kept. Old 43-chest history entries cannot be resumed on the new layout. Finish any paused Maze run before updating. The tracker continues to read older reports with their original chest count.
 
 The routes are added once per matching GateCraft server address and dimension. Existing routes with matching names, their history and the current selection are preserved. Edits and deletions persist. To bring a missing route back, choose **J → Advanced → + Route → Restore missing GateCraft routes**. If the route list is empty, choose **+ New route** first.
 
@@ -39,7 +41,7 @@ These are snapshots. Markers use only saved positions. Check the server's rules 
 
 Press **J** to see routes in your current dimension. Each row shows how to start or where you left off, how many spots you visited and the latest community status. Hover over a row for details. Select a route to see its next step and use **History** or **Loot** to review your attempts. Pause an active run before switching routes.
 
-Open **All worlds** to check other dungeons before travelling. The tracker estimates availability from reports by other players. Someone without Loot Compass may have cleared a dungeon since the last update.
+Open **All worlds** to check other dungeons before travelling. Blazing Bridges has a **2-hour** reset estimate. All other tracked dungeons use **1 hour**. The tracker estimates availability from reports by other players. Someone without Loot Compass may have cleared a dungeon since the last update.
 
 | Status | What it means |
 | --- | --- |
@@ -62,6 +64,10 @@ Use **Advanced** for recording, room assignments, marker options and route editi
 
 ## Check for updates
 
+**CurseForge builds** check for compatible versions and link to the [CurseForge files page](https://www.curseforge.com/minecraft/mc-mods/gatecraft-loot-runs/files/all). Update with the CurseForge app or replace the JAR manually once the file is approved. These builds do not include the installer.
+
+### Install on exit for GitHub builds
+
 When a newer version is available, click **[Update]** in local chat or choose **J → Update! → Update**. You can also use **View release** to read the notes on GitHub. Each version triggers one message per game session.
 
 1. Check the version and download size. **Cancel** or **Esc** returns to the update menu without downloading anything.
@@ -79,6 +85,8 @@ When a newer version is available, click **[Update]** in local chat or choose **
 
 Backups and the install log live under `lootcompass-updates/job-…` in your instance. If either JAR changes before the game exits or a second Loot Compass JAR appears, installation stops. Check `result.txt` and `install.log` in the latest job folder. To roll back, close Minecraft, move the new JAR out of `mods`, copy the previous `.jar.bak` into `mods` and remove its final `.bak` extension.
 
+### Update checks on both platforms
+
 Automatic checks are on by default. They start on GateCraft after you save either sharing choice and repeat every six hours while you play. **Decide later** keeps automatic checks off until you save a choice. Open **J → Updates** to see your installed version or switch **Auto checks** off. **Check now** works even with automatic checks off.
 
 The checker reads the 30 most recent [GitHub releases](https://github.com/kibubek/gc-lootruns-mod/releases) and looks for a stable JAR matching both your mod loader and your exact Minecraft version. It skips previews and sends no Minecraft name, UUID, credentials, routes or loot to GitHub. If a check fails, you can keep playing and see its status in **Updates**.
@@ -92,8 +100,8 @@ Visit [the tracker](https://gatecraft.chillenzie.cz/) without an account. Use a 
 An enabled client checks the available timers every 30 seconds while connected to GateCraft. It shows local messages when a cooldown begins, a dungeon may have respawned, or someone reports an empty spot. All times are estimates based on community observations. Submissions are restricted to matching presets in Inferno and Chaosphere. The homepage shows all eight locations. “Likely unlooted” means there is no recent evidence. “Tracking pending” marks locations without an active preset.
 
 * **Account verification.** The mod uses Minecraft’s session service to verify your name and UUID. Your Minecraft access token goes only to the game’s session service. The tracker receives your name, a temporary public key and proof of the account from the session service. It stores a profile identifier derived from the verified UUID. Your local signing key stays in memory. An expired session renews on the next write.
-* **Automatic status.** Both modes send the preset ID, random run reference and signed events for the start, observations and finish. Only the server sees the start. The public timer starts at receipt of a full clear. A private entry shows no public player name. The host can authenticate the sender. The leaderboard uses the longer of server elapsed time (including pauses) and client play time.
-* **Optional leaderboard.** At first launch, **Automatic** is preselected. Use **Save choice** to publish each new eligible run. **Decide later** or Escape leaves automatic sharing off. Choose **Ask each run** to decide on the report. Select **Share run**, review the public name, duration and item count, then **Publish**. In manual mode, closing the report keeps the stats private. Reopen an accepted result under **J → History → Report** to publish it later. Change the mode in **J → Settings**. Changing the mode does not publish earlier runs or remove existing scores. A different Minecraft name prompts you again. Once published, ask the host if you need removal.
+* **Automatic status.** Both modes send the preset ID, the preset chest count for Chaos Maze, a random run reference and signed events for the start, observations and finish. Only the server sees the start. The public timer starts at receipt of a full clear. A private entry shows no public player name. The host can authenticate the sender. The leaderboard uses the longer of server elapsed time (including pauses) and client play time.
+* **Optional leaderboard.** At first launch, CurseForge builds suggest **Ask each run**. GitHub builds suggest **Automatic**. Select **Automatic** and **Save choice** to publish each new eligible run. **Decide later** or Escape leaves automatic sharing off. Choose **Ask each run** to decide on the report. Select **Share run**, review the public name, duration and item count, then **Publish**. In manual mode, closing the report keeps the stats private. Reopen an accepted result under **J → History → Report** to publish it later. Change the mode in **J → Settings**. Changing the mode does not publish earlier runs or remove existing scores. A different Minecraft name prompts you again. Once published, ask the host if you need removal.
 * **Anonymous sharing.** Select **Share anonymously** at first launch or in **J → Settings**, then **Save choice**. This option starts off and works with both sharing modes. The tracker still verifies your Minecraft account and signed requests. The public result shows **Anonymous**, the dungeon, finish date and time, duration and item count. It counts toward dungeon rankings, records and shared totals. It has no player leaderboard entry, personal best or public link to your other runs. Changing the setting leaves existing shares unchanged. An anonymous upload stays anonymous on retry.
 * **Public run details.** On the tracker, choose **View run** or browse **Shared runs**. Compare your time with the dungeon record and see your rank among all shared clears of that dungeon. Named runs also show the player's personal best. Select a player on the leaderboard to browse their named runs. Use **Copy link** to share a public result. Private timer updates and partial reports have no public result page.
 * **Evidence.** Start fresh on a bundled route. Right-click every glowstone, including those checked automatically by a zone. Open every container and allow slots to load. Finish with inventory gains. The checklist tracks visits. Empty or bedrock spots show **!** and advance navigation. They block the score and generate a possible-loot warning. A warning never starts a timer. Very short or unsynchronized openings can be unverified. A filled chest is evidence of available loot, even if you leave some behind.
@@ -252,6 +260,8 @@ To build on Windows, use PowerShell 7, JDK 25 on PATH and a CurseForge profile w
 ```
 
 For Forge and NeoForge, install the matching client with the official installer first. If the loader uses a separate installation, pass `-LoaderHome` pointing to its folder containing `versions` and `libraries`. Vanilla Minecraft and Java still come from `-MinecraftHome`.
+
+For a CurseForge upload, append `-Distribution curseforge` to each build command. Use only the files under `build/curseforge`. The default GitHub build writes to `build`.
 
 Alternatively, supply `-Ecj C:\path\to\ecj-3.45.0.jar` to use Eclipse Compiler for Java with the CurseForge Java 25 runtime. The script runs the tests and writes the mod JAR to `build`. The script compiles shared code in `src` with one platform adapter in `loaders`. Forge and NeoForge also share `loaders/fml` for update verification. The parchment textures are included. To regenerate them from the project root, run `java art/ScrollArt.java` with JDK 17 or newer.
 

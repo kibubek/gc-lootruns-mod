@@ -1,4 +1,13 @@
-# Loot Compass 1.6.4 · GateCraft Loot runs
+# Loot Compass 1.6.5 · GateCraft Loot runs
+
+For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or Forge.
+
+- Chaos Maze now has 45 unique chests. Chest 14 moves to the correct side of the map and two new chests join the route. Open any of the 45 to start.
+- The original complete preset upgrades once. Previous reports keep their original chest numbers. Finish a paused 43-chest run before updating, as it cannot be resumed on the new layout.
+- The tracker estimates two hours for Blazing Bridges and one hour for every other active dungeon. Long countdowns now show hours, minutes and seconds.
+- CurseForge builds open the CurseForge files page for updates and start with **Ask each run** selected. GitHub builds keep the optional install-on-exit flow. Existing sharing preferences stay in place.
+
+## 1.6.4
 
 For Minecraft Java 26.3 and Java 25.
 
