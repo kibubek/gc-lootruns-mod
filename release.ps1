@@ -4,7 +4,9 @@ param(
     [string]$MinecraftHome = "$env:USERPROFILE\curseforge\minecraft",
     [string]$Instance = 'GateCraft',
     [string]$Ecj = '',
-    [string]$NotesFile
+    [string]$NotesFile,
+    [string]$ForgeHome = "$MinecraftHome\Install",
+    [string]$NeoForgeHome = "$MinecraftHome\Install"
 )
 $ErrorActionPreference = 'Stop'
 $repo = 'kibubek/gc-lootruns-mod'
@@ -26,6 +28,37 @@ function Assert-ReleaseHead {
     if ($refs -cnotcontains "$head`trefs/heads/main") { throw 'Local HEAD must match main on GitHub.' }
     if ($refs.Count -ne 1) { throw "Tag $tag already exists. Bump the mod version first." }
 }
+function Assert-ReleaseJar([string]$jar, [string]$loader) {
+    $descriptors = @{ fabric='fabric.mod.json'; forge='META-INF/mods.toml'; neoforge='META-INF/neoforge.mods.toml' }
+    $descriptor = $descriptors[$loader]
+    $zip = [IO.Compression.ZipFile]::OpenRead($jar)
+    try {
+        $found = @($zip.Entries.FullName | Where-Object { $_ -cin $descriptors.Values })
+        if ($found.Count -ne 1 -or $found[0] -cne $descriptor) { throw "Wrong loader metadata in $jar" }
+        foreach ($name in $descriptor,'lootcompass.mixins.json','cz/lootcompass/LootCompass.class','cz/lootcompass/Platform.class',
+            'cz/lootcompass/ExitInstaller.class','cz/lootcompass/JarUpdate.class','cz/lootcompass/UpdateChecker.class','cz/lootcompass/ModMetadata.class',
+            'assets/lootcompass/gatecraft-routes.json','assets/lootcompass/gatecraft-chaos.json','assets/lootcompass/icon.png','LICENSE') {
+            if ($zip.GetEntry($name).Length -le 0) { throw "Missing or empty JAR entry $name" }
+        }
+        if ($loader -eq 'forge' -and (!$zip.GetEntry('pack.mcmeta') -or !$zip.GetEntry('META-INF/MANIFEST.MF'))) {
+            throw 'Missing Forge resource pack or mixin manifest.'
+        }
+        if ($zip.Entries.FullName -match '(^config/|\.java$|\.bak$|lootcompass\.json$|Checks\.class$|Probe\.class$|TestMixin\.class$)') {
+            throw 'Unexpected local or test files in the release JAR.'
+        }
+        $reader = [IO.StreamReader]::new($zip.GetEntry($descriptor).Open())
+        try { $metadata = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        if ($loader -eq 'fabric') {
+            $built = $metadata | ConvertFrom-Json
+            if ($built.id -cne $meta.id -or $built.version -cne $version) { throw "JAR metadata mismatch in $jar" }
+        } else {
+            $lines = $metadata -split '\r?\n'
+            foreach ($line in 'modId="lootcompass"', "version=`"$modVersion`"", "modId=`"$loader`"", "versionRange=`"[$minecraft]`"") {
+                if ($lines -cnotcontains $line) { throw "Missing $line in $jar" }
+            }
+        }
+    } finally { $zip.Dispose() }
+}
 Push-Location -LiteralPath $PSScriptRoot
 try {
     $null = Get-Command gh -CommandType Application
@@ -33,31 +66,25 @@ try {
     $meta = Get-Content -LiteralPath resources/fabric.mod.json -Raw | ConvertFrom-Json
     $version = $meta.version
     if ($meta.id -cne 'lootcompass' -or $version -cnotmatch '^(\d+\.\d+\.\d+)\+mc(\d+(?:\.\d+)+)$') {
-        throw 'Expected a stable Loot Compass version such as 1.6.1+mc26.3.'
+        throw 'Expected a stable Loot Compass version such as 1.6.4+mc26.3.'
     }
-    $tag = "v$($Matches[1])"
-    $title = "Loot Compass $tag for Minecraft $($Matches[2]) (Fabric)"
+    $modVersion = $Matches[1]
+    $minecraft = $Matches[2]
+    $tag = "v$modVersion"
+    $title = "Loot Compass $tag for Minecraft $minecraft (Fabric, NeoForge, Forge)"
     Assert-ReleaseHead
-    & ./build.ps1 -MinecraftHome $MinecraftHome -Instance $Instance -Ecj $Ecj
-    if ($LASTEXITCODE) { throw 'Build or tests failed.' }
-    $jar = (Resolve-Path -LiteralPath "build/lootcompass-$version.jar").Path
-    $zip = [IO.Compression.ZipFile]::OpenRead($jar)
-    try {
-        foreach ($name in 'fabric.mod.json','lootcompass.mixins.json','cz/lootcompass/LootCompass.class',
-            'cz/lootcompass/ExitInstaller.class','cz/lootcompass/JarUpdate.class','cz/lootcompass/UpdateChecker.class',
-            'assets/lootcompass/gatecraft-routes.json','assets/lootcompass/gatecraft-chaos.json','assets/lootcompass/icon.png','LICENSE') {
-            if ($zip.GetEntry($name).Length -le 0) { throw "Missing or empty JAR entry $name" }
-        }
-        if ($zip.Entries.FullName -match '(^config/|\.java$|\.bak$|lootcompass\.json$|Checks\.class$|Probe\.class$)') {
-            throw 'Unexpected local or test files in the release JAR.'
-        }
-        $reader = [IO.StreamReader]::new($zip.GetEntry('fabric.mod.json').Open())
-        try { $built = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
-        if ($built.id -cne $meta.id -or $built.version -cne $version) { throw 'JAR metadata mismatch.' }
-    } finally { $zip.Dispose() }
+    $homes = @{ fabric="$MinecraftHome\Install"; forge=$ForgeHome; neoforge=$NeoForgeHome }
+    $jars = @()
+    foreach ($loader in 'fabric','neoforge','forge') {
+        & ./build.ps1 -MinecraftHome $MinecraftHome -Instance $Instance -Ecj $Ecj -ModLoader $loader -LoaderHome $homes[$loader]
+        if ($LASTEXITCODE) { throw "$loader build or tests failed." }
+        $jar = (Resolve-Path -LiteralPath "build/lootcompass-$loader-$version.jar").Path
+        Assert-ReleaseJar $jar $loader
+        $jars += $jar
+    }
     Assert-ReleaseHead
     $notes = @('--generate-notes')
     if ($NotesFile) { $notes = @('--notes-file', $NotesFile) }
-    & gh release create $tag --target $head --repo $repo --title $title @notes $jar
+    & gh release create $tag --target $head --repo $repo --title $title @notes @jars
     if ($LASTEXITCODE) { throw 'Release failed. Inspect GitHub Releases before retrying.' }
 } finally { Pop-Location }
