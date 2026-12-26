@@ -1,0 +1,9 @@
+{
+  "key.category.lootcompass.main": "Loot Compass",
+  "key.lootcompass.menu": "Loot Compass • Menu",
+  "key.lootcompass.add": "Add the targeted block or current position",
+  "key.lootcompass.done": "Check off a spot or confirm a Quick room",
+  "key.lootcompass.room": "Start or end a room",
+  "key.lootcompass.pause": "Pause or resume the current run",
+  "key.lootcompass.end": "End run early (confirmation required)"
+}

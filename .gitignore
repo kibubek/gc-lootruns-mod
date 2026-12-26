@@ -1,0 +1,13 @@
+/build/
+/config/
+/run/
+/.gradle/
+/.idea/
+/.vscode/
+/.env
+*.jar
+*.class
+*.bak
+*.log
+*.iml
+lootcompass.json

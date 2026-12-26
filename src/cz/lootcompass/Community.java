@@ -1,0 +1,254 @@
+package cz.lootcompass;
+
+import com.google.gson.Gson;
+import cz.lootcompass.Book.Report;
+import cz.lootcompass.Evidence.Result;
+import java.net.URI;
+import java.net.http.*;
+import java.nio.charset.StandardCharsets;
+import java.security.*;
+import net.minecraft.client.Minecraft;
+import java.time.Duration;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.Consumer;
+import java.util.regex.Pattern;
+
+final class Community {
+    private static final Gson JSON=new Gson();
+    private record Challenge(String nonce) {}
+    private record Login(String nonce,String key,String name) {}
+    private record Session(String session) {}
+    private record Signed(String session,long seq,String payload,String signature) {}
+    interface Proof {void join(String serverId) throws Exception;}
+    private record Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing,List<Book.Drop> drops) {
+        Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing) {
+            this(id,route,kind,ticks,items,missing,null);
+        }
+    }
+    private static final Pattern HIDDEN=Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]|§[0-9A-FK-ORX]",Pattern.CASE_INSENSITIVE);
+    private static final Pattern IDENTIFIER=Pattern.compile("[a-f0-9]{32}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}|[a-z0-9_-]{43}",Pattern.CASE_INSENSITIVE);
+
+    // Export only plain item names, RGB colours, counts and canonical spot numbers.
+    // A modded stack can contain arbitrary metadata and must never cross this boundary.
+    static List<Book.Drop> publicDrops(Report report) {
+        var source=report.drops();
+        if (source==null || source.isEmpty() || source.size()>768) return null;
+        long count=0;
+        var details=new ArrayList<Book.Drop>(source.size());
+        for (var row:source) {
+            if (row==null || row.count()<=0 || row.spot()<0 || row.spot()>report.total()) return null;
+            count+=row.count();
+            String name=HIDDEN.matcher(Objects.toString(row.name(),"")).replaceAll(" ").replace('\u00a0',' ').strip();
+            if (name.isBlank() || IDENTIFIER.matcher(name).find()) name="Unnamed item";
+            if (name.codePointCount(0,name.length())>96) name=name.substring(0,name.offsetByCodePoints(0,95))+"…";
+            details.add(new Book.Drop(row.spot(),name,row.count(),row.color()&0xffffff));
+        }
+        if (count!=LootCompass.count(report.loot())) return null;
+        // Leave headroom for the event header and JSON escaping inside the signed envelope.
+        return JSON.toJson(details).getBytes(StandardCharsets.UTF_8).length<=250*1024?details:null;
+    }
+    static boolean canShareDrops(Report report) {return publicDrops(report)!=null;}
+    private record Ack(String state) {}
+    private record Last(long at,long ready,String alias,String kind) {}
+    private record Dungeon(String id,String name,String worldName,String state,Last last,Long warningAt) {}
+    private record Status(long now,List<Dungeon> dungeons) {}
+    private final String alias,endpoint;
+    private final Proof proof;
+    private static final Base64.Encoder B64=Base64.getUrlEncoder().withoutPadding();
+    private CompletableFuture<Void> queue=CompletableFuture.completedFuture(null);
+    private String session;
+    private KeyPair keys;
+    private long seq,expires;
+    private final Executor game;
+    private final HttpClient client;
+    private long nextPoll;
+    private final Map<String,String> seen=new HashMap<>();
+    private Status snapshot;
+    private long receivedNanos;
+    private boolean polling, pollFailed;
+    record Availability(String label,String detail,int color,String world) {
+        Availability(String label,String detail,int color) { this(label,detail,color,""); }
+    }
+
+    Map<String,Availability> allRouteStatuses() {
+        Map<String,Availability> entries=new LinkedHashMap<>();
+        if (snapshot!=null) for (Dungeon d:snapshot.dungeons) {
+            Availability a=availability(d.id);
+            entries.put(d.name,new Availability(a.label,a.detail,a.color,Objects.toString(d.worldName,"")));
+        }
+        return entries;
+    }
+
+    Availability availability(String id) {
+        int mint=0xff72f1c8, gold=0xffffd177, muted=0xffb7c8db, red=0xffff9783;
+        if (pollFailed || snapshot!=null && System.nanoTime()-receivedNanos>TimeUnit.SECONDS.toNanos(65))
+            return new Availability("No live data","Tracker unavailable. Retrying automatically.",muted);
+        if (snapshot==null) return new Availability("Checking…","Waiting for the community tracker.",muted);
+        for (Dungeon d:snapshot.dungeons) {
+            if (!id.equals(d.id)) continue;
+            Last last=d.last;
+            long now=snapshot.now+TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-receivedNanos);
+            return switch (d.state) {
+                case "pending" -> new Availability("Tracking pending","This dungeon has no supported preset yet.",muted);
+                case "unknown" -> new Availability("Likely unlooted","No recent clear reported. Availability is an estimate.",mint);
+                case "cooldown","estimated" -> {
+                    if (last==null || last.ready<=0) yield new Availability("No live data","The tracker has no reset time.",muted);
+                    long left=(last.ready-now+999)/1000;
+                    if (left<=0) yield new Availability("Likely ready","The estimated respawn time has passed.",mint);
+                    String label=String.format(Locale.ROOT,"Reset %02d:%02d",left/60,left%60);
+                    String detail="partial".equals(last.kind)?"Partial run reported. Some spots may still have loot.":
+                            "Estimated reset after a clear"+(last.alias==null?".":" by "+last.alias+".");
+                    yield new Availability(label,detail,gold);
+                }
+                case "empty" -> new Availability("Empty container","Possibly looted. No confirmed reset time.",red);
+                case "bedrock" -> new Availability("Bedrock seen","Possibly looted. No confirmed reset time.",red);
+                default -> new Availability("No live data","No current report for this route.",muted);
+            };
+        }
+        return new Availability("Not tracked","No tracker support for this route yet.",muted);
+    }
+
+    static Community create(Minecraft mc) {
+        var user=mc.getUser();
+        // Only the game's own session service receives Minecraft credentials.
+        return new Community(user.getName(),mc::execute,"https://gatecraft.chillenzie.cz",
+                hash->mc.services().sessionService().joinServer(user.getProfileId(),user.getAccessToken(),hash));
+    }
+    Community(String alias,Executor game,String endpoint,Proof proof) {
+        this.alias=alias;
+        this.game=game;
+        this.endpoint=endpoint;
+        this.proof=proof;
+        client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
+                .followRedirects(HttpClient.Redirect.NEVER).build();
+    }
+    boolean enabled(){return alias!=null && alias.matches("[A-Za-z0-9_]{3,16}");}
+    String alias(){return enabled()?alias:"";}
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create(endpoint+"/api/"+path)).timeout(Duration.ofSeconds(12));
+    }
+    private HttpResponse<String> post(String path,Object body) throws Exception {
+        var req=request("v2/"+path).header("Content-Type","application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build();
+        return client.send(req,HttpResponse.BodyHandlers.ofString());
+    }
+    private boolean login() throws Exception {
+        var response=post("challenge",Map.of());
+        if (response.statusCode()!=200) return false;
+        String nonce=JSON.fromJson(response.body(),Challenge.class).nonce;
+        if(nonce==null || !nonce.matches("[A-Za-z0-9_-]{43}")) return false;
+        keys=KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        String key=B64.encodeToString(keys.getPublic().getEncoded());
+        String purpose="gatecraft.chillenzie.cz/lootcompass/v2/"+nonce+"/"+key+"/"+alias;
+        byte[] binding=MessageDigest.getInstance("SHA-256").digest(purpose.getBytes(StandardCharsets.UTF_8));
+        proof.join(HexFormat.of().formatHex(binding,0,20));
+        var verified=post("login",new Login(nonce,key,alias));
+        if(verified.statusCode()!=200) return false;
+        session=JSON.fromJson(verified.body(),Session.class).session;
+        if(session==null || !session.matches("[A-Za-z0-9_-]{43}")) {session=null;return false;}
+        seq=0;
+        expires=System.nanoTime()+TimeUnit.MINUTES.toNanos(115);
+        return true;
+    }
+    private String deliver(Event event) {
+        try {
+            for(int i=0;i<2;i++) {
+                if(session==null || System.nanoTime()>=expires) {
+                    session=null;
+                    if(!login()) return "auth";
+                }
+                String payload=JSON.toJson(event);
+                String message="lootcompass/v2/events/"+session+"/"+(++seq)+"/"+payload;
+                Signature sig=Signature.getInstance("Ed25519");
+                sig.initSign(keys.getPrivate());
+                sig.update(message.getBytes(StandardCharsets.UTF_8));
+                var response=post("events",new Signed(session,seq,payload,B64.encodeToString(sig.sign())));
+                if(response.statusCode()==401){session=null;continue;}
+                if(response.statusCode()==409) return "conflict";
+                if(response.statusCode()!=200) return "failed";
+                return JSON.fromJson(response.body(),Ack.class).state;
+            }
+        } catch(Exception ignored) {return "offline";}
+        return "auth";
+    }
+    private synchronized CompletableFuture<String> send(Event event) {
+        // Serialize the signed requests so a warning cannot overtake the start.
+        var future=queue.thenApplyAsync(_->deliver(event));
+        queue=future.handle((_,_)->null);
+        return future;
+    }
+    void begin(Evidence e,Consumer<String> feedback) {
+        if(e.route==null || e.started || !e.fresh) return;
+        e.started=true;
+        send(new Event(e.id,e.route,"start",null,null,null)).thenAcceptAsync(state->{
+            if (!"start".equals(state)) {
+                e.started=false;
+                feedback.accept("Loot Compass • Online start failed. Local only. Reset to try again.");
+            }
+        },game);
+    }
+    void warn(Evidence e,String kind) {
+        if(e.started) send(new Event(e.id,e.route,kind,null,null,null)).thenRunAsync(()->nextPoll=0,game);
+    }
+    void submit(Report report,boolean publish,Runnable save) {
+        Result result=report.status();
+        if (!enabled() || result==null || result.id==null || result.busy || result.shared ||
+            result.reason!=null || result.accepted!=publish || (publish && result.partial)) return;
+        // A late clear would move the cooldown into the future. Late sharing of accepted runs is fine.
+        if (!publish && Math.abs(System.currentTimeMillis()-report.time())>90000) {
+            result.reason="Status expired";save.run();return;
+        }
+        result.error=null;
+        result.busy=true;
+        var event=publish?new Event(result.id,result.route,result.anonymous?"share-anonymous":"share",
+                report.ticks(),LootCompass.count(report.loot()),null,Boolean.TRUE.equals(result.includeDrops)?publicDrops(report):null):
+                result.partial?new Event(result.id,result.route,"partial",null,null,result.missing):
+                new Event(result.id,result.route,"clear",null,null,null);
+        send(event).whenCompleteAsync((state,err)->{
+            result.busy=false;
+            if (err!=null || state==null) result.error="Offline";
+            else switch(state) {
+                case "clear","partial" -> result.accepted=true;
+                case "shared" -> result.shared=true;
+                case "cooldown" -> result.reason="Cooldown active";
+                case "auth" -> result.error="Login failed";
+                case "offline" -> result.error="Offline";
+                case "conflict" -> result.reason="Run unavailable";
+                default -> result.error="Server busy";
+            }
+            if (result.accepted || "cooldown".equals(state)) nextPoll=0;
+            save.run();
+        },game);
+    }
+    void poll(Consumer<String> announce) {
+        if (!enabled() || polling || System.currentTimeMillis()<nextPoll) return;
+        polling=true;
+        nextPoll=System.currentTimeMillis()+30000;
+        client.sendAsync(request("v1/status?include=pending").GET().build(),HttpResponse.BodyHandlers.ofString())
+            .thenApply(r->r.statusCode()==200?JSON.fromJson(r.body(),Status.class):null)
+            .whenCompleteAsync((status,error)->{
+                polling=false;
+                pollFailed=error!=null || status==null || status.now<=0 || status.dungeons==null ||
+                        status.dungeons.stream().anyMatch(d->d==null || d.id==null || d.name==null || d.state==null);
+                if(pollFailed) return;
+                snapshot=status;
+                receivedNanos=System.nanoTime();
+                for (Dungeon d:status.dungeons) {
+                    Last last=d.last;
+                    String stamp=d.state+"/"+(last==null?0:last.at)+"/"+d.warningAt;
+                    String prior=seen.put(d.id,stamp);
+                    if (stamp.equals(prior)) continue;
+                    String by=last!=null && last.alias!=null?" • Last run by "+last.alias:"";
+                    switch (d.state) {
+                        case "estimated" -> announce.accept(d.name+" • Likely ready to loot"+by);
+                        case "cooldown" -> {
+                            if(last!=null) announce.accept(d.name+" • Reset in about "+
+                                    Math.max(1,(last.ready-status.now+59999)/60000)+" min"+by);
+                        }
+                        case "empty","bedrock" -> announce.accept(d.name+" • Possibly looted • Reset unknown");
+                    }
+                }
+            },game);
+    }
+}

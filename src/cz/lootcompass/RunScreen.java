@@ -1,0 +1,722 @@
+package cz.lootcompass;
+
+import cz.lootcompass.Book.*;
+import cz.lootcompass.CompassButton.Tone;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.*;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+
+
+final class RunScreen extends Screen {
+    private static final int MINT=0xff62edc1, GOLD=0xffffc761, LIGHT=0xffeff6ff, MUTED=0xffadbed2, RED=0xffff8682;
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd MMM HH:mm",java.util.Locale.ENGLISH).withZone(ZoneId.systemDefault());
+    private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("dd MMM yyyy  HH:mm:ss",Locale.ENGLISH).withZone(ZoneId.systemDefault());
+    private enum View { PLAYER, TRACKER, BAG, SPOTS, LOOT, HISTORY, ROUTE, SPOT, CONFIRM, GATES, END }
+    private final boolean fromShortcut;
+    private final EditBox[][] gateFields=new EditBox[2][3];
+    private final LootCompass mod;
+    private final Zone zone;
+    private View view = View.PLAYER, beforePrompt;
+    private int routePage=-1;
+    private Map<String,Community.Availability> tracker=Map.of();
+    private int trackerTicks;
+    private int left,top,w,h,rows,page,pages,report;
+    private Route route;
+    private Spot spot, nearest;
+    private Trigger trigger;
+    private Button triggerButton;
+    private boolean create;
+    private EditBox name,x,y,z;
+    private String error="",question,detail;
+    private Runnable confirm;
+    private int lootCount, checked;
+    private int returnPage;
+    private View returnView;
+    private Report mostRecent;
+    private record Label(String text,int x,int y,int color) {}
+    private final List<Label> labels = new ArrayList<>();
+    private final List<LootItems.Display> itemTips = new ArrayList<>();
+
+    RunScreen(LootCompass mod) {
+        this(mod,false);
+    }
+    RunScreen(LootCompass mod,boolean end) {
+        super(Component.literal("Loot Compass"));
+        this.mod = mod;
+        zone = mod.zone;
+        fromShortcut=end;
+        if (end) view=View.END;
+        else if (mod.recording()) view=View.SPOTS;
+    }
+    private String fit(String text,int width) {
+        return font.width(text)<=width ? text : font.plainSubstrByWidth(text,Math.max(1,width-8))+"…";
+    }
+    private void label(String text,int x,int y,int color) { labels.add(new Label(text,x,y,color)); }
+    private void center(String text,int y,int color) { label(text,(w-font.width(text))/2,y,color); }
+    private Button btn(String text,int x,int y,int width,Runnable action) {
+        return btn(text,x,y,width,action,Tone.PLAIN);
+    }
+    private Button btn(String text,int x,int y,int width,Runnable action,Tone tone) {
+        var b = new CompassButton(fit(text,width-6),left+x,top+y,width,18,action,tone);
+        if (font.width(text)>width-6) tip(b,text);
+        return addRenderableWidget(b);
+    }
+    private void tip(Button b,String text) { b.setTooltip(Tooltip.create(Component.literal(text))); }
+    private EditBox field(String value,int x,int y,int width,int limit,String title) {
+        var box = new EditBox(font,left+x,top+y,width,18,Component.literal(title));
+        box.setMaxLength(limit);
+        box.setHint(Component.literal(title));
+        box.setValue(value);
+        return addRenderableWidget(box);
+    }
+    @Override public boolean isPauseScreen() { return false; }
+    @Override public void tick() {
+        if (zone!=mod.zone || minecraft.player==null) { onClose(); return; }
+        if (view==View.TRACKER && ++trackerTicks>=5) {
+            trackerTicks=0;
+            var updated=mod.allRouteStatuses();
+            if (updated.size()!=tracker.size()) init();
+            else tracker=updated;
+        }
+        if (view==View.END && !mod.canEnd(route)) {onClose();return;}
+        if (view==View.HISTORY && mostRecent!=(route.history.isEmpty()?null:route.history.getFirst())) init();
+        if (route!=null && (view==View.SPOTS || view==View.LOOT || view==View.PLAYER || view==View.BAG) &&
+                (nearest!=mod.nearest(route) || checked!=route.done() ||
+                        lootCount!=LootCompass.count(route.loot) || wasRunning!=(mod.running!=null))) init();
+    }
+    private boolean wasRunning;
+    @Override protected void init() {
+        clearFocus();
+        clearWidgets();
+        labels.clear();
+        itemTips.clear();
+        w = Math.min(390,width-24);
+        rows = Math.max(2,Math.min(11,(height-148)/21));
+        h = 132+21*rows;
+        left=(width-w)/2;
+        top=(height-h)/2;
+        route=zone.route();
+        nearest=route==null?null:mod.nearest(route);
+        lootCount=route==null?0:LootCompass.count(route.loot);
+        checked=route==null?0:route.done();
+        wasRunning=mod.running!=null;
+        if (view==View.PLAYER) { playerMenu(); return; }
+        if (view==View.TRACKER) { trackerMenu(); return; }
+        label(view==View.HISTORY?"RUN HISTORY":view==View.BAG?"RUN LOOT":"LOOT COMPASS",0,3,MINT);
+        boolean settings=view==View.SPOTS || view==View.LOOT;
+        String context=mod.dimension.replace("minecraft:","");
+        if (settings && route!=null) {
+            if (mod.recording()) context="Recording";
+            else if (mod.running!=null) context=nearest==null && route.finishPoint!=null?"To finish":"Running";
+            else if (route.hasProgress()) context="Paused";
+            else if (mod.chestStart(route)) context="Open any route chest";
+        }
+        String dim=fit(context,w-(settings?172:100));
+        label(dim,w-font.width(dim)-(settings?72:0),3,mod.recording()?RED:mod.running!=null?GOLD:MUTED);
+        if (settings) tip(btn("Settings",w-66,-2,66,()->minecraft.gui.setScreen(new SharingScreen(mod,this,false))),
+                "GateCraft leaderboard • Automatic or ask each run");
+        if (view==View.END) {
+            endForm();
+        } else if (view==View.GATES) {
+            gatesForm();
+        } else if (view==View.CONFIRM) {
+            center(fit(question,w),h/2-26,GOLD);
+            center(fit(detail,w),h/2-10,MUTED);
+            btn("Cancel",w/2-102,h/2+14,98,this::dismissPrompt);
+            btn("Confirm",w/2+4,h/2+14,98,confirm);
+        } else if (view==View.ROUTE || view==View.SPOT) form();
+        else if (route==null) {
+            center("No routes in this dimension yet.",h/2-34,LIGHT);
+            center("Create a route and record it as you go.",h/2-19,MUTED);
+            btn("+ New route",w/2-68,h/2+4,136,()->editRoute(true));
+            btn("Back",w/2-45,h-18,90,this::playerHome);
+        } else if (view==View.HISTORY) history();
+        else if (view==View.BAG) {
+            label(fit(route.name,w),0,23,LIGHT);
+            label("Hover over an item for details.",0,42,MUTED);
+            rewards();
+            listControls();
+            btn("Back",w-79,h-18,79,this::playerHome);
+        }
+        else dashboard();
+    }
+    private void home() { view=View.SPOTS; error=""; report=0; init(); }
+    private void playerHome() { view=View.PLAYER;error="";page=report=0;routePage=-1;init(); }
+    private void playerMenu() {
+        int count=zone.routes.size();
+        rows=Math.min(Math.max(count,2),Math.clamp((height-131)/27,2,10));
+        h=110+27*rows;
+        top=(height-h)/2;
+        pages=Math.max(1,(count+rows-1)/rows);
+        routePage=Math.clamp(routePage<0?zone.selected/rows:routePage,0,pages-1);
+        String world=switch (mod.dimension) {
+            case "minecraft:world_inferno_2" -> "Inferno";
+            case "minecraft:world_chaos" -> "Chaosphere";
+            case "minecraft:overworld" -> "Overworld";
+            case "minecraft:the_nether" -> "Nether";
+            case "minecraft:the_end" -> "The End";
+            default -> mod.dimension.replace("minecraft:","").replace('_',' ');
+        };
+        label("LOOT COMPASS",0,3,MINT);
+        tip(btn("Settings",w-66,-2,66,()->minecraft.gui.setScreen(new SharingScreen(mod,this,false))),
+                "Sharing, privacy, reports and sound");
+        label(fit(world+"   •   "+count+(count==1?" route":" routes"),w-105),0,24,GOLD);
+        if (pages>1) {
+            btn("<",w-78,19,19,()->{routePage--;init();}).active=routePage>0;
+            btn(">",w-19,19,19,()->{routePage++;init();}).active=routePage+1<pages;
+            String pg=(routePage+1)+"/"+pages;
+            label(pg,w-39-font.width(pg)/2,24,MUTED);
+        } else {
+            String status="Community status";
+            label(status,w-font.width(status),24,MUTED);
+        }
+        for (int i=routePage*rows;i<Math.min(count,(routePage+1)*rows);i++) {
+            addRenderableWidget(new RouteButton(i,top+40+i%rows*27));
+        }
+        if (route==null) {
+            center("No saved routes in this world.",56,LIGHT);
+            center("Open Advanced to create a route.",72,MUTED);
+            btn("Close",w/2-55,h-43,110,this::onClose);
+        } else {
+            String hint;
+            if (zone.selected/rows!=routePage) hint="Selected: "+route.name;
+            else if (mod.recording()) hint="Recording • Open Advanced to manage spots.";
+            else if (wasRunning) hint=nearest!=null?"Next: "+nearest.name+"   •   "+nearest.coords():
+                    route.finishPoint!=null?"Finish at "+route.finishPoint.coords():"Finishing run…";
+            else if (!route.hasTarget()) hint="Add spots in Advanced to start a run.";
+            else if (route.hasProgress()) hint="Resume to continue your saved run.";
+            else if (mod.chestStart(route)) hint="Open any chest on this route to start.";
+            else if (route.startPoint!=null) hint="Walk to "+route.startPoint.coords()+" to start a new run.";
+            else hint="Choose "+(route.finished?"New run":"Start")+" to follow this route.";
+            center(fit(hint,w-4),h-56,LIGHT);
+            if (mod.recording()) {
+                btn("Stop",0,h-43,w/2-2,()->{mod.stopRecording();playerHome();},Tone.RED);
+                btn("Close",w/2+2,h-43,w/2-2,this::onClose);
+            } else runControls(mod.canEnd(route)?(w-9)/4:(w-6)/3,false,false);
+        }
+        int col=(w-12)/4;
+        btn("History",0,h-18,col,this::openHistory).active=route!=null;
+        btn("Loot",col+4,h-18,col,()->{view=View.BAG;page=report=0;init();}).active=route!=null;
+        tip(btn("All worlds",2*col+8,h-18,col,()->{page=0;view=View.TRACKER;init();},Tone.GOLD),
+                "Check community reset estimates for all GateCraft dungeons.");
+        tip(btn("Advanced",3*col+12,h-18,w-3*col-12,()->{page=0;home();}),
+                "Record or edit routes, manage rooms, spots and markers.");
+    }
+    private void trackerMenu() {
+        tracker=mod.allRouteStatuses();
+        rows=Math.min(Math.max(4,tracker.size()),Math.clamp((height-92)/16,4,16));
+        paginate(tracker.size());
+        h=72+16*rows;
+        top=(height-h)/2;
+        label("ALL WORLDS",0,3,MINT);
+        String header="GateCraft tracker";
+        label(header,w-font.width(header),3,GOLD);
+        label("Dungeon",6,23,MUTED);
+        label("World",w-172,23,MUTED);
+        String status="Community status";
+        label(status,w-6-font.width(status),23,MUTED);
+        if (tracker.isEmpty()) {
+            center("No community data yet.",53,LIGHT);
+            center("Join GateCraft and check sharing in Settings.",70,MUTED);
+        }
+        if (pages>1) {
+            btn("<",0,h-18,19,()->{page--;init();}).active=page>0;
+            btn(">",64,h-18,19,()->{page++;init();}).active=page+1<pages;
+            String pg=(page+1)+"/"+pages;
+            label(pg,42-font.width(pg)/2,h-13,MUTED);
+        }
+        btn("Back",w-79,h-18,79,this::playerHome);
+    }
+    private void drawTracker(GuiGraphicsExtractor g,int mx,int my) {
+        int i=0;
+        String hint="Reset times are estimates from player reports.";
+        for (var entry:tracker.entrySet()) {
+            int row=i++-page*rows;
+            if (row<0) continue;
+            if (row>=rows) break;
+            var state=entry.getValue();
+            int y=top+36+row*16;
+            boolean hover=mx>=left && mx<left+w && my>=y && my<y+16;
+            g.fill(left,y,left+w,y+15,hover?0xff30485e:row%2==0?0xff1d2b3b:0xff182433);
+            String status=fit(state.label(),110);
+            int sx=left+w-6-font.width(status);
+            String world=state.world();
+            g.text(font,fit(entry.getKey(),w-184),left+6,y+4,hover?GOLD:LIGHT,false);
+            g.text(font,fit(world,sx-left+158-w),left+w-172,y+4,MUTED,false);
+            g.fill(sx-8,y+6,sx-4,y+10,state.color());
+            g.text(font,status,sx,y+4,state.color(),false);
+            if (hover) {
+                hint=state.detail();
+                if (font.width(hint)>w) g.setTooltipForNextFrame(font.split(Component.literal(hint),w-40),mx,my);
+            }
+        }
+        g.centeredText(font,fit(hint,w),width/2,top+h-32,MUTED);
+    }
+    private void chooseRoute(int index) {
+        if (index==zone.selected || mod.running!=null || mod.recording()) return;
+        zone.selected=index;
+        mod.save();
+        init();
+    }
+    private final class RouteButton extends Button {
+        private final Route entry;
+        private final boolean selected,locked;
+        private final String info;
+        private Community.Availability status;
+        private long refreshAt;
+        RouteButton(int index,int y) {
+            super(RunScreen.this.left,y,RunScreen.this.w,25,Component.literal(zone.routes.get(index).name),
+                    _ -> chooseRoute(index),DEFAULT_NARRATION);
+            entry=zone.routes.get(index);
+            selected=entry==route;
+            locked=!selected && (wasRunning || mod.recording());
+            String mode=mod.running==entry?"Running":selected && mod.recording()?"Recording":entry.finished?finishLabel():
+                    entry.hasProgress()?"Paused":mod.chestStart(entry)?"Chest start":entry.startPoint!=null?"Start zone":"Manual start";
+            info=mode+"   •   "+entry.done()+"/"+entry.total()+" spots";
+        }
+        private String finishLabel() {
+            if (!entry.history.isEmpty()) {
+                var report=entry.history.getFirst();
+                if (report.partial()) return "Ended early";
+                if (report.alreadyLooted()) return "Already looted";
+            }
+            return "Finished";
+        }
+        @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
+            long now=net.minecraft.util.Util.getMillis();
+            if (status==null || now>=refreshAt) {
+                refreshAt=now+250;
+                status=mod.routeStatus(entry);
+            }
+            int x=getX(),y=getY(),r=getRight(),b=getBottom();
+            boolean hot=isHoveredOrFocused();
+            g.fill(x,y,r,b,hot?GOLD:selected?MINT:0xff35495e);
+            g.fillGradient(x+1,y+1,r-1,b-1,selected?0xff1d4849:0xff25394d,selected?0xff15343b:0xff192a3c);
+            if (hot) g.fill(x+1,y+1,r-1,b-1,0x12ffffff);
+            if (selected) g.fill(x+1,y+1,x+3,b-1,MINT);
+            // Chest with brass hasp, at native GUI pixel scale.
+            int cx=x+8,cy=y+7;
+            g.fill(cx,cy,cx+13,cy+11,0xff0d1620);
+            g.fill(cx+1,cy+1,cx+12,cy+4,selected?GOLD:0xffb8996f);
+            g.fill(cx+1,cy+5,cx+12,cy+10,selected?0xffad6427:0xff775742);
+            g.fill(cx+5,cy+3,cx+8,cy+7,0xff352619);
+            g.fill(cx+6,cy+3,cx+7,cy+6,LIGHT);
+            int textX=x+27;
+            String state=fit(status.label(),104);
+            int stateX=r-8-font.width(state);
+            g.text(font,fit(entry.name,stateX-textX-16),textX,y+3,selected?MINT:LIGHT,false);
+            g.text(font,fit(info,stateX-textX-16),textX,y+14,MUTED,false);
+            g.fill(stateX-8,y+10,stateX-4,y+14,status.color());
+            g.text(font,state,stateX,y+8,status.color(),false);
+            if (isHovered() || (isFocused() || selected) && hoverDetail==null) {
+                hoverDetail=locked?(mod.recording()?"Stop recording":"Pause your run")+" to switch routes.":status.detail();
+                hoverColor=locked?GOLD:status.color();
+            }
+        }
+    }
+    private String hoverDetail;
+    private int hoverColor;
+    private void dismissPrompt() {view=beforePrompt;error="";init();}
+    private void cancelEnd() {if (fromShortcut) onClose(); else dismissPrompt();}
+    private void endForm() {
+        int y=h/2;
+        center("END RUN EARLY?",y-69,GOLD);
+        center(fit(route.name,w-12),y-51,LIGHT);
+        center(route.done()+" / "+route.total()+" visited    •    "+LootCompass.itemCount(route.loot),y-35,MINT);
+        Evidence evidence=route.evidence;
+        var partial=evidence==null?null:evidence.partial(route);
+        if (partial!=null && partial.reason==null && mod.connected() && evidence.started) {
+            int n=partial.missing.size();
+            center("Report "+n+" unlooted "+(n==1?"spot":"spots")+" and start the timer.",y-12,LIGHT);
+            center("No name, coordinates or leaderboard score.",y+2,MUTED);
+        } else {
+            String reason=partial!=null && partial.reason!=null?partial.reason:"No online start";
+            center("Local report only • "+reason,y-12,GOLD);
+            center("The community timer will stay unchanged.",y+2,MUTED);
+        }
+        center("You cannot resume an ended run.",y+23,RED);
+        int col=Math.min(110,(w-20)/2);
+        btn("Cancel",w/2-col-4,y+43,col,this::cancelEnd);
+        btn("Confirm end",w/2+4,y+43,col,()->{
+            mod.endEarly(route);
+            onClose();
+        },Tone.RED);
+    }
+    private void select(int delta) {
+        if (mod.running!=null || mod.recording()) return;
+        zone.selected=Math.floorMod(zone.selected+delta,zone.routes.size());
+        mod.save();
+        page=0;
+        home();
+    }
+    private void dashboard() {
+        boolean canSwitch=zone.routes.size()>1 && mod.running==null && !mod.recording();
+        btn("<",0,19,19,()->select(-1)).active=canSwitch;
+        tip(btn((zone.selected+1)+"/"+zone.routes.size()+"   "+route.name,22,19,w-176,()->editRoute(false)),
+                route.name+" • Edit route");
+        btn(">",w-151,19,19,()->select(1)).active=canSwitch;
+        tip(btn("History",w-129,19,61,this::openHistory),"View the last "+Route.HISTORY_LIMIT+" runs on this route");
+        btn("+ Route",w-65,19,65,()->editRoute(true));
+
+        boolean end=mod.canEnd(route);
+        boolean five=end && mod.running==null;
+        int col=five?(w-12)/5:(w-9)/4;
+        int tab=(w-12)/5;
+        btn("Spots "+route.done()+"/"+route.total(),0,42,tab+5,()->{page=0; home();}).active=view!=View.SPOTS;
+        btn("Loot +"+lootCount,tab+8,42,tab,()->{view=View.LOOT;page=report=0;init();}).active=view!=View.LOOT;
+        btn("+ Spot",2*tab+11,42,tab-10,()->editSpot(null));
+        btn("Rooms",3*tab+4,42,tab+4,()->minecraft.gui.setScreen(new RoomScreen(mod,this)));
+        tip(btn("Start / End",4*tab+11,42,w-4*tab-11,()->{view=View.GATES;init();}),
+                "Start  "+(route.startPoint==null?"—":route.startPoint.coords())+"  •  End  "+(route.finishPoint==null?"—":route.finishPoint.coords()));
+
+        if (view==View.SPOTS) checklist();
+        else rewards();
+        listControls();
+        runControls(col,five,true);
+    }
+    private void openHistory() {
+        returnView=view;returnPage=page;
+        view=View.HISTORY;page=0;init();
+    }
+    private void listControls() {
+        int foot=h-41;
+        btn("<",0,foot,19,()->{page--; init();}).active=page>0;
+        btn(">",64,foot,19,()->{page++; init();}).active=page+1<pages;
+        String pg=(page+1)+"/"+pages;
+        label(pg,42-font.width(pg)/2,foot+5,MUTED);
+        if (view==View.SPOTS) {
+            int ctl=(w-96)/3;
+            tip(btn(mod.allPins()?"Pins • All":"Pins • 1",89,foot,ctl,()->{mod.togglePins();init();}),
+                    "Show only the target or all available markers. Room navigation follows recording order.");
+            tip(btn(route.auto ? "Auto • On" : "Auto • Off",97+ctl*2,foot,w-97-ctl*2,()->{route.auto=!route.auto;mod.save();init();}),
+                "When you gain an item, check off the nearest standard spot within 4 blocks. Any source can trigger this.");
+            tip(btn("HUD "+mod.hudPosition(),93+ctl,foot,ctl,()->{mod.moveHud();init();}),
+                    "Move the arrow to the next position on screen.");
+        } else {
+            var scroll=btn("Report",87,foot,Math.min(79,w-237),()->{
+                Report result=report==0?route.history.getFirst():route.history.get(report-1);
+                mod.showReport(route.name,result,this);
+            });
+            scroll.active=report>0 || (route.finished && !route.history.isEmpty());
+            btn("<",w-146,foot,19,()->{report--;page=0;init();}).active=report>0;
+            btn(">",w-19,foot,19,()->{report++;page=0;init();}).active=report<route.history.size();
+            String txt=report==0?"This run":DATE.format(Instant.ofEpochMilli(route.history.get(report-1).time()));
+            label(txt,w-73-font.width(txt)/2,foot+5,MINT);
+        }
+    }
+    private void runControls(int col,boolean five,boolean advanced) {
+        boolean end=mod.canEnd(route);
+        boolean resume=route.hasProgress();
+        boolean chest=mod.running==null && !resume && mod.chestStart(route);
+        int y=advanced?h-18:h-43;
+        var start=btn(mod.running!=null?"Pause":chest?"Auto start":route.finished?"New run":resume?"Resume":"Start",0,y,col,()->{
+            if (mod.running!=null) { mod.pause(); init(); }
+            else { mod.start(route,resume); onClose(); }
+        },Tone.MINT);
+        start.active=!chest && !mod.recording() && route.hasTarget();
+        if (chest) tip(start,"Open any chest on this route to start. Close the last remaining chest to finish.");
+        if (end) tip(btn("End early",col+3,y,col,()->{beforePrompt=view;view=View.END;init();},Tone.RED),
+                "Review missing spots and confirm before ending this attempt.");
+        if (advanced && mod.running==null) {
+            var rec=btn(mod.recording()?"Stop":"Record",(five?2:1)*(col+3),h-18,col,()->{
+                if (mod.recording()) { mod.stopRecording();page=Math.max(0,(route.spots.size()-1)/rows);home(); }
+                else { mod.beginRecording();onClose(); }
+            },mod.recording()?Tone.RED:Tone.GOLD);
+            tip(rec,mod.recording()?"Stop recording. All spots are already saved.":
+                    "Record barrels and chests when opened, and glowstone on right-click.");
+        }
+        int reset=(five?3:advanced || end?2:1)*(col+3);
+        btn("Reset",reset,y,col,()->ask("Reset route "+route.name+"?",
+                "Keep all spots and save this run to history.",()->{
+                    mod.pause();route.reset();mod.save();page=0;
+                    if (advanced) home(); else playerHome();
+                })).active=!mod.recording();
+        if (advanced) btn("Back",reset+col+3,y,w-reset-col-3,this::playerHome);
+        else btn("Close",reset+col+3,y,w-reset-col-3,this::onClose);
+    }
+    private void paginate(int n) { pages=Math.max(1,(n+rows-1)/rows);page=Math.clamp(page,0,pages-1); }
+    private void backFromHistory() {
+        view=returnView;page=returnPage;init();
+    }
+    private void history() {
+        var saved=route.history;
+        mostRecent=saved.isEmpty()?null:saved.getFirst();
+        paginate(saved.size());
+        label(fit(route.name,w-112),0,22,LIGHT);
+        String limit="Latest "+Route.HISTORY_LIMIT+" runs";
+        label(limit,w-font.width(limit),22,MUTED);
+        int full=0;
+        long items=0;
+        for(Report entry:saved) {
+            if(entry.checkpoint()==null && !entry.partial() && !entry.alreadyLooted() && entry.done()==entry.total())full++;
+            items+=LootCompass.count(entry.loot());
+        }
+        label(saved.size()+" saved   •   "+full+" complete   •   "+items+" "+(items==1?"item":"items"),0,42,GOLD);
+        boolean resumable=saved.stream().anyMatch(route::canResume);
+        int dateWidth=w>=365?121:85;
+        int column=(w-dateWidth-(resumable?103:53))/3;
+        label("SAVED",5,67,MUTED);
+        label(column>=56?"DURATION":"TIME",dateWidth,67,MUTED);
+        label("SPOTS",dateWidth+column,67,MUTED);
+        label("ITEMS",dateWidth+2*column,67,MUTED);
+        if(saved.isEmpty()) center("Finish a run to see its report here.",h/2,LIGHT);
+        for (int i=page*rows; i<Math.min(saved.size(),(page+1)*rows); i++) {
+            Report entry=saved.get(i);
+            int y=81+i%rows*21;
+            String stamp=STAMP.format(Instant.ofEpochMilli(entry.time()));
+            String savedAt=font.width(stamp)<=dateWidth-11?stamp:DATE.format(Instant.ofEpochMilli(entry.time()));
+            label(fit(savedAt,dateWidth-7),5,y+5,LIGHT);
+            label(fit(ReportScreen.duration(entry.ticks()),column-3),dateWidth,y+5,LIGHT);
+            String progress=entry.done()+"/"+entry.total();
+            if (entry.alreadyLooted()) {
+                label(fit(column>=46?"Already looted":"Looted",2*column-3),dateWidth+column,y+5,GOLD);
+            } else {
+                label(fit(entry.partial()?"Partial":progress,column-3),dateWidth+column,y+5,entry.done()==entry.total() && !entry.partial()?MINT:GOLD);
+                label(fit(""+LootCompass.count(entry.loot()),column-3),dateWidth+2*column,y+5,LIGHT);
+            }
+            if (route.canResume(entry)) {
+                var resume=btn("Resume",w-101,y,48,()->ask("Resume this attempt?",
+                        "Save current progress and continue locally.",()->{
+                            mod.resumeReport(route,entry);onClose();
+                        }),Tone.MINT);
+                resume.active=!mod.recording();
+                tip(resume,"Continue from the saved checklist, loot and time. This run will stay local.");
+            }
+            tip(btn("Report",w-50,y,50,()->mod.showReport(route.name,entry,this)),
+                    stamp+" • "+progress+" spots • "+(entry.alreadyLooted()?"Already looted":LootCompass.itemCount(entry.loot())));
+        }
+        label("Newest first",0,h-37,MUTED);
+        btn("<",0,h-18,19,()->{page--;init();}).active=page>0;
+        btn(">",64,h-18,19,()->{page++;init();}).active=page+1<pages;
+        String pg=(page+1)+"/"+pages;
+        label(pg,42-font.width(pg)/2,h-13,MUTED);
+        btn("Back",w-79,h-18,79,this::backFromHistory);
+    }
+    private void checklist() {
+        paginate(route.spots.size());
+        label("SPOT",27,67,MUTED);
+        label("X",w-176,67,MUTED);label("Y",w-117,67,MUTED);label("Z",w-86,67,MUTED);
+        if (route.spots.isEmpty()) center(mod.recording()?"Open a barrel or chest, or right-click glowstone.":route.hasTarget()?"Select Rooms above to see your rooms.":"Choose Record or add a spot with + Spot.",93,LIGHT);
+        for (int i=page*rows; i<Math.min(route.spots.size(),(page+1)*rows); i++) {
+            Spot s=route.spots.get(i);
+            int yy=81+i%rows*21;
+            boolean quick=s.owner!=null && s.owner.quick;
+            boolean checked=quick?s.owner.confirmed:s.done;
+            var check=btn(s.unavailable?"!":checked?"✓":" ",0,yy,21,()->{mod.toggle(s);init();});
+            check.active=!quick;
+            tip(check,s.unavailable?"Empty or bedrock • Skipped for navigation":quick?"Confirm the entire Quick room.":s.done?"Mark incomplete":"Mark complete");
+            String mode=s.trigger==Trigger.ENTRY?"[Z] ":s.trigger==Trigger.CLICK?"[R] ":s.trigger==Trigger.OPEN?"[O] ":"";
+            String group=s.owner==null?"":fit(s.owner.door.name,Math.min(61,(w-207)/3))+" / ";
+            label(fit((s==nearest?"> ":"")+group+mode+s.name,w-207),27,yy+5,checked?MINT:s==nearest?GOLD:LIGHT);
+            label(""+s.x,w-176,yy+5,MUTED);
+            label(""+s.y,w-117,yy+5,MUTED);
+            label(""+s.z,w-86,yy+5,MUTED);
+            tip(btn("...",w-28,yy,28,()->editSpot(s)),(s.owner==null?"":s.owner.door.name+" / ")+s.name+" • "+s.trigger.title+" • Edit");
+        }
+    }
+    private void rewards() {
+        Report old=report==0 ? null : route.history.get(report-1);
+        var loot=old==null ? route.loot : old.loot();
+        String title=old==null?(route.finished?"Finished run":"This run"):"History  "+report+"/"+route.history.size()+"   •   "+old.done()+"/"+old.total()+" spots";
+        label(title,3,67,MINT);
+        String sum=LootCompass.itemCount(loot);
+        label(sum,w-4-font.width(sum),67,GOLD);
+        var items=new ArrayList<>(loot.entrySet());
+        items.sort(Map.Entry.<String,Integer>comparingByValue().reversed());
+        paginate(items.size());
+        if (items.isEmpty()) center("No items collected yet.",93,MUTED);
+        for (int i=page*rows; i<Math.min(items.size(),(page+1)*rows); i++) {
+            var entry=items.get(i);
+            String key=entry.getKey();
+            var display=LootItems.display(key,old==null?route.images:old.images());
+            itemTips.add(display);
+            int yy=81+i%rows*21;
+            label(fit(display.name(),w-96),26,yy+5,LIGHT);
+            String n="+"+entry.getValue();
+            label(n,w-6-font.width(n),yy+5,GOLD);
+        }
+    }
+
+    private void gatesForm() {
+        label(fit(route.name+"  •  Start and end",w),0,22,LIGHT);
+        for (int i=0;i<2;i++) {
+            int row=i, yy=36+47*i, col=(w-106)/3;
+            Spot point=i==0?route.startPoint:route.finishPoint;
+            label(i==0?"START   •   Always begin a fresh run":"END   •   Finish the run and save the report",0,yy,i==0?MINT:GOLD);
+            for (int k=0;k<3;k++) {
+                String axis="XYZ".substring(k,k+1);
+                int xx=(col+2)*k;
+                label(axis,xx,yy+17,MUTED);
+                String value=point==null?"":Integer.toString(k==0?point.x:k==1?point.y:point.z);
+                gateFields[i][k]=field(value,xx+9,yy+12,col-11,10,axis);
+            }
+            tip(btn("Here",w-98,yy+12,44,()->{
+                var p=minecraft.player.blockPosition();
+                gateFields[row][0].setValue(""+p.getX());
+                gateFields[row][1].setValue(""+p.getY());
+                gateFields[row][2].setValue(""+p.getZ());
+            }),"Use my current position");
+            btn("Delete",w-51,yy+12,51,()->{ for (EditBox b:gateFields[row]) b.setValue(""); });
+        }
+        label("5×5×3 zone • Leave a row blank to disable it.",0,124,MUTED);
+        if (h>=210) label("Same point? Leave and return to finish.",0,138,GOLD);
+        btn("Cancel",0,h-18,86,this::home);
+        btn("Save",w-86,h-18,86,this::saveGates);
+    }
+    private Spot readGate(int row) {
+        EditBox[] fields=gateFields[row];
+        if (Arrays.stream(fields).allMatch(b->b.getValue().isBlank())) return null;
+        int[] p=readPosition(fields[0],fields[1],fields[2]);
+        return new Spot(row==0?"Start":"Finish",p[0],p[1],p[2]);
+    }
+    private int[] readPosition(EditBox x,EditBox y,EditBox z) {
+        int a=Integer.parseInt(x.getValue().strip()),b=Integer.parseInt(y.getValue().strip()),c=Integer.parseInt(z.getValue().strip());
+        if (Math.abs((long)a)>30000000 || Math.abs((long)c)>30000000 || b< -2048 || b>2047) throw new NumberFormatException();
+        return new int[]{a,b,c};
+    }
+    private void saveGates() {
+        try {
+            Spot start=readGate(0),finish=readGate(1);
+            route.startPoint=start;route.finishPoint=finish;
+            mod.edited();home();
+        } catch (NumberFormatException e) {error="Enter X, Y and Z or clear the entire row.";}
+    }
+    private void ask(String title,String help,Runnable yes) {
+        beforePrompt=view;
+        question=title;detail=help;confirm=yes;view=View.CONFIRM;error="";init();
+    }
+    private void editRoute(boolean fresh) { create=fresh;view=View.ROUTE;init(); }
+    private void editSpot(Spot s) {
+        spot=s;create=s==null;view=View.SPOT;
+        trigger=create?mod.suggested(minecraft,mod.target(minecraft)):s.trigger;
+        init();
+    }
+    private void setTrigger(Trigger t) {
+        trigger=t;
+        triggerButton.setMessage(Component.literal("Trigger • "+trigger.title+"   >"));
+        tip(triggerButton,trigger.hint);
+    }
+    private void form() {
+        boolean isSpot=view==View.SPOT;
+        label(isSpot ? create?"New spot":"Edit spot" : create?"New route":"Edit route",0,25,GOLD);
+        name=field(create?"":isSpot?spot.name:route.name,0,42,w,48,isSpot?"Spot name":"Route name");
+        setInitialFocus(name);
+        if (isSpot) {
+            int col=(w-8)/3;
+            label("X",0,69,MUTED);label("Y",col+4,69,MUTED);label("Z",2*col+8,69,MUTED);
+            x=field("",0,81,col,10,"X");y=field("",col+4,81,col,10,"Y");z=field("",2*col+8,81,col,10,"Z");
+            if (create) coords(mod.target(minecraft));
+            else coords(new BlockPos(spot.x,spot.y,spot.z));
+            btn("My position",0,106,w/2-2,()->coords(minecraft.player.blockPosition()));
+            btn("Target block",w/2+2,106,w/2-2,()->{
+                var p=mod.target(minecraft);coords(p);setTrigger(mod.suggested(minecraft,p));
+            });
+            triggerButton=btn("",0,131,w,()->setTrigger(trigger.next()));
+            setTrigger(trigger);
+        } else {
+            label("For this server and dimension.",0,76,MUTED);
+            if (create && mod.running!=null) label("Creating a route pauses your current run.",0,93,GOLD);
+            if (create && mod.recording()) label("Creating a route stops the current recording.",0,93,GOLD);
+            if (create) tip(btn("Save and record",0,111,w,()->{
+                submit();
+                if (view==View.SPOTS) {mod.beginRecording();onClose();}
+            }),"Record opened barrels, chests and right-clicked glowstone.");
+            if (create && mod.hasGateCraftRoutes()) {
+                tip(btn("Restore missing GateCraft routes",0,135,w,()->{
+                    mod.importGateCraftRoutes(true);page=0;home();
+                }),"Restore the missing presets for this world. Existing routes stay unchanged.");
+            }
+        }
+        btn("Cancel",0,h-18,80,this::home);
+        if (!create) btn("Delete",w/2-39,h-18,78,()->ask(isSpot?"Delete this spot?":"Delete this route and its history?",
+                isSpot?spot.name:route.name,()->{
+                    if (isSpot) {route.spots.remove(spot);mod.edited();}
+                    else {
+                        mod.pause();zone.routes.remove(route);zone.selected=Math.max(0,zone.selected-1);mod.save();
+                    }
+                    page=0;home();
+                }));
+        btn("Save",w-80,h-18,80,this::submit);
+    }
+    private void coords(BlockPos p) {
+        x.setValue(""+p.getX());y.setValue(""+p.getY());z.setValue(""+p.getZ());
+    }
+    private void submit() {
+        String title=name.getValue().strip();
+        if (title.isBlank()) {error="Enter a name.";return;}
+        if (view==View.ROUTE) {
+            for (Route other : zone.routes) if ((create || other!=route) && other.name.equalsIgnoreCase(title)) {
+                error="A route with this name already exists.";return;
+            }
+            if (create) {mod.pause();zone.create(title);page=0;}
+            else route.name=title;
+        } else {
+            int a,b,c;
+            try {
+                int[] pos=readPosition(x,y,z);
+                a=pos[0];b=pos[1];c=pos[2];
+            } catch (NumberFormatException e) {error="Enter valid whole numbers for coordinates.";return;}
+            if (route.exists(a,b,c,spot)) {error="A spot already exists here.";return;}
+            if (create) {
+                spot=new Spot(title,a,b,c);
+                if (mod.recording() && mod.room()!=null) spot.roomId=mod.room().id;
+                route.spots.add(spot);
+                page=(route.spots.size()-1)/rows;
+            } else {
+                if (spot.x!=a || spot.y!=b || spot.z!=c || spot.trigger!=trigger) spot.inside=false;
+                spot.name=title;spot.x=a;spot.y=b;spot.z=c;
+            }
+            spot.trigger=trigger;
+            Kind detected=mod.kindAt(minecraft,new net.minecraft.core.BlockPos(a,b,c));
+            if(detected!=Kind.OTHER) spot.kind=detected;
+        }
+        mod.edited();home();
+    }
+    @Override public boolean keyPressed(KeyEvent event) {
+        if(view==View.END && event.isEscape()){cancelEnd();return true;}
+        if(view==View.HISTORY && event.isEscape()){backFromHistory();return true;}
+        if(view==View.CONFIRM && event.isEscape()){dismissPrompt();return true;}
+        if((view==View.SPOTS || view==View.LOOT || view==View.BAG || view==View.TRACKER) && event.isEscape()){playerHome();return true;}
+        if (view==View.GATES && event.isConfirmation()) {saveGates();return true;}
+        if (view==View.SPOT || view==View.ROUTE) {
+            if (event.isConfirmation()) {submit();return true;}
+        }
+        if (event.isEscape() && view!=View.PLAYER) {home();return true;}
+        return super.keyPressed(event);
+    }
+    @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical) {
+        if (view==View.PLAYER && pages>1 && vertical!=0) {routePage+=vertical<0?1:-1;init();return true;}
+        if ((view!=View.SPOTS && view!=View.LOOT && view!=View.HISTORY && view!=View.BAG && view!=View.TRACKER) || pages<=1 || vertical==0) return false;
+        page+=vertical<0?1:-1;init();return true;
+    }
+    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
+        CompassButton.panel(g,left,top,w,h);
+        if (view==View.TRACKER) drawTracker(g,mx,my);
+        if (route!=null && (view==View.SPOTS || view==View.LOOT || view==View.HISTORY || view==View.BAG)) {
+            for (int i=0;i<rows;i++) {
+                if (view==View.HISTORY && page*rows+i>=route.history.size()) break;
+                int row=top+81+i*21;
+                g.fill(left,row,left+w,row+18,i%2==0?0xff1d2b3b:0xff182433);
+                if (i<itemTips.size()) itemTips.get(i).draw(g,left+4,row+1,w-5,net.minecraft.util.Util.getMillis());
+            }
+        }
+        for (var l:labels) g.text(font,l.text(),left+l.x(),top+l.y(),l.color(),false);
+        if (view==View.SPOT && h>=210) g.centeredText(font,trigger.hint,width/2,top+157,MUTED);
+        if (!error.isBlank()) g.centeredText(font,error,width/2,top+h-35,RED);
+        if (mod.saveFailed()) g.centeredText(font,"Save failed!",width/2,top+3,RED);
+        hoverDetail=null;
+        super.extractRenderState(g,mx,my,delta);
+        if (view==View.PLAYER && hoverDetail!=null) {
+            g.centeredText(font,fit(hoverDetail,w-4),width/2,top+h-68,hoverColor);
+        }
+        int offset=my-top-81;
+        if (mx>=left && mx<left+w && offset>=0 && offset/21<itemTips.size() && offset%21<18)
+            itemTips.get(offset/21).tooltip(g,mx,my);
+    }
+}

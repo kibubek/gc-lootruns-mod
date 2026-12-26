@@ -1,2 +1,192 @@
-# gc-lootruns-mod
-Loot Compass for GateCraft • Client-side Fabric mod for Minecraft 26.3 with dungeon routes, 3D navigation, loot reports and community respawn timers.
+# Loot Compass 1.6.1 · GateCraft Loot runs
+
+[Download the latest JAR](https://github.com/kibubek/gc-lootruns-mod/releases/latest) · [Dungeon tracker](https://gatecraft.chillenzie.cz/)
+
+Install Fabric Loader and Fabric API for Minecraft Java 26.3. Download the `.jar` from **Assets**, put it in your instance's `mods` folder, and restart the game. Keep only one version of Loot Compass installed. Press **J** on GateCraft to see your routes.
+
+A client-side Fabric mod for Minecraft Java 26.3. Tested with Fabric Loader 0.20.1, Fabric API 0.170.0+26.3 and Java 25. The mod records your interactions and inventory changes. You move and open containers yourself. No server installation is needed.
+
+## Start with the included GateCraft routes
+
+This unofficial, 100% AI-generated project is made for the GateCraft community and distributed under the MIT License in `resources/LICENSE`.
+
+Join GateCraft and enter the dimension `minecraft:world_inferno_2`. Press **J** and click the row for **Blazing Bridges** (20 glowstone zones) or **Wither dungeon** (64 barrels, 47 chests, 9 rooms and a finish point). Pick **Start** when ready. The Wither route also includes 13 spots outside the rooms.
+
+In **Chaosphere** (`minecraft:world_chaos`), open **any recorded chest** in **Enderia** (10 chests), **Marshes of Oblivion** (46 chests), **Skeledar** (15 chests) or **Chaos Maze** (43 chests). The first chest you open starts the matching route and counts toward its progress, even if a different route is selected. Opening another chest in the same run never restarts it. There are no gates on these four presets. Open all the remaining chests in any order and close the final one to finish. A click without an opened container, an unrelated chest, recording mode or another active run cannot trigger this start. If you pause, use **Resume** to continue or **Reset** to arm a new attempt.
+
+Skeledar follows the numbered chests in [Gatecraft Coords](https://vlkodlak148.github.io/Gatecraft-Coords/chaosphere/Skeledar.html). [Chaos Maze](https://vlkodlak148.github.io/Gatecraft-Coords/chaosphere/chaos-maze.html) uses chests 1–43 in the published numbering. Chests 44–48 are excluded from navigation, completion and missing chest reports. Neither entrance starts a run.
+
+The routes are added once per matching GateCraft server address and dimension. Existing routes with matching names, their history and the current selection are preserved. Edits and deletions persist. To bring a missing route back, choose **J → Advanced → + Route → Restore missing GateCraft routes**. If the route list is empty, choose **+ New route** first.
+
+These are snapshots. Markers use only saved positions. Check the server's rules before playing.
+
+## Pick a dungeon with J
+
+Press **J** to see routes in your current dimension. Each row shows how to start or where you left off, how many spots you visited and the latest community status. Hover over a row for details. Select a route to see its next step and use **History** or **Loot** to review your attempts. Pause an active run before switching routes.
+
+Open **All worlds** to check other dungeons before travelling. The tracker estimates availability from reports by other players. Someone without Loot Compass may have cleared a dungeon since the last update.
+
+| Status | What it means |
+| --- | --- |
+| **Likely unlooted** | No recent clear was reported. |
+| **Reset mm:ss** | Estimated time left after a full or partial run. Hover to check whether some spots may still have loot. |
+| **Likely ready** | The estimated respawn time has passed. |
+| **Empty container** or **Bedrock seen** | Someone saw a possible sign of looting. There is no confirmed reset time. |
+| **Checking…** or **No live data** | The tracker is loading or unavailable. Wait for the next update. |
+| **Offline** | Check your Minecraft sign-in and save a sharing preference in **Settings** to enable timers. |
+| **Local route** | This route has no matching GateCraft preset for shared timers. |
+
+Use **Advanced** for recording, room assignments, marker options and route editing. While recording, **J** opens the editor directly so you can quickly choose **Stop**.
+
+## Community timers and leaderboards
+
+Visit [the tracker](https://gatecraft.chillenzie.cz/) without an account. Use a signed-in Minecraft Java account to contribute. No manual key is required. The first launch asks how to share. **Decide later** stays offline until you save a choice.
+
+An enabled client checks the available timers every 30 seconds while connected to GateCraft. It shows local messages when a cooldown begins, a dungeon may have respawned, or someone reports an empty spot. All times are estimates based on community observations. Submissions are restricted to matching presets in Inferno and Chaosphere. The homepage shows all eight locations. “Likely unlooted” means there is no recent evidence. “Tracking pending” marks locations without an active preset.
+
+* **Account verification.** The mod uses Minecraft’s session service to verify your name and UUID. Your Minecraft access token goes only to the game’s session service. The tracker receives your name, a temporary public key and proof of the account from the session service. It stores a profile identifier derived from the verified UUID. Your local signing key stays in memory. An expired session renews on the next write.
+* **Automatic status.** Both modes send the preset ID, random run reference and signed events for the start, observations and finish. Only the server sees the start. The public timer starts at receipt of a full clear. A private entry shows no public player name. The host can authenticate the sender. The leaderboard uses the longer of server elapsed time (including pauses) and client play time.
+* **Optional leaderboard.** At first launch, **Automatic** is preselected. Use **Save choice** to publish each new eligible run. **Decide later** or Escape leaves automatic sharing off. Choose **Ask each run** to decide on the report. Select **Share run**, review the public name, duration and item count, then **Publish**. In manual mode, closing the report keeps the stats private. Reopen an accepted result under **J → History → Report** to publish it later. Change the mode in **J → Settings**. Changing the mode does not publish earlier runs or remove existing scores. A different Minecraft name prompts you again. Once published, ask the host if you need removal.
+* **Anonymous sharing.** Select **Share anonymously** at first launch or in **J → Settings**, then **Save choice**. This option starts off and works with both sharing modes. The tracker still verifies your Minecraft account and signed requests. The public result shows **Anonymous**, the dungeon, finish date and time, duration and item count. It counts toward dungeon rankings, records and shared totals. It has no player leaderboard entry, personal best or public link to your other runs. Changing the setting leaves existing shares unchanged. An anonymous upload stays anonymous on retry.
+* **Public run details.** On the tracker, choose **View run** or browse **Shared runs**. Compare your time with the dungeon record and see your rank among all shared clears of that dungeon. Named runs also show the player's personal best. Select a player on the leaderboard to browse their named runs. Use **Copy link** to share a public result. Private timer updates and partial reports have no public result page.
+* **Evidence.** Start fresh on a bundled route. Right-click every glowstone, including those checked automatically by a zone. Open every container and allow slots to load. Finish with inventory gains. The checklist tracks visits. Empty or bedrock spots show **!** and advance navigation. They block the score and generate a possible-loot warning. A warning never starts a timer. Very short or unsynchronized openings can be unverified. A filled chest is evidence of available loot, even if you leave some behind.
+* **Eligibility.** Quick rooms, arbitrary routes, edited spot sets and unverified visits are ineligible for scores. Confirmed early endings with verified pickups can still update the tracker. Renaming a route or regrouping Detailed rooms is fine. Pause and resume within one session are supported. Start fresh after restarting the game. If the automatic update fails, use **Retry timer** within 90 seconds of completion. Reports during an active cooldown do not restart it or add another score. Scores are client reports, without GateCraft verification.
+
+### Share drops by spot
+
+**Share loot details** is a separate checkbox in **J → Settings**. It is off by default. Leave it off to publish just the run summary, including the total item count. Turning it on lets the mod include a breakdown of drops in signed submissions for full clears you publish, whether you share automatically or approve each run. Timer updates and partial reports never include this breakdown. Older runs without spot data keep their summary.
+
+For each drop, the public breakdown shows the item display name, quantity, rarity color and the spot number from the bundled route. Spot numbers follow the preset even if you open chests in a different order. **Unassigned** (spot 0) includes gains the mod could not reliably trace to a particular spot. Attribution is an estimate based on inventory changes.
+
+**Custom names can identify you even on an anonymous run.** The same loot setting applies to named and anonymous shares. Leave it off if an item name could reveal your identity. The mod does not upload raw NBT, item models, a full inventory, your exact armor or equipment setup, route coordinates or split times.
+
+## Pause or end early
+
+Use **Pause / Break** to pause or resume. The local clock and loot recording stop while paused. The leaderboard still measures elapsed server time. Use **End** or **J → End early** to review the attempt, then choose **Confirm end** or **Cancel**. You can also end a paused run. Change either key under **Options → Controls → Key Binds → Loot Compass**.
+
+Confirmed early endings on supported routes with a valid online start and at least one verified pickup send a partial report. Both sharing modes update the community timer. The site shows missing spot numbers without your name, score, coordinates or item list. A chest needs a detected inventory gain associated with its opening. Opening an empty container or checking a box cannot prove loot. A delayed or unrelated inventory change can affect the estimate. A running timer is never extended. Early reports cannot be resumed or published as ranked clears. If no pickups can be confirmed or the run was restored from history, the report stays local.
+
+**Reset** saves the attempt for later and sends no partial report. A missed spot in a partial report describes the runner’s experience. Other players may have visited it since.
+
+## Group existing spots
+
+1. Select the route with **J**. Stand at the door of the room and choose **Advanced → Rooms → + Room**.
+2. Enter a name, for example **Catacombs**. The entrance defaults to your position. **Here** refreshes it, or you can type X, Y and Z. Leave **Mode** on **Detailed** for a checklist of barrels and chests.
+3. Choose **Create**. If the route already has spots and you are outside recording mode, **Assign spots** opens immediately. To change an existing room later, choose **Rooms → Spots** next to its name.
+4. Click a row to select or deselect it. The list starts with the spots closest to the entrance. **By distance** switches to **Route order**. Hover over the checkbox for full coordinates.
+5. Choose **Save (n)**. Moving spots out of another room requires confirmation. You can group several rooms on one route and leave other spots on their own.
+
+| Control | What it selects |
+| --- | --- |
+| **+ Page** | Adds all spots on the current page. **− Page** removes that page from the selection. |
+| **Unassigned** | Adds every unassigned spot on the entire route, including other pages. |
+| **Clear all** | Clears the selection for this room. Changes take effect when you save. |
+
+Deselected spots that belonged to this room return to the route as individual spots. **Edit → Ungroup → Confirm** removes only the grouping. The spots, positions and individual checkmarks stay on the route. Creating a room saves the entrance separately. Cancelling the selection can leave an empty Detailed room, which navigation skips.
+
+## Record a new route or add to one
+
+1. Press **J → Advanced → + New route** or **+ Route**, enter the route name and choose **Save and record**. For an existing route, pause navigation and select **J → Advanced → Record**.
+2. Open barrels and chests. Right-click glowstone. Each new spot is saved immediately, even outside a room. The recording panel tracks the number added.
+3. At a doorway, press **H**. Your current position becomes the entrance to a new Detailed room. Record the containers and glowstone inside. Press **H** again to end the room. Recording continues for the rest of the route.
+4. To add spots to an existing room during recording, use **J → Rooms → REC** on its row. Reopening an unassigned container or right-clicking an unassigned glowstone spot while recording a room adds that spot to the room. Already grouped spots stay where they are.
+5. Close the container and press **J → Stop**. Rename a room via **Rooms → Edit**. Use **Start** to begin a manual run, **Resume** to continue, or **New run** after finishing. On the four Chaosphere presets, open any recorded chest instead of pressing Start.
+
+The mod looks for a standard chest inventory within about three seconds of clicking a barrel or chest. It records double chests once, regardless of which half you open. Reopening a saved barrel leaves one entry. A server object that opens a different kind of interface may need **N** or **+ Spot**. The client checks synchronized contents and watches for inventory gains. It cannot verify the server’s loot ownership.
+
+Recording and running are separate. Recording adds spots. A run activates markers, completion checks and loot tracking. Switching routes or dimensions, dying or disconnecting stops recording or pauses a run. Saved spots and progress remain available.
+
+## Navigate rooms
+
+- **Detailed** shows the next entrance with the number of spots still missing. Walk into the entrance zone to target the nearest remaining spot inside. The panel shows progress by category. Open a saved barrel or chest to check it off, even if it is empty. The room closes automatically once complete and the container menu is closed.
+- **Quick** counts as one goal. Enter the room, loot at your own pace, then press **V** to confirm. A Quick room works even without recorded spots. Switching modes retains the individual spots. **Rooms → Edit → Mark incomplete** reopens a confirmed Quick room.
+- **Leaving early** preserves progress and shows how many goals remain. Press **H** to leave the current room manually or to enter the nearest pending room within six blocks. Opening one of a room's saved containers can also activate it.
+- **Room boundaries** are estimated from the entrance and recorded positions, with four blocks of horizontal padding and three vertically. An empty Quick room uses sixteen blocks horizontally and six vertically from the entrance. The mod cannot detect dungeon walls. Use **H** if the estimate misses a corridor or an adjacent floor.
+
+The entrance uses a 5×5×3 zone around the block at your feet. On routes with rooms, the arrow follows recording order between rooms, including standalone spots along the way. Each room takes the place of its first recorded spot. Finish the room before moving on. Quick rooms without any recorded spots come last. For example, Wither dungeon starts with Room 1, even when Room 6 is closer. After Room 7, follow chests 81–89 to Room 8. Inside a room or on a route without rooms the arrow uses 3D distance. The mod cannot calculate a walking path around walls.
+
+**J → Advanced → Pins • 1** shows only your target through walls. Switch to **Pins • All** to see additional markers, including later entrances when outside rooms. The arrow follows the same order in both modes. Gold marks the selected target, mint marks other points and a checkered flag marks the finish. Markers appear during a run with menus closed and the HUD visible. **Behind** means turn around. A positive Y offset means the target is higher.
+
+## Keys and spot triggers
+
+| Default key | Action |
+| --- | --- |
+| **Pause / Break** | Pause or resume this attempt. |
+| **End** | Review and confirm an early end. |
+| **J** | Select a route, check timers or manage your run. In **Advanced**, click the route name to rename or delete it. |
+| **H** | Start or end a room while recording. Enter or leave a room during a run. Open Rooms while idle with a selected route. |
+| **N** | Add the targeted block or your current position. |
+| **V** | Check off the nearest spot within six blocks, enter a nearby room or confirm the active Quick room. |
+
+Rebind keys in Minecraft's controls under **Loot Compass**. Use **HUD** under **Advanced → Spots** to move the arrow. Use the mouse wheel or page buttons for longer lists.
+
+Use **J → Advanced → + Spot** for manual coordinates. Use **…** on a spot to edit its name, location or trigger, or delete it. You can also use its checkbox to correct a Detailed or standalone spot from a distance.
+
+| Trigger | Completion rule |
+| --- | --- |
+| **Open [O]** | Open the recorded barrel or chest. This is the default for newly recorded containers. |
+| **5×5×3 zone [Z]** | Enter within two blocks on X and Z and one on Y, including the boundary. This is the default for recorded glowstone. Walking through is enough. Overlapping zones can complete together. |
+| **Right-click [R]** | Right-click the exact saved block. This is useful for glowstone beside a busy path. A reward is not required. |
+| **Standard** | Mark manually or enable **Auto** for standalone spots. Standard containers grouped into a Detailed room also count when opened. |
+
+**Auto** is off by default. When enabled, gaining an item can check off a nearby standalone Standard spot within four blocks. Other sources of items can trigger this. Open, zone and right-click triggers work independently of Auto.
+
+## Start, finish and reset
+
+Routes are stored per server or local world and dimension. If a server uses the same dimension for several areas, create separate routes and select the one you want.
+
+1. Choose **J → Advanced → Start / End**. For each optional point, use **Here** or type X, Y and Z, then **Save**. **Delete** clears that row when saved.
+2. Walk into the start zone from outside. This starts a **fresh attempt** every time, including when a previous run is paused. Your timer, checklist, warnings, loot and online verification start over. An interrupted attempt goes into History. If you saved the point while inside it, step out and re-enter.
+3. If both gates share a block, leave the 5×5×3 zone and return to finish the active run. Closing the report while standing in the zone leaves the run finished. Step out and return once more to start another attempt. On separate gates, entering Start again during a run starts over.
+4. After the last spot, follow the flag. On Wither dungeon the finish waits for the chest in its zone. If you finish with spots missing, the partial result stays local. If you find bedrock or an empty container and have no confirmed loot or pickups, returning to the finish ends the attempt as **Already looted**. The report keeps the actual number of spots visited. No score or respawn timer is added. With no finish point, the run finishes about three seconds after the final spot once the container closes.
+5. **Pause** preserves progress. To continue, choose **J → Resume**. **Reset** asks for confirmation, archives an unfinished attempt and clears the current checklist, loot and times. It keeps the route, rooms and spots.
+
+## Browse previous runs
+
+Press **J → History** for the selected route. The list keeps its last ten runs, newest first. Each row shows the local save date and time, duration, completed spots and total items. Mint progress means all goals were completed. Gold means some were left unfinished. The summary counts the runs and items in the list. A dash means the original version did not record time.
+
+Select **Report** beside a run to open its parchment. **Close** or **Esc** returns to the same history page. Use the mouse wheel or page buttons for older runs. Choose **Back** to return to the route. Resetting a run with progress or loot adds it to the list too.
+
+Use **J → History → Resume** to restore an interrupted attempt saved by beta 3 or later. This brings back the checklist, loot, split times and room progress, and saves your current attempt in its place. The restored run stays local. Resume requires the same spots, room grouping and triggers. Completed reports and older reports without saved progress remain read-only.
+
+## Read the parchment report
+
+When the run ends, Loot Compass saves it and posts a local chat message such as **Skeledar • Run finished. [Report]**. Open chat and click **[Report]** to see that specific attempt, even in combat. The link stays available while the report remains in your history during the same connection. It never sends a chat command. You can also use **J → History**. Opening the report does not publish it.
+
+Under **J → Settings**, choose how new reports appear and press **Save choice**.
+
+- **Reports • Safe** opens the parchment once other screens are closed. After a combat signal it waits for eight quiet seconds. If danger returns, an automatically opened parchment closes and remains accessible through the link. Manually opened reports stay open.
+- **Reports • Manual** leaves the chat link and history available without opening a screen automatically.
+- **Fanfare • On** plays a short original chime when a new full clear opens automatically. Already-looted attempts, early endings and manual views stay silent. Turn the sound off independently of sharing.
+
+Combat signals include combat packets, player attacks, damage, nearby aggressive mobs, visible monsters and approaching projectiles. A custom enemy's target may be unknown to the client. Use Manual to prevent all automatic interruptions. Saving, timer updates and eligible automatic sharing do not wait for the screen.
+
+Multiplayer continues in the background. Click the parchment to skip the animation. Press **Esc**, **Enter** or **Close** to return.
+
+- The first view shows total active time, completed goals and items collected. Quick rooms count once. Use the **arrows beside the title** or **Shift + Left/Right** to see each room's time, progress and items.
+- Choose **Route** or press **R** for a chronological list of room entrances, confirmed Quick rooms, spot checkmarks and the finish. **Split** shows elapsed play time since the previous point, **Total** shows time since the start. Use the arrows or wheel to browse. Hover to read long names. Choose **Loot** or press **R** again to return. The list records checkmarks, including zone entries, empty containers and manual checks. It stays on your computer. Older reports have no split times.
+- Use the mouse wheel, lower page buttons or arrow keys for the item list. With a single page, Left and Right cycle between the whole run and rooms.
+- Open **J → Loot → Report** to revisit a completed run. The arrows beside the date in the Loot tab select up to ten previous runs. Older reports without room data still open as a run summary.
+- The timer counts active game ticks. Room loot is attributed to the active room, with about a second of grace after completion for delayed items. Items collected between rooms can appear only in the overall total. Grouping a route later cannot reconstruct historical room loot.
+
+### Custom items and rarity
+
+Minecraft renders the saved item sample, including custom models, colors and enchantment effects. Keep the corresponding resource pack loaded. Hover over the icon for the in-game tooltip. Items recorded before 1.3 may show a basic icon. The glow uses recognizable rarity text in the tooltip, the dominant name color or the game's rarity color. Rarity encoded only in a texture may be missed.
+
+The interface is in English. Existing route and spot names, server-provided names and item text stay as supplied. The game language and resource pack can affect item labels.
+
+### What gets counted
+
+The mod counts positive inventory changes from the start of a run. It ignores initial inventory and slot rearrangements, and waits while a stack is on the cursor. Using or losing items does not subtract from the report. Crafting, trading, retrieving stored items and picking up a dropped stack again can increase the total. The client cannot identify every source. Items differing only in durability, internal IDs or lore may merge. A changing item name can count as a new item.
+
+## Files and rebuilding
+
+Install one copy of `lootcompass-1.6.1+mc26.3.jar` in the instance's `mods` folder. Restart Minecraft after replacing an older version. Data lives in `config/lootcompass.json`. A previous save is kept in `config/lootcompass.json.bak`. These files may include server addresses, coordinates and item metadata. Keep them private. Close the game and back up your data before editing it by hand.
+
+To build on Windows, use PowerShell 7, JDK 25 on PATH and a CurseForge profile with the versions listed above. Launch the profile once to populate the local dependencies. Run this command from the folder containing `build.ps1`. Replace `GateCraft` with your profile folder name and adjust `-MinecraftHome` if your CurseForge installation uses a different location.
+
+```powershell
+./build.ps1 -MinecraftHome "$env:USERPROFILE\curseforge\minecraft" -Instance "GateCraft"
+```
+
+Alternatively, supply `-Ecj C:\path\to\ecj-3.45.0.jar` to use Eclipse Compiler for Java with the CurseForge Java 25 runtime. The script runs the tests and writes the mod JAR to `build`. Only classes from `src` and files from `resources` go into the mod. The parchment textures are included. To regenerate them from the project root, run `java art/ScrollArt.java` with JDK 17 or newer.

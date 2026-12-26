@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "cz.lootcompass.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["CombatPacketMixin", "ReportChatMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
