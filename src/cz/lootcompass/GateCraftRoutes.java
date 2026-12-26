@@ -145,6 +145,21 @@ final class GateCraftRoutes {
         route.spots.addAll(template.spots.subList(43,45));
     }
 
+    private static void upgradeWither(Route route,Definition preset) {
+        if (route.spots.size()<111 || route.rooms.stream().anyMatch(r->r.quick)) return;
+        Point retired=new Point(-47,14,253,Kind.CHEST,Trigger.OPEN);
+        Set<Point> remaining=new HashSet<>(preset.index.keySet());
+        remaining.add(retired);
+        for (Spot spot:route.spots) {
+            Point point=new Point(spot);
+            if (!point.equals(retired) && !preset.index.containsKey(point)) continue;
+            if (!remaining.remove(point)) return;
+        }
+        if (!remaining.isEmpty()) return;
+        route.spots.removeIf(s->retired.equals(new Point(s)));
+        route.linkRooms();
+    }
+
     // Return the number of additions. A consumed ID stays consumed after renames or deletion.
     static int install(Zone zone,String address,String dimension,boolean restore) throws IOException {
         if (!available(address,dimension)) return 0;
@@ -154,6 +169,8 @@ final class GateCraftRoutes {
             // Record the revision even for new installs so later user deletions stay deleted.
             if (preset.id.equals("chaos-maze") && zone.importedPresets.add("chaos-maze@45") && !fresh)
                 for (Route route:zone.routes) upgradeMaze(route,preset);
+            if (preset.id.equals("wither-dungeon") && zone.importedPresets.add("wither-dungeon@110") && !fresh)
+                for (Route route:zone.routes) upgradeWither(route,preset);
             if (!fresh && !restore) continue;
             if (zone.routes.stream().anyMatch(r->r.name.equalsIgnoreCase(preset.name) ||
                     (!restore && preset.id.equals(identify(r,dimension))))) continue;

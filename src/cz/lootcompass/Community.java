@@ -186,8 +186,8 @@ final class Community {
     void begin(Evidence e,Consumer<String> feedback) {
         if(e.route==null || e.started || !e.fresh) return;
         e.started=true;
-        // Pin this attempt to the current Maze layout. Earlier clients omitted the count.
-        Integer spots="chaos-maze".equals(e.route)?e.spots:null;
+        // Distinguish revised layouts from clients that predate the change.
+        Integer spots="chaos-maze".equals(e.route) || "wither-dungeon".equals(e.route)?e.spots:null;
         send(new Event(e.id,e.route,"start",null,null,null,null,spots)).thenAcceptAsync(state->{
             if (!"start".equals(state)) {
                 e.started=false;
