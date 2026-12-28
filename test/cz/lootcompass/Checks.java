@@ -22,11 +22,11 @@ public class Checks {
         assert zone.route().spots.stream().allMatch(s->s.type()==Kind.GLOW && s.trigger==Trigger.ENTRY);
         var dungeon=zone.routes.getLast();
         assert dungeon.name.equals("Wither dungeon") && dungeon.finishPoint!=null && dungeon.startPoint==null;
-        assert dungeon.total()==110 && dungeon.rooms.size()==9 && dungeon.spots.stream().allMatch(s->s.trigger==Trigger.OPEN);
+        assert dungeon.total()==108 && dungeon.rooms.size()==9 && dungeon.spots.stream().allMatch(s->s.trigger==Trigger.OPEN);
         assert dungeon.spots.stream().filter(s->s.type()==Kind.BARREL).count()==64;
-        assert dungeon.spots.stream().filter(s->s.type()==Kind.CHEST).count()==46;
-        assert dungeon.spots.stream().filter(s->s.owner==null).count()==13;
-        assert dungeon.rooms.get(1).members.size()==39;
+        assert dungeon.spots.stream().filter(s->s.type()==Kind.CHEST).count()==44;
+        assert dungeon.spots.stream().filter(s->s.owner==null).count()==12;
+        assert dungeon.rooms.get(1).members.size()==38;
         for(var r:zone.routes) {
             assert r.done()==0 && r.loot.isEmpty() && r.images.isEmpty() && r.history.isEmpty() && !r.finished && r.ticks==0;
             assert r.rooms.stream().allMatch(room->room.done()==0 && room.loot.isEmpty() && room.ticks==0);
@@ -273,7 +273,7 @@ public class Checks {
         Spot end=w.finishPoint;
         assert g.update(w,end.x,end.y,end.z,true,true)==Gates.Action.FINISH;
         assert w.evidence.result(w).reason.equals("Partial route");
-        System.out.println("OK: Wither 9 rooms + 13 standalone chests in order, active gate restart, room restore, partial finish");
+        System.out.println("OK: Wither 9 rooms + 12 standalone chests in order, active gate restart, room restore, partial finish");
     }
     static void earlyEnd() throws Exception {
         String world="minecraft:world_chaos";

@@ -39,6 +39,8 @@ final class Book {
         static final int HISTORY_LIMIT=10;
         String name;
         List<Spot> spots = new ArrayList<>();
+        // Keep the player's names and room assignments while a preset spot is disabled.
+        List<Spot> suspendedSpots;
         List<Room> rooms = new ArrayList<>();
         Map<String,Integer> loot = new LinkedHashMap<>();
         List<Drop> drops = new ArrayList<>();

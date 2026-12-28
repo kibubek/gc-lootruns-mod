@@ -19,7 +19,7 @@ final class PresetExtrasChecks {
         Spot last=route.spots.getLast();
         route.begin(false,inferno);
         Evidence e=route.evidence;
-        assert e.spots==110 && e.route.equals("wither-dungeon") && e.number(extra,route)==0;
+        assert e.spots==108 && e.route.equals("wither-dungeon") && e.number(extra,route)==0;
         assert !e.unavailable(extra);
         e.found(extra); e.pickup(extra);
         route.loot.put("Private",20);
@@ -29,22 +29,22 @@ final class PresetExtrasChecks {
         for (Spot s:e.required) {s.done=true;e.found(s);}
         e.pickup(last);
         route.loot.put("Gold",4);
-        route.recordDrop(110,"Gold",4);
+        route.recordDrop(108,"Gold",4);
         route.ticks=12000;
         assert route.readyToFinish() && !route.complete() && e.result(route).id!=null;
         route.finish();
         var report=route.history.getFirst();
         assert Community.publicCount(report)==4 && report.loot().size()==2;
-        assert Community.publicDrops(report).equals(List.of(new Drop(110,"Gold",4,0xffffff)));
-        assert report.status().pickups.keySet().equals(Set.of(110));
-        long first=report.status().pickups.get(110);
-        assert report.status().ages(first+8500).equals(Map.of(110,8500L));
+        assert Community.publicDrops(report).equals(List.of(new Drop(108,"Gold",4,0xffffff)));
+        assert report.status().pickups.keySet().equals(Set.of(108));
+        long first=report.status().pickups.get(108);
+        assert report.status().ages(first+8500).equals(Map.of(108,8500L));
         var path=Files.createTempFile("extra-spots",".json");
         try {
             book.save(path);
             var history=Book.read(path).zones.get("test").routes.getLast().history;
             assert Community.publicCount(history.getFirst())==4;
-            assert history.getFirst().status().ages(first+9000).equals(Map.of(110,9000L));
+            assert history.getFirst().status().ages(first+9000).equals(Map.of(108,9000L));
         } finally {Files.deleteIfExists(path);Files.deleteIfExists(path.resolveSibling(path.getFileName()+".bak"));}
         route.begin(false,inferno);
         e=route.evidence;
@@ -56,8 +56,8 @@ final class PresetExtrasChecks {
         route.recordDrop(1,"Gold",1);
         assert e.unavailable(last);
         var partial=e.result(route);
-        assert partial.atFinish && partial.partial && partial.id!=null && partial.missing.size()==109;
-        assert partial.missing.getFirst()==2 && partial.missing.getLast()==110;
+        assert partial.atFinish && partial.partial && partial.id!=null && partial.missing.size()==107;
+        assert partial.missing.getFirst()==2 && partial.missing.getLast()==108;
         route.spots.remove(last);
         assert e.result(route).id==null;
         route.spots.add(last);

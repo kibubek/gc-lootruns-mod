@@ -159,18 +159,54 @@ final class GateCraftRoutes {
         route.spots.addAll(template.spots.subList(43,45));
     }
 
-    private static void upgradeWither(Route route,Definition preset) {
-        if (route.spots.size()<111 || route.rooms.stream().anyMatch(r->r.quick)) return;
-        Point retired=new Point(-47,14,253,Kind.CHEST,Trigger.OPEN);
+    // When a later preset brings a suspended point back, restore the player's copy in route order.
+    static void restoreSuspended(Route route,List<Spot> template) {
+        if (route.suspendedSpots==null) return;
+        var points=template.stream().map(Point::new).toList();
+        for (var it=route.suspendedSpots.iterator();it.hasNext();) {
+            Spot saved=it.next();
+            int index=points.indexOf(new Point(saved));
+            if (index<0 || route.exists(saved.x,saved.y,saved.z,null)) continue;
+            int at=0;
+            while (at<route.spots.size() && points.indexOf(new Point(route.spots.get(at)))<index) at++;
+            saved.done=saved.unavailable=false;
+            route.spots.add(at,saved);
+            it.remove();
+        }
+        if (route.suspendedSpots.isEmpty()) route.suspendedSpots=null;
+        route.linkRooms();
+    }
+
+    private static void upgradeWither(Route route,Definition preset,boolean before110) {
+        Route template=JSON.fromJson(preset.template,Route.class);
+        restoreSuspended(route,template.spots);
+        if (route.spots.size()<=preset.index.size() || route.rooms.stream().anyMatch(r->r.quick)) return;
+        // Match by position and trigger. A renamed or regrouped chest keeps its identity.
+        Set<Point> retired=new HashSet<>();
+        if (before110) retired.add(new Point(-47,14,253,Kind.CHEST,Trigger.OPEN)); // Chest 8
+        retired.add(new Point(-45,17,254,Kind.CHEST,Trigger.OPEN)); // Chest 12
+        Set<Point> suspended=new HashSet<>();
+        if (template.suspendedSpots!=null)
+            for (Spot spot:template.suspendedSpots) suspended.add(new Point(spot));
         Set<Point> remaining=new HashSet<>(preset.index.keySet());
-        remaining.add(retired);
+        Set<Point> found=new HashSet<>();
         for (Spot spot:route.spots) {
             Point point=new Point(spot);
-            if (!point.equals(retired) && !preset.index.containsKey(point)) continue;
-            if (!remaining.remove(point)) return;
+            if (retired.contains(point) || suspended.contains(point)) {
+                if (!found.add(point)) return;
+            } else if (preset.index.containsKey(point) && !remaining.remove(point)) return;
         }
-        if (!remaining.isEmpty()) return;
-        route.spots.removeIf(s->retired.equals(new Point(s)));
+        if (!remaining.isEmpty() || found.isEmpty()) return;
+        for (var it=route.spots.iterator();it.hasNext();) {
+            Spot spot=it.next();
+            Point point=new Point(spot);
+            if (!found.contains(point)) continue;
+            if (suspended.contains(point)) {
+                if (route.suspendedSpots==null) route.suspendedSpots=new ArrayList<>();
+                route.suspendedSpots.add(spot);
+            }
+            it.remove();
+        }
         route.linkRooms();
     }
 
@@ -183,8 +219,10 @@ final class GateCraftRoutes {
             // Record the revision even for new installs so later user deletions stay deleted.
             if (preset.id.equals("chaos-maze") && zone.importedPresets.add("chaos-maze@45") && !fresh)
                 for (Route route:zone.routes) upgradeMaze(route,preset);
-            if (preset.id.equals("wither-dungeon") && zone.importedPresets.add("wither-dungeon@110") && !fresh)
-                for (Route route:zone.routes) upgradeWither(route,preset);
+            if (preset.id.equals("wither-dungeon") && zone.importedPresets.add("wither-dungeon@"+preset.index.size())) {
+                boolean before110=zone.importedPresets.add("wither-dungeon@110");
+                if (!fresh) for (Route route:zone.routes) upgradeWither(route,preset,before110);
+            }
             if (!fresh && !restore) continue;
             if (zone.routes.stream().anyMatch(r->r.name.equalsIgnoreCase(preset.name) ||
                     (!restore && preset.id.equals(identify(r,dimension))))) continue;
