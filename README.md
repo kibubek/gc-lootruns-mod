@@ -1,4 +1,4 @@
-# Loot Compass 1.6.6 · GateCraft Loot runs
+# Loot Compass 1.6.7 · GateCraft Loot runs
 
 [Download the latest JAR](https://github.com/kibubek/gc-lootruns-mod/releases/latest) · [Dungeon tracker](https://gatecraft.chillenzie.cz/)
 
@@ -13,11 +13,11 @@
 
 Use Minecraft Java 26.3 with Java 25. Download **one JAR** for the loader in your Minecraft instance. Close Minecraft, replace any older Loot Compass JAR in the instance's `mods` folder, then launch the game. Press **J** on GateCraft to see your routes.
 
-| Loader | Download for 1.6.6 | Tested with |
+| Loader | Download for 1.6.7 | Tested with |
 | --- | --- | --- |
-| Fabric | [Fabric JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.6/lootcompass-fabric-1.6.6+mc26.3.jar) | Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3 |
-| NeoForge | [NeoForge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.6/lootcompass-neoforge-1.6.6+mc26.3.jar) | NeoForge 26.3.0.119 |
-| Forge | [Forge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.6/lootcompass-forge-1.6.6+mc26.3.jar) | Forge 66.1.13 |
+| Fabric | [Fabric JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.7/lootcompass-fabric-1.6.7+mc26.3.jar) | Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3 |
+| NeoForge | [NeoForge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.7/lootcompass-neoforge-1.6.7+mc26.3.jar) | NeoForge 26.3.0.119 |
+| Forge | [Forge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.7/lootcompass-forge-1.6.7+mc26.3.jar) | Forge 66.1.13 |
 
 All three builds are client-side and use the same routes, key bindings, reports and web tracker. You move and open containers yourself. No server installation is needed. Fabric API is only required for the Fabric build.
 
@@ -26,6 +26,8 @@ All three builds are client-side and use the same routes, key bindings, reports 
 This unofficial, 100% AI-generated project is made for the GateCraft community and distributed under the MIT License in `resources/LICENSE`.
 
 Join GateCraft and enter the dimension `minecraft:world_inferno_2`. Press **J** and click the row for **Blazing Bridges** (20 glowstone zones) or **Wither dungeon** (64 barrels, 46 chests, 9 rooms and a finish point). Pick **Start** when ready. The Wither route has 110 spots, including 13 outside the rooms. Chest 8 has been retired. The remaining labels keep their original numbers. A complete older preset upgrades when you enter Inferno. Previous reports are preserved.
+
+**Blazing Bridges** drops items on the ground. Right-click each glowstone, then walk over the drops before you finish the run. The mod watches for new stacks within three blocks of the clicked glowstone for 2.5 seconds and follows them for up to a minute while the run is active. It matches your pickups with inventory gains, even if you collect several stacks at different times. The first matched pickup sets the spot’s timer. The report shows how many preset spots had tracked loot. A checkmark alone records a visit.
 
 In **Chaosphere** (`minecraft:world_chaos`), open **any recorded chest** in **Enderia** (10 chests), **Marshes of Oblivion** (46 chests), **Skeledar** (15 chests) or **Chaos Maze** (45 chests). The first chest you open starts the matching route and counts toward its progress, even if a different route is selected. Opening another chest in the same run never restarts it. There are no gates on these four presets. Open all the remaining chests in any order and close the final one to finish. A click without an opened container, an unrelated chest, recording mode or another active run cannot trigger this start. If you pause, use **Resume** to continue or **Reset** to arm a new attempt.
 
@@ -111,7 +113,7 @@ An enabled client checks the available timers every 30 seconds while connected t
 
 **Share loot details** is a separate checkbox in **J → Settings**. It is off by default. Leave it off to publish just the run summary, including the total item count. Turning it on lets the mod include a breakdown of drops in signed submissions for full clears you publish, whether you share automatically or approve each run. Timer updates and partial reports never include this breakdown. Older runs without spot data keep their summary.
 
-For each drop, the public breakdown shows the item display name, quantity, rarity color and the spot number from the bundled route. Spot numbers follow the preset even if you open chests in a different order. New public totals include only pickups traced to preset spots. Other gains stay in the local report. Older reports may include **Unassigned** items. Attribution is an estimate based on inventory changes.
+For each drop, the public breakdown shows the item display name, quantity, rarity color and the spot number from the bundled route. Spot numbers follow the preset even if you open chests in a different order. New public totals include only pickups traced to preset spots. Other gains stay in the local report. Older reports may include **Unassigned** items. Attribution is an estimate. A stack that merged with an older drop, was picked up by someone else, or was never visible to your client may be missing from the public breakdown. The tracker cannot reconstruct missing items from an earlier run.
 
 **Custom names can identify you even on an anonymous run.** The same loot setting applies to named and anonymous shares. Leave it off if an item name could reveal your identity. The mod does not upload raw NBT, item models, a full inventory, your exact armor or equipment setup, route coordinates or room split times.
 

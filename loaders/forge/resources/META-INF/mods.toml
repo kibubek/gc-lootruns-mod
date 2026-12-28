@@ -5,7 +5,7 @@ clientSideOnly=true
 
 [[mods]]
 modId="lootcompass"
-version="1.6.6"
+version="1.6.7"
 displayName="Loot Compass"
 displayURL="https://github.com/kibubek/gc-lootruns-mod"
 logoFile="assets/lootcompass/icon.png"

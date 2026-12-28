@@ -1,6 +1,12 @@
-# Loot Compass 1.6.6 · GateCraft Loot runs
+# Loot Compass 1.6.7 · GateCraft Loot runs
 
 For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or Forge.
+
+- Fixed missing Blazing Bridges loot when drops land on the ground and you collect them later. Multiple stacks from one glowstone can now arrive separately.
+- The mod matches newly dropped items to your own pickups and inventory gains. The first matched pickup starts the spot’s two-hour reset estimate.
+- The in-game report shows how many preset spots contributed loot. Existing sharing preferences stay in place. Earlier reports remain unchanged.
+
+## 1.6.6
 
 - Open **J → History** in the lobby or another dimension on the same server. Choose **All runs** to browse saved reports.
 - Personal waypoints can coexist with a complete preset. Only loot traced to preset spots counts toward the shared total. Other items remain in your local report.
