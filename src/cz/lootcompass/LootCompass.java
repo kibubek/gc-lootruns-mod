@@ -51,6 +51,7 @@ public final class LootCompass {
     private int saveDelay, ending, suppressAuto;
     private boolean failed,finishingAtGate;
     private final Gates gates = new Gates();
+    private final DimensionExit dimensionExit=new DimensionExit();
     private final Arrow3D arrow = new Arrow3D();
     private final LootItems items=new LootItems();
     private Report pendingReport;
@@ -553,6 +554,7 @@ public final class LootCompass {
     }
     private void sync(Minecraft mc) {
         if (mc.level == level && mc.player == player) return;
+        if (player!=null) dimensionExit.leave(running,routeServer,dimension,player.connection.getConnection());
         pause();
         pendingReport=null;
         gates.update(null,0,0,0,false,false);
@@ -561,11 +563,18 @@ public final class LootCompass {
         zone = null;
         routeServer = null;
         if (level == null || player == null || book == null) return;
+        String destination=mc.level.dimension().identifier().toString();
+        var old=dimensionExit.arrive(destination,player.connection.getConnection());
+        if (old!=null) {
+            // Notify the arriving player, but submit the old route without sampling the new inventory.
+            routeServer=old.server();
+            finishRun(old.route(),true);
+        }
         var server = mc.getCurrentServer();
         var local = mc.getSingleplayerServer();
         String world = local != null ? "local:"+local.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName()
             : server != null ? "server:"+server.ip.toLowerCase(Locale.ROOT) : "remote:"+player.getUUID();
-        dimension = mc.level.dimension().identifier().toString();
+        dimension = destination;
         zone = book.zones.computeIfAbsent(world+"|"+dimension,_ -> new Zone());
         routeServer=local==null && server!=null ? server.ip : null;
         if (hasGateCraftRoutes()) importGateCraftRoutes(false);
