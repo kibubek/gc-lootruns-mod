@@ -1,6 +1,12 @@
-# Loot Compass 1.6.8 · GateCraft Loot runs
+# Loot Compass 1.6.9 · GateCraft Loot runs (unreleased)
 
 For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or Forge.
+
+- New releases can trigger an early update check while you play on GateCraft. The mod verifies that GitHub has a compatible file for your loader and Minecraft version before showing a local message.
+- On CurseForge builds, **[Update]** opens the choice of the GitHub release page or CurseForge files while approval is pending. GitHub builds still offer installation on exit after confirmation.
+- **J → Updates → Auto checks** controls early and scheduled checks. Manual checks remain available.
+
+## 1.6.8
 
 - Changing dimensions ends an active run early and saves the original route's report. Pause before leaving to keep a run resumable.
 - Wither Dungeon now has 108 active spots. Chest 12 is removed, Chest 11 stays, and Chest 101 is temporarily disabled. Older reports keep their original numbers.

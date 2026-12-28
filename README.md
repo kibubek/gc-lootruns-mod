@@ -1,4 +1,4 @@
-# Loot Compass 1.6.8 · GateCraft Loot runs
+# Loot Compass · GateCraft Loot runs
 
 [Download the latest JAR](https://github.com/kibubek/gc-lootruns-mod/releases/latest) · [Dungeon tracker](https://gatecraft.chillenzie.cz/)
 
@@ -66,7 +66,7 @@ Use **Advanced** for recording, room assignments, marker options and route editi
 
 ## Check for updates
 
-**CurseForge builds** check for compatible versions and link to the [CurseForge files page](https://www.curseforge.com/minecraft/mc-mods/gatecraft-loot-runs/files/all). Update with the CurseForge app or replace the JAR manually once the file is approved. These builds do not include the installer.
+**CurseForge builds** from 1.6.9 show **[Update]** in local chat. It opens a choice between **GitHub release** for the exact release page and **CurseForge** for the [files list](https://www.curseforge.com/minecraft/mc-mods/gatecraft-loot-runs/files/all). GitHub may have a newer version while CurseForge reviews the files. Both links open in your browser after confirmation. Use the CurseForge app once approved or replace the JAR manually. These builds do not include an installer.
 
 ### Install on exit for GitHub builds
 
@@ -90,6 +90,8 @@ Backups and the install log live under `lootcompass-updates/job-…` in your ins
 ### Update checks on both platforms
 
 Automatic checks are on by default. They start on GateCraft after you save either sharing choice and repeat every six hours while you play. **Decide later** keeps automatic checks off until you save a choice. Open **J → Updates** to see your installed version or switch **Auto checks** off. **Check now** works even with automatic checks off.
+
+Starting with 1.6.9, the tracker's regular 30-second status response can also include the latest version number. If it is newer, the mod checks GitHub early. Players usually see a notice within one or two polls after a compatible release. Open menus, connection issues and GitHub rate limits can delay it. Only one message appears per version per game session. The tracker cannot supply a message, download address or install command.
 
 The checker reads the 30 most recent [GitHub releases](https://github.com/kibubek/gc-lootruns-mod/releases) and looks for a stable JAR matching both your mod loader and your exact Minecraft version. It skips previews and sends no Minecraft name, UUID, credentials, routes or loot to GitHub. If a check fails, you can keep playing and see its status in **Updates**.
 
