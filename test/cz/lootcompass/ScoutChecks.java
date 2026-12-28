@@ -41,6 +41,10 @@ final class ScoutChecks {
         assert "witherflame".equals(WitherEncounter.named("§4Witherflame"));
         assert "lavafang".equals(WitherEncounter.named("Lavafang"));
         assert "boss".equals(WitherEncounter.named("the Wither Boss"));
+        assert "boss".equals(WitherEncounter.named("Wither Boss - 700.0"));
+        assert "enraged".equals(WitherEncounter.named("Enraged Wither Boss - 750.0"));
+        assert "furious".equals(WitherEncounter.named("Furious Wither Boss - 741.0"));
+        assert WitherEncounter.named("Furious Wither Boss Slayer")==null;
         assert WitherEncounter.named("Wither")==null && WitherEncounter.named("Wither Boss Slayer")==null;
         String tomb="[Tomb of Corruption] ";
         e.system("<Other> "+tomb+"Dungeon levers activated: 4/4",t);
@@ -83,6 +87,50 @@ final class ScoutChecks {
         e.system(kill,t+73_000);
         assert w.view(t+73_000,null,0).bossReady()==t+73_000+BOSS_RESET;
         assert w.delta(t+80_000).age()==7000;
+        lootGate(t);
         System.out.println("OK: passive observations, unloaded spots, TTL, named mobs, gate, lever counts and witnessed four-hour reset");
+    }
+    private static void lootGate(long t) {
+        var w=new FieldNotes();
+        var e=new WitherEncounter(w);
+        e.lootGate("open",t);
+        e.lootGate("open",t+5000);
+        assert w.view(t+5000,null,0).bossReady()==null;
+        for (String phase:new String[]{"boss","enraged","furious"}) {
+            w.clear();
+            e.clear();
+            e.alive(phase,t);
+            e.alive("boss",t);
+            assert ("boss".equals(phase)?"alive":phase).equals(w.value("boss",t));
+            assert w.value("boss",t+45_000)==null;
+            e.lootGate("closed",t);
+            e.lootGate(null,t+500);
+            e.lootGate("open",t+1000);
+            e.lootGate("open",t+3500);
+            assert w.view(t+3500,null,0).bossReady()==null;
+            e.lootGate("closed",t+4000);
+            e.lootGate("open",t+5000);
+            assert w.view(t+5000,null,0).bossReady()==null;
+            e.lootGate("open",t+7000);
+            Long ready=w.view(t+7000,null,0).bossReady();
+            if ("furious".equals(phase)) {
+                assert ready==t+7000+BOSS_RESET;
+                assert w.delta(t+7000).age()==0;
+            }
+            else assert ready==null;
+        }
+        w.clear();
+        e.clear();
+        e.alive("furious",t);
+        e.lootGate("closed",t);
+        for (int i=1;i<=12;i++) {
+            e.alive("furious",t+i*1000);
+            e.lootGate("open",t+i*1000);
+        }
+        e.lootGate("open",t+15_000);
+        assert w.view(t+15_000,null,0).bossReady()==null;
+        e.system("[Wither's Downfall] The Wither is dead. Return to King Zac and tell him you have defeated it.",t+16_000);
+        assert w.view(t+16_000,null,0).bossReady()==t+16_000+BOSS_RESET;
+        System.out.println("OK: all Wither phases, gate replay, lost chunks, four-hour timer and quest confirmation");
     }
 }

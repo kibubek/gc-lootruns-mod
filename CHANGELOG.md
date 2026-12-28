@@ -4,7 +4,8 @@ For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or F
 
 - Open **J → All worlds → Dungeon status** to check Blazing Bridges and Wither Dungeon without starting a run.
 - Blazing Bridges tracks glowstone and bedrock at the 20 preset blocks in loaded chunks. A new sighting can announce returning glowstone. Pickup timers remain separate.
-- Wither Dungeon tracks Witherflame, Lavafang, the first gate, four levers and the custom Wither Boss. Only a confirmed kill starts a separate four-hour estimate.
+- Wither Dungeon tracks both entry bosses, four levers, the arena barrier, the loot gate and all three known Wither Boss phases. Hover over a lever for its position. The boss chest is optional and its detected coordinates stay local.
+- A confirmed quest kill or an observed loot gate opening as the Furious boss disappears starts a separate four-hour estimate. Arriving at an already open gate leaves the kill time unknown.
 - **Share observations** asks for a saved choice before sending anonymous status updates, including outside a run. You can turn it off independently of leaderboard and chest sharing.
 - Wither Dungeon has 107 active spots. Chest 81 is removed and Chest 99 now comes immediately before Chest 82. Existing reports retain their original labels. Recording skips Ender chests.
 - Run and room reports show the rarest items first, then larger stacks and item names.

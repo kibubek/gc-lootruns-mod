@@ -6,9 +6,12 @@ import java.util.*;
 final class FieldNotes {
     static final String BRIDGES="blazing-bridges", WITHER="wither-dungeon";
     static final long BOSS_RESET=4*60*60*1000L;
+    static boolean living(String value) {
+        return "alive".equals(value) || "enraged".equals(value) || "furious".equals(value);
+    }
     record Reading(String value,long at) {
         boolean fresh(long now) {
-            return value!=null && now>=at && now-at<("alive".equals(value)?45_000:300_000);
+            return value!=null && now>=at && now-at<(living(value)?45_000:300_000);
         }
     }
     record View(Map<String,Reading> signals,Long bossReady,Long returnedAt) {
@@ -114,7 +117,7 @@ final class FieldNotes {
         if (ready>now && visible.containsKey("boss")) {
             var current=visible.get("boss");
             if (current.at<ready-BOSS_RESET) visible.remove("boss");
-            else if ("alive".equals(current.value)) ready=0;
+            else if (living(current.value)) ready=0;
         }
         return new View(visible,ready>now?ready:null,null);
     }
@@ -129,7 +132,7 @@ final class FieldNotes {
             var r=e.getValue();
             if (r.at>now || now-r.at>20_000) continue;
             var old=sent.get(e.getKey());
-            if (old!=null && old.value.equals(r.value) && r.at-old.at<("alive".equals(r.value)?25_000:180_000)) continue;
+            if (old!=null && old.value.equals(r.value) && r.at-old.at<(living(r.value)?25_000:180_000)) continue;
             changed.put(e.getKey(),r.value);
             oldest=Math.min(oldest,r.at);
         }

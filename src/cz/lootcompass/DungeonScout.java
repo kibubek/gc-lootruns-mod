@@ -15,6 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Passive observations never call run, inventory or recording code. Client thread only. */
 final class DungeonScout implements ClientboundBossEventPacket.Handler {
     private static final BlockPos GATE=new BlockPos(286,15,254);
+    private static final BlockPos ARENA_GATE=new BlockPos(215,28,283);
+    private static final BlockPos LOOT_GATE=new BlockPos(209,28,311);
     private static final BlockPos SEARCH=new BlockPos(268,38,287);
     private final BlockPos[] levers={new BlockPos(278,28,262),null,new BlockPos(279,30,200),new BlockPos(202,24,271)};
     private final List<BlockPos> lights=GateCraftRoutes.bridges().stream().map(s->new BlockPos(s.x,s.y,s.z)).toList();
@@ -22,7 +24,8 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
     private final WitherEncounter encounter=new WitherEncounter(wither);
     private final Map<UUID,String> bars=new HashMap<>();
     private int ticks;
-    private long nextSearch;
+    private long nextSearch,nextChestSearch;
+    private BlockPos chest;
 
     static boolean inferno(String address,String dimension) {
         return "minecraft:world_inferno_2".equals(dimension) && GateCraftRoutes.isServer(address);
@@ -36,7 +39,8 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
         encounter.clear();
         bars.clear();
         ticks=0;
-        nextSearch=0;
+        nextSearch=nextChestSearch=0;
+        chest=null;
         levers[1]=null;
     }
     private FieldNotes route(String id) {return FieldNotes.BRIDGES.equals(id)?bridges:wither;}
@@ -47,6 +51,28 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
     }
     private static BlockState loaded(ClientLevel level,BlockPos pos) {
         return pos!=null && level.hasChunkAt(pos)?level.getBlockState(pos):null;
+    }
+    BlockPos bossChest() {return chest;}
+    BlockPos leverPosition(int number) {return levers[number-1];}
+    private static BlockPos findReward(ClientLevel level) {
+        // The F3 target is the bar in front of the chest. Confirm a unique
+        // chest on the gold pedestal behind it. Never add a required spot.
+        BlockPos found=null;
+        for (BlockPos p:BlockPos.betweenClosed(202,26,309,207,30,313)) {
+            var state=loaded(level,p);
+            if (state==null) return null;
+            if (!state.is(Blocks.CHEST) && !state.is(Blocks.TRAPPED_CHEST)) continue;
+            var base=loaded(level,p.below());
+            if (base==null || !base.is(Blocks.GOLD_BLOCK)) continue;
+            if (found!=null) return null;
+            found=p.immutable();
+        }
+        return found;
+    }
+    private static void gate(Map<String,String> blocks,String key,BlockState state) {
+        if (state==null) return;
+        if (state.is(Blocks.BARRIER) || state.is(Blocks.IRON_BARS)) blocks.put(key,"closed");
+        else if (state.isAir()) blocks.put(key,"open");
     }
     private static BlockPos findLever(ClientLevel level) {
         // Only a player waypoint is known here. Require a fully loaded search
@@ -75,10 +101,12 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
         }
         bridges.sample(blocks,now);
         blocks.clear();
-        var gate=loaded(level,GATE);
-        if (gate!=null) {
-            if (gate.is(Blocks.BARRIER) || gate.is(Blocks.IRON_BARS)) blocks.put("gate","closed");
-            else if (gate.isAir()) blocks.put("gate","open");
+        gate(blocks,"gate",loaded(level,GATE));
+        gate(blocks,"arenaGate",loaded(level,ARENA_GATE));
+        gate(blocks,"finalGate",loaded(level,LOOT_GATE));
+        if (now>=nextChestSearch && loaded(level,LOOT_GATE)!=null) {
+            chest=findReward(level);
+            nextChestSearch=now+3000;
         }
         if (now>=nextSearch && loaded(level,SEARCH)!=null) {
             levers[1]=findLever(level);
@@ -97,7 +125,15 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
                 if (label!=null && mob.isAlive() && !mob.isDeadOrDying() && inDungeon(mob.blockPosition()))
                     encounter.alive(WitherEncounter.named(label.getString()),now);
             }
-        } else bars.clear();
+            String lootDoor=blocks.get("finalGate");
+            // Ignore an unstable reading, but break continuity if the chunk
+            // unloaded. A gate already open on arrival cannot date the kill.
+            if (lootDoor==null || lootDoor.equals(wither.value("finalGate",now)))
+                encounter.lootGate(lootDoor,now);
+        } else {
+            bars.clear();
+            encounter.lootGate(null,now);
+        }
         if (share && community.supportsObservations()) {
             bridges.flush(community,FieldNotes.BRIDGES,now);
             wither.flush(community,FieldNotes.WITHER,now);
@@ -105,7 +141,7 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
     }
     void system(String line) {
         encounter.system(line,System.currentTimeMillis());
-        bars.values().removeIf(k->"dead".equals(value(FieldNotes.WITHER,k)));
+        bars.values().removeIf(k->"dead".equals(value(FieldNotes.WITHER,WitherEncounter.finalBoss(k)?"boss":k)));
     }
     @Override public void add(UUID id,Component name,float progress,BossEvent.BossBarColor color,
                               BossEvent.BossBarOverlay overlay,boolean darken,boolean music,boolean fog) {
