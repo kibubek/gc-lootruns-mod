@@ -142,7 +142,7 @@ final class SharingScreen extends Screen {
         row(g,53,failed?"Save failed. Try again.":(automatic?"Auto-share":"Confirm")+" time and item count"+what,
                 failed?0xffff887a:WHITE);
         row(g,113,"Details show item names, counts and spot numbers.",shareDrops?MINT:MUTED);
-        row(g,124,"Unassigned means the source is uncertain.",MUTED);
+        row(g,124,"Inferno run starts are announced anonymously.",GOLD);
         heading(g,137,"Dungeon timers",GOLD);
         row(g,148,"Both send dungeon, run ID, start, end and warnings.",WHITE);
         row(g,159,"Timers use spot numbers, pickup times and misses.",WHITE);

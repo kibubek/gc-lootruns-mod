@@ -330,6 +330,7 @@ public class Checks {
         GroundDropChecks.run();
         earlyEnd();
         DimensionExitChecks.run();
+        StartNoticeChecks.run();
         ChaosChecks.run();
         presets();
         evidence();

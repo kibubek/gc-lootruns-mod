@@ -21,9 +21,9 @@ final class Community {
     private record Session(String session) {}
     private record Signed(String session,long seq,String payload,String signature) {}
     interface Proof {void join(String serverId) throws Exception;}
-    private record Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing,List<Book.Drop> drops,Integer spots,Map<Integer,Long> ages) {
+    private record Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing,List<Book.Drop> drops,Integer spots,Map<Integer,Long> ages,Boolean announce) {
         Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing) {
-            this(id,route,kind,ticks,items,missing,null,null,null);
+            this(id,route,kind,ticks,items,missing,null,null,null,null);
         }
     }
     private static final Pattern HIDDEN=Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]|§[0-9A-FK-ORX]",Pattern.CASE_INSENSITIVE);
@@ -59,9 +59,9 @@ final class Community {
         return JSON.toJson(details).getBytes(StandardCharsets.UTF_8).length<=250*1024?details:null;
     }
     static boolean canShareDrops(Report report) {return publicDrops(report)!=null;}
-    private record Ack(String state) {}
+    private record Ack(String state,Long startedAt) {}
     private record Last(long at,long ready,String alias,String kind) {}
-    private record Dungeon(String id,String name,String worldName,String state,Last last,Long warningAt) {}
+    private record Dungeon(String id,String name,String worldName,String state,Last last,Long warningAt,Long startedAt) {}
     private record Status(long now,List<Dungeon> dungeons) {}
     private final String alias,endpoint;
     private final Proof proof;
@@ -74,6 +74,7 @@ final class Community {
     private final HttpClient client;
     private long nextPoll;
     private final Map<String,String> seen=new HashMap<>();
+    private final StartNotices starts=new StartNotices();
     private Status snapshot;
     private long receivedNanos;
     private boolean polling, pollFailed;
@@ -99,6 +100,8 @@ final class Community {
             if (!id.equals(d.id)) continue;
             Last last=d.last;
             long now=snapshot.now+TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-receivedNanos);
+            if (StartNotices.recent(d.id,d.startedAt,now,d.state))
+                return new Availability("Run started","A player recently started this route. No new reset yet.",gold);
             return switch (d.state) {
                 case "pending" -> new Availability("Tracking pending","This dungeon has no supported preset yet.",muted);
                 case "unknown" -> new Availability("Likely unlooted","No recent clear reported. Availability is an estimate.",mint);
@@ -177,7 +180,10 @@ final class Community {
                 if(response.statusCode()==401){session=null;continue;}
                 if(response.statusCode()==409) return "conflict";
                 if(response.statusCode()!=200) return "failed";
-                return JSON.fromJson(response.body(),Ack.class).state;
+                var ack=JSON.fromJson(response.body(),Ack.class);
+                if (event.announce!=null && "start".equals(ack.state) && ack.startedAt!=null)
+                    starts.remember(event.route,ack.startedAt);
+                return ack.state;
             }
         } catch(Exception ignored) {return "offline";}
         return "auth";
@@ -198,7 +204,10 @@ final class Community {
         e.started=true;
         // Distinguish revised layouts from clients that predate the change.
         Integer spots="chaos-maze".equals(e.route) || "wither-dungeon".equals(e.route)?e.spots:null;
-        send(new Event(e.id,e.route,"start",null,null,null,null,spots,null)).thenAcceptAsync(state->{
+        Boolean announce=StartNotices.supported(e.route)?Boolean.TRUE:null;
+        if (announce!=null) starts.pending(e.route);
+        send(new Event(e.id,e.route,"start",null,null,null,null,spots,null,announce)).thenAcceptAsync(state->{
+            if (announce!=null) starts.settled(e.route);
             if (!"start".equals(state)) {
                 e.started=false;
                 feedback.accept("Loot Compass • Online start failed. Local only. Reset to try again.");
@@ -219,9 +228,9 @@ final class Community {
         result.error=null;
         result.busy=true;
         var event=publish?new Event(result.id,result.route,result.anonymous?"share-anonymous":"share",
-                report.ticks(),publicCount(report),null,Boolean.TRUE.equals(result.includeDrops)?publicDrops(report):null,null,null):
+                report.ticks(),publicCount(report),null,Boolean.TRUE.equals(result.includeDrops)?publicDrops(report):null,null,null,null):
                 new Event(result.id,result.route,result.partial?"partial":"clear",null,null,
-                        result.partial?result.missing:null,null,null,result.ages(System.currentTimeMillis()));
+                        result.partial?result.missing:null,null,null,result.ages(System.currentTimeMillis()),null);
         send(event).whenCompleteAsync((state,err)->{
             result.busy=false;
             if (err!=null || state==null) result.error="Offline";
@@ -255,6 +264,11 @@ final class Community {
                     Last last=d.last;
                     String stamp=d.state+"/"+(last==null?0:last.at)+"/"+d.warningAt;
                     String prior=seen.put(d.id,stamp);
+                    // A brief start notice must not replay the old reset message when it expires.
+                    if (StartNotices.recent(d.id,d.startedAt,status.now,d.state)) {
+                        if (starts.first(d.id,d.startedAt)) announce.accept(d.name+" • Someone started a loot run.");
+                        continue;
+                    }
                     if (stamp.equals(prior)) continue;
                     String by=last!=null && last.alias!=null?" • Last run by "+last.alias:"";
                     switch (d.state) {
