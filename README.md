@@ -3,7 +3,7 @@
 [Download the latest JAR](https://github.com/kibubek/gc-lootruns-mod/releases/latest) · [Dungeon tracker](https://gatecraft.chillenzie.cz/)
 
 <p align="center">
-  <a href="docs/screenshots/routes.png"><img src="docs/screenshots/routes.png" width="396" alt="The J menu shows four Chaosphere routes, chest progress and a reset countdown for Chaos Maze."></a>
+  <a href="docs/screenshots/routes.png"><img src="docs/screenshots/routes.png" width="396" alt="The J menu shows the two Inferno routes with chest progress and reset countdowns."></a>
   <a href="docs/screenshots/run-report.png"><img src="docs/screenshots/run-report.png" width="396" alt="A parchment report for a five-spot test run shows 8 emeralds, 5 diamonds and 3 gold ingots."></a>
 </p>
 
@@ -48,7 +48,7 @@ These are snapshots. Markers use only saved positions. Check the server's rules 
 
 ## Pick a dungeon with J
 
-Press **J** to see routes in your current dimension. Each row shows how to start or where you left off, how many spots you visited and the latest community status. Hover over a row for details. Select a route to see its next step and use **History** or **Loot** to review your attempts. Pause an active run before switching routes.
+Press **J** in GateCraft's Overworld to see **All worlds** with live respawn estimates. Select **Routes** for the current dimension. In other worlds **J** opens the route list directly. Each row shows how to start or where you left off, how many spots you visited and the latest community status. Select a route to see its next step and use **History** or **Loot** to review your attempts. Pause an active run before switching routes.
 
 Open **All worlds** to check other dungeons before travelling. Blazing Bridges has a **2-hour** reset estimate. All other tracked dungeons use **1 hour**. The tracker estimates availability from reports by other players. Someone without Loot Compass may have cleared a dungeon since the last update.
 
@@ -59,14 +59,14 @@ Open **All worlds** to check other dungeons before travelling. Blazing Bridges h
 | **Likely ready** | The estimated respawn time has passed. |
 | **Empty container** or **Bedrock seen** | Someone saw a possible sign of looting. There is no confirmed reset time. |
 | **Checking…** or **No live data** | The tracker is loading or unavailable. Wait for the next update. |
-| **Offline** | Check your Minecraft sign-in and save a sharing preference in **Settings** to enable timers. |
+| **Offline** | Check your Minecraft sign-in and connect to GateCraft. |
 | **Local route** | This route has no matching GateCraft preset for shared timers. |
 
 Use **Advanced** for recording, room assignments, marker options and route editing. While recording, **J** opens the editor directly so you can quickly choose **Stop**.
 
 <p align="center">
   <a href="docs/screenshots/all-worlds.png"><img src="docs/screenshots/all-worlds.png" width="396" alt="All worlds lists eight dungeons across Inferno, Chaosphere and Mining with estimated availability."></a>
-  <a href="docs/screenshots/sharing.png"><img src="docs/screenshots/sharing.png" width="396" alt="Settings with automatic sharing, anonymous publishing and optional loot details enabled for this example."></a>
+  <a href="docs/screenshots/sharing.png"><img src="docs/screenshots/sharing.png" width="396" alt="Minecraft-style settings for reports, sharing and local verbose logging."></a>
 </p>
 
 *Use **All worlds** to compare timers and **Settings** to choose what you share. Anonymous sharing and loot details are both off by default.*
@@ -104,20 +104,25 @@ The checker reads the 30 most recent [GitHub releases](https://github.com/kibube
 
 ## Check a dungeon without starting a run
 
-Open **J → All worlds → Dungeon status**. In GateCraft's Inferno, the client checks blocks already loaded by Minecraft. Two matching samples confirm a block. A missing chunk or unrecognised block supplies no evidence. Scouting leaves your checklist, leaderboard score and chest timers unchanged.
+Open **J → All worlds** and select **Wither Dungeon** or **Blazing Bridges**. In the GateCraft Overworld, **J** takes you straight to the overview. In Inferno, the client reads only chunks already present in Minecraft's client cache. Two matching samples confirm a block. A missing chunk or unrecognised block supplies no evidence. Scouting leaves your checklist, leaderboard score and chest timers unchanged.
 
-The scanner runs every 10 client ticks (about half a second). With sharing enabled, new observations for each dungeon can go out every eight seconds. Unchanged live mobs are eligible again after 25 seconds and unchanged blocks after three minutes if still visible.
+The scanner runs every 40 client ticks (about two seconds). New observations for each dungeon can go out every eight seconds. Unchanged live mobs are eligible again after 25 seconds and unchanged blocks after three minutes if still visible.
 
-Turn on **Verbose logging** at the bottom of **Dungeon status** to see each scan, boss bar recognition, status checks and upload results in the console and `logs/latest.log`. Filter for `[LootCompass/Tracker]`. A scan shows the current blocks and mobs. `recentBoss` is the latest local evidence and `Upload result … observed` means the tracker accepted the update. Logging is local, off by default and independent of **Share observations**. Turn it off when you finish troubleshooting.
+Turn on **J → Settings → Verbose logging** and select **Save choice**. Filter the console or `logs/latest.log` for `[LootCompass/Tracker]`. The log includes dungeon scans, boss bars, tracker checks, recording, run and room progress, pickup counts and upload results. `recentBoss` shows the latest local evidence and `Upload result … observed` means the tracker accepted the update. Logging is local and off by default.
 
 * **Blazing Bridges** shows each of the 20 preset blocks. Glowstone suggests available loot, bedrock suggests a pickup and gray means unknown. The percentage is the share of all 20 points seen as glowstone. A new bedrock-to-glowstone sighting can trigger a local chat notice. The two-hour pickup estimate remains independent.
 * **Wither Dungeon** shows Witherflame, Lavafang, the first gate, four levers, the arena barrier and the final loot gate. Hover over a lever to see its block coordinates. Lever numbers follow the route, so the fourth switch you activate can be Lever 3. Lever 2 requires a unique lever in the loaded area around its waypoint. A reported tally such as 1/2 or 3/4 leaves individual unseen bosses and switches unknown.
 * **Wither Boss** tracks the regular, Enraged and Furious phases using the boss bar or a nearby named mob. The four-hour estimate can start from an incoming Wither's Downfall completion message backed by a recent boss sighting or 4/4 activation. It can also start if you just saw the Furious phase, the loot gate changes from closed to open in view and the boss disappears. Arriving at an already open gate, a phase change or losing the boss bar alone cannot date a kill. A fresh living sighting overrides the estimate.
-* **Boss chest** coordinates appear locally when the client finds a single chest on a gold block behind the final gate. This optional reward stays separate from the 107 required spots. Seeing the chest tells you nothing about its contents.
+* [**Boss loot**](docs/screenshots/boss-loot.png) records a separate one-chest **Wither Boss** run when you take loot from the unique chest on a gold block behind the last gate. Only items removed from the chest and gained in your inventory count. Reopening without taking anything adds no entry. This local history stays separate from the 107 required spots, other runs and public timers. No report opens and no fanfare plays. Browse the latest ten entries in **Wither Dungeon → Boss loot** or **History → All runs → Loot**.
 
-Block and progress sightings last five minutes. Live mob sightings last 45 seconds. You can see your own readings locally. **Share observations** is preselected for review in **J → Settings**. Select **Save choice** to confirm or uncheck it to keep your sightings local. **Decide later** leaves new observation sharing off. This setting is independent of reports and chest stats.
+Block and progress sightings last five minutes. Live mob sightings last 45 seconds. **Dungeon sightings are always shared on GateCraft**, including when you choose **Decide later** or previously disabled observations. Your choices for reports, loot details and chest stats still apply.
 
-When enabled, sightings are signed and sent automatically even outside runs. The event carries only a dungeon ID, timestamp and predefined marker states. The tracker verifies your account and publishes combined readings without a player name. Chat text, coordinates, entity IDs and inventory contents stay out of these events.
+<p align="center">
+  <a href="docs/screenshots/wither-status.png"><img src="docs/screenshots/wither-status.png" width="396" alt="Wither Dungeon shows the minibosses, gates, four levers and separate boss timer."></a>
+  <a href="docs/screenshots/bridges-status.png"><img src="docs/screenshots/bridges-status.png" width="396" alt="Blazing Bridges shows a numbered grid of loaded glowstone, bedrock and unknown spots."></a>
+</p>
+
+Sightings are signed and sent automatically even outside runs. The event carries only a dungeon ID, timestamp and predefined marker states. The tracker verifies your account and publishes combined readings without a player name. Chat text, coordinates, entity IDs and inventory contents stay out of these events.
 
 ## Community timers and leaderboards
 
@@ -129,7 +134,7 @@ When enabled, it contributes **On open** and **Unlooted loot** to supported trac
 
 Each preset container counts once per run. The first synchronized stock sets the original quantity. Reopening updates the amount left when you close it, up to that original quantity. Deposits with the same name and color can affect the estimate. The mod skips unverified openings. Other players can change a container too. Compare the columns with care because different runs may contribute to each. A dash means no data, and zero means no recorded items remained.
 
-Visit [the tracker](https://gatecraft.chillenzie.cz/) without an account. Use a signed-in Minecraft Java account to contribute. No manual key is required. The first launch asks how to share. **Decide later** stays offline until you save a choice.
+Visit [the tracker](https://gatecraft.chillenzie.cz/) without an account. Use a signed-in Minecraft Java account to contribute. No manual key is required. The first launch asks how to share runs. **Decide later** postpones the choice for run reports. Timers and anonymous dungeon sightings continue.
 
 ![The GateCraft dungeon tracker shows sample respawn timers, a partial run with four unlooted spots and filters for each world.](docs/screenshots/tracker.png)
 
@@ -207,7 +212,7 @@ Recording and running are separate. Recording adds spots. A run activates marker
 - **Leaving early** preserves progress and shows how many goals remain. Press **H** to leave the current room manually or to enter the nearest pending room within six blocks. Opening one of a room's saved containers can also activate it.
 - **Room boundaries** are estimated from the entrance and recorded positions, with four blocks of horizontal padding and three vertically. An empty Quick room uses sixteen blocks horizontally and six vertically from the entrance. The mod cannot detect dungeon walls. Use **H** if the estimate misses a corridor or an adjacent floor.
 
-The entrance uses a 5×5×3 zone around the block at your feet. On routes with rooms, the arrow follows recording order between rooms, including standalone spots along the way. Each room takes the place of its first recorded spot. Finish the room before moving on. Quick rooms without any recorded spots come last. For example, Wither dungeon starts with Room 1, even when Room 6 is closer. After Room 7, follow chests 81–89 to Room 8. Inside a room or on a route without rooms the arrow uses 3D distance. The mod cannot calculate a walking path around walls.
+The entrance uses a 5×5×3 zone around the block at your feet. On routes with rooms, the arrow follows recording order between rooms, including standalone spots along the way. Each room takes the place of its first recorded spot. Finish the room before moving on. Quick rooms without any recorded spots come last. For example, Wither dungeon starts with Room 1, even when Room 6 is closer. After Room 7, follow Chest 99 and Chests 82–89 to Room 8. Inside a room or on a route without rooms the arrow uses 3D distance. The mod cannot calculate a walking path around walls.
 
 **J → Advanced → Pins • 1** shows only your target through walls. Switch to **Pins • All** to see additional markers, including later entrances when outside rooms. The arrow follows the same order in both modes. Gold marks the selected target, mint marks other points and a checkered flag marks the finish. Markers appear during a run with menus closed and the HUD visible. **Behind** means turn around. A positive Y offset means the target is higher.
 

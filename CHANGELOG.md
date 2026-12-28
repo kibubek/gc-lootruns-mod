@@ -2,15 +2,17 @@
 
 For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or Forge.
 
-- Open **J → All worlds → Dungeon status** to check Blazing Bridges and Wither Dungeon without starting a run.
+- **J** opens **All worlds** in the GateCraft Overworld, with respawn estimates and separate **Blazing Bridges** and **Wither Dungeon** tabs. Use **Routes** to return to the route list. Menus use Minecraft's own button and checkbox sprites.
+- Inferno scans now run every 40 client ticks (about two seconds). Only chunks in the client cache count. Unloaded areas no longer look like open gates.
 - Blazing Bridges tracks glowstone and bedrock at the 20 preset blocks in loaded chunks. A new sighting can announce returning glowstone. Pickup timers remain separate.
 - Wither Dungeon tracks both entry bosses, four levers, the arena barrier, the loot gate and all three known Wither Boss phases. Hover over a lever for its position. The boss chest is optional and its detected coordinates stay local.
 - A confirmed quest kill or an observed loot gate opening as the Furious boss disappears starts a separate four-hour estimate. Arriving at an already open gate leaves the kill time unknown.
-- **Share observations** asks for a saved choice before sending anonymous status updates, including outside a run. You can turn it off independently of leaderboard and chest sharing.
+- On GateCraft the mod always sends anonymous dungeon sightings, including outside a run. Run publishing, item details and chest statistics keep their separate settings.
+- **Wither Boss** records items taken from the reward chest as a separate local run. View the last ten pickups in **Wither Dungeon → Boss loot**. There is no automatic report, fanfare or additional chest timer.
 - Wither Dungeon has 107 active spots. Chest 81 is removed and Chest 99 now comes immediately before Chest 82. Existing reports retain their original labels. Recording skips Ender chests.
 - Run and room reports show the rarest items first, then larger stacks and item names.
 - Adding a waypoint has no default shortcut. Assign one in **Controls → Key Binds → Loot Compass** or use **J → Advanced → + Spot**. Minecraft keeps previously saved bindings.
-- **J → All worlds → Dungeon status → Verbose logging** writes local scans, tracker checks and upload results to the console and `logs/latest.log`. It starts off and leaves sharing settings unchanged.
+- **J → Settings → Verbose logging** writes scans, tracker checks, uploads, route changes, room progress and pickup counts to the console and `logs/latest.log`. It starts off and leaves sharing settings unchanged.
 
 ## 1.6.9
 
