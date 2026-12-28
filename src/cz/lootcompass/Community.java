@@ -85,7 +85,7 @@ final class Community {
     private record Last(long at,long ready,String alias,String kind) {}
     private record Observation(String kind,String route,long at,Map<String,String> signals) {}
     private record Dungeon(String id,String name,String worldName,String state,Last last,Long warningAt,Long startedAt,FieldNotes.View observation) {}
-    private record Status(long now,List<Dungeon> dungeons,String latestRelease,boolean containerStats,boolean observations) {}
+    private record Status(long now,List<Dungeon> dungeons,String latestRelease,boolean containerStats,boolean observations,boolean witherLava) {}
     private final String alias,endpoint;
     private final Proof proof;
     private static final Base64.Encoder B64=Base64.getUrlEncoder().withoutPadding();
@@ -104,6 +104,7 @@ final class Community {
     private TrackerLog diagnostics;
     String releaseHint() {return snapshot==null || pollFailed?null:snapshot.latestRelease;}
     boolean supportsContents() {return snapshot!=null && snapshot.containerStats;}
+    boolean supportsWitherLava() {return snapshot!=null && snapshot.witherLava;}
     boolean unavailable() {return pollFailed;}
     private volatile long observationGeneration;
     private long lastReturn;

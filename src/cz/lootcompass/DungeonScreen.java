@@ -9,7 +9,7 @@ import net.minecraft.world.item.Items;
 /** Read-only detail tabs. Switching tabs never changes the active run. */
 final class DungeonScreen extends Screen {
     private static final int WHITE=0xffffffff,GRAY=0xffbbbbbb,GOLD=0xffffcc66,GREEN=0xff55ff55,RED=0xffff5555;
-    private static final int HEIGHT=212;
+    private static final int HEIGHT=226;
     private final LootCompass mod;
     private final Screen parent;
     private final ItemStack glowstone=new ItemStack(Items.GLOWSTONE),bedrock=new ItemStack(Items.BEDROCK);
@@ -38,14 +38,14 @@ final class DungeonScreen extends Screen {
         witherTab=addRenderableWidget(new CompassButton("Wither Dungeon",x,y,w/2-2,20,()->select(false)));
         bridgesTab=addRenderableWidget(new CompassButton("Blazing Bridges",x+w/2+2,y,w-w/2-2,20,()->select(true)));
         var records=mod.bossHistory();
-        bossLoot=addRenderableWidget(new CompassButton("Boss loot",x,y+192,78,20,()->{
+        bossLoot=addRenderableWidget(new CompassButton("Boss loot",x,y+HEIGHT-20,78,20,()->{
             if (!records.isEmpty()) minecraft.gui.setScreen(new BossLootScreen(mod,this,records,0));
         }));
         bossLoot.active=!records.isEmpty();
         bossLoot.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                 records.isEmpty()?"Collect an item from the boss chest to start your local history.":"Browse loot from the last ten boss chests.")));
         select(bridges);
-        addRenderableWidget(new CompassButton("Back",x+w-64,y+192,64,20,this::onClose));
+        addRenderableWidget(new CompassButton("Back",x+w-64,y+HEIGHT-20,64,20,this::onClose));
     }
     private void select(boolean showBridges) {
         bridges=showBridges;
@@ -121,9 +121,12 @@ final class DungeonScreen extends Screen {
                 "Phases:  Wither Boss  >  Enraged  >  Furious";
         label(g,2,141,phase,GRAY);
         pair(g,155,"Arena barrier",d.value("arenaGate"),"Loot gate",d.value("finalGate"));
+        String pool=d.value("lava");
+        label(g,2,169,"Lava pool: "+display(pool),"filled".equals(pool)?GOLD:GRAY);
+        right(g,w-2,169,"filled".equals(pool)?"Possible encounter reset":DungeonScout.LAVA_POOL.toShortString(),GRAY);
         var reward=mod.scout.bossChest();
-        g.item(chest,x+1,y+169);
-        label(g,21,173,reward==null?"Boss chest: gold pedestal past the loot gate":"Boss chest: "+reward.toShortString(),WHITE);
+        g.item(chest,x+1,y+183);
+        label(g,21,187,reward==null?"Boss chest: gold pedestal past the loot gate":"Boss chest: "+reward.toShortString(),WHITE);
     }
     private void bridges(GuiGraphicsExtractor g,FieldNotes.View d,int mx,int my) {
         int available=d.count("glowstone"),taken=d.count("bedrock");
@@ -158,8 +161,8 @@ final class DungeonScreen extends Screen {
         g.fill(x,y+39,x+w,y+40,0xff666666);
         if (bridges) bridges(g,mod.dungeonStatus(FieldNotes.BRIDGES),mx,my);
         else wither(g,mod.dungeonStatus(FieldNotes.WITHER),mx,my);
-        g.fill(x,y+188,x+w,y+189,0xff666666);
-        label(g,bridges?2:85,198,bridges?"Block sightings last 5 min":"Blocks 5m • Mobs 45s",GRAY);
+        g.fill(x,y+HEIGHT-24,x+w,y+HEIGHT-23,0xff666666);
+        label(g,bridges?2:85,HEIGHT-14,bridges?"Block sightings last 5 min":"Blocks 5m • Mobs 45s",GRAY);
         super.extractRenderState(g,mx,my,delta);
     }
 }

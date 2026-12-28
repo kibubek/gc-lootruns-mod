@@ -9,12 +9,14 @@ final class ScoutChecks {
         assert DungeonScout.inferno("play.gatecraft.eu:25565","minecraft:world_inferno_2");
         assert !DungeonScout.inferno("other.example","minecraft:world_inferno_2");
         assert !DungeonScout.inferno("gatecraft.eu","minecraft:world_chaos");
+        assert DungeonScout.LAVA_POOL.equals(new net.minecraft.core.BlockPos(60,8,173));
         var lights=GateCraftRoutes.bridges();
         assert lights.size()==20 && lights.getFirst().x==-8 && lights.getFirst().z==-309;
         lights.getFirst().x=100;
         assert GateCraftRoutes.bridges().getFirst().x==-8;
 
         long t=50_000_000;
+        lava(t);
         var b=new FieldNotes();
         var blocks=Map.of("g1","glowstone","g2","bedrock");
         b.sample(blocks,t);
@@ -90,6 +92,29 @@ final class ScoutChecks {
         assert w.delta(t+80_000).age()==7000;
         lootGate(t);
         System.out.println("OK: passive observations, unloaded spots, TTL, named mobs, gate, lever counts and witnessed four-hour reset");
+    }
+    private static void lava(long t) {
+        var w=new FieldNotes();
+        var dry=Map.of("lava","dry");
+        var filled=Map.of("lava","filled");
+        w.sample(dry,t);
+        w.sample(Map.of(),t+2000);
+        w.sample(dry,t+4000);
+        assert w.delta(t+4000)==null;
+        w.sample(dry,t+6000);
+        assert w.delta(t+6000).signals().equals(dry);
+        w.sample(filled,t+8000);
+        assert w.delta(t+8000).signals().equals(dry);
+        w.sample(filled,t+10000);
+        assert w.delta(t+10000).signals().equals(filled);
+        assert w.view(t+10000,null,0).bossReady()==null;
+        assert w.view(t+310000,null,0).signals().isEmpty();
+        w.see("boss","dead",t+12000);
+        var remote=new View(Map.of("lava",new Reading("filled",9000)),null,null);
+        var merged=w.view(t+320000,remote,9100);
+        assert "filled".equals(merged.value("lava"));
+        assert merged.bossReady()==t+12000+BOSS_RESET;
+        assert w.delta(t+320000)==null;
     }
     private static void lootGate(long t) {
         var w=new FieldNotes();

@@ -55,7 +55,7 @@ final class ObservationTransportChecks {
                             """.formatted(n==2?"bedrock":"glowstone",now);
                         yield """
                             {"now":%d,%s"dungeons":[{"name":"Blazing Bridges","id":"blazing-bridges","state":"unknown"%s}]}
-                            """.formatted(now,n==1?"":"\"observations\":true,",observation);
+                            """.formatted(now,n==1?"":n==2?"\"observations\":true,":"\"observations\":true,\"witherLava\":true,",observation);
                     }
                     case "/api/v2/challenge" -> "{\"nonce\":\""+"n".repeat(43)+"\"}";
                     case "/api/v2/login" -> "{\"session\":\""+SESSION+"\"}";
@@ -132,6 +132,14 @@ final class ObservationTransportChecks {
             Objects.requireNonNull(game.poll(10,TimeUnit.SECONDS),"No upload callback").run();
             assert lines.getLast().equals("Upload result blazing-bridges observed");
             posts.remove(); // The second observation
+            var wither=new FieldNotes();
+            wither.see("lava","filled",NOW);
+            wither.see("gate","closed",NOW);
+            assert !client.supportsWitherLava();
+            wither.flush(client,FieldNotes.WITHER,NOW,log);
+            Objects.requireNonNull(game.poll(10,TimeUnit.SECONDS),"No legacy upload callback").run();
+            var legacy=JsonParser.parseString(posts.remove().get("payload").getAsString()).getAsJsonObject();
+            assert legacy.get("signals").equals(JsonParser.parseString("{\"gate\":\"closed\"}"));
             for (boolean detailed:List.of(true,false)) {
                 var boss=new BossShare.Upload("boss-loot","wither-boss",(detailed?"d":"b").repeat(32),NOW,2,true,
                         detailed?List.of(new Book.Drop(1,"Wither Fragment",2,0xaa55ff)):null);
@@ -153,6 +161,16 @@ final class ObservationTransportChecks {
             log.bossBar("furious");
             log.scan("disabled");
             poll(client,game,chat,log);
+            assert client.supportsWitherLava();
+            wither.flush(client,FieldNotes.WITHER,NOW+8000,log);
+            Objects.requireNonNull(game.poll(10,TimeUnit.SECONDS),"No lava upload callback").run();
+            var lava=posts.remove();
+            String body=lava.get("payload").getAsString();
+            var reading=JsonParser.parseString(body).getAsJsonObject();
+            assert FieldNotes.WITHER.equals(reading.get("route").getAsString());
+            assert reading.get("signals").equals(JsonParser.parseString("{\"lava\":\"filled\"}"));
+            verify.update(("lootcompass/v2/events/"+SESSION+"/"+lava.get("seq").getAsLong()+"/"+body).getBytes(UTF_8));
+            assert verify.verify(decoder.decode(lava.get("signature").getAsString()));
             poll(client,game,chat,log);
             assert lines.size()==count;
             assert chat.size()==1 && chat.getFirst().contains("Blazing Bridges") : chat;

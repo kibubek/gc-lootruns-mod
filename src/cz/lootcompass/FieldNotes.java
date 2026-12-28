@@ -125,10 +125,14 @@ final class FieldNotes {
     // Only recent direct evidence can leave this client. Revalidate occupied
     // chunks before refreshing the short-lived community overlay.
     Batch delta(long now) {
+        return delta(now,true);
+    }
+    private Batch delta(long now,boolean includeLava) {
         if (sending || now<nextSend) return null;
         Map<String,String> changed=new HashMap<>();
         long oldest=now;
         for (var e:local.entrySet()) {
+            if (!includeLava && "lava".equals(e.getKey())) continue;
             var r=e.getValue();
             if (r.at>now || now-r.at>20_000) continue;
             var old=sent.get(e.getKey());
@@ -140,7 +144,7 @@ final class FieldNotes {
         return changed.isEmpty()?null:new Batch(Map.copyOf(changed),now-oldest);
     }
     void flush(Community community,String route,long now,TrackerLog log) {
-        var batch=delta(now);
+        var batch=delta(now,community.supportsWitherLava());
         if (batch==null) return;
         int token=generation;
         sending=true;

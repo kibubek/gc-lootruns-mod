@@ -11,6 +11,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 
 /** Passive observations never call run, inventory or recording code. Client thread only. */
 final class DungeonScout implements ClientboundBossEventPacket.Handler {
@@ -19,6 +20,7 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
     private static final BlockPos GATE=new BlockPos(286,15,254);
     private static final BlockPos ARENA_GATE=new BlockPos(215,28,283);
     private static final BlockPos LOOT_GATE=new BlockPos(209,28,311);
+    static final BlockPos LAVA_POOL=new BlockPos(60,8,173);
     private static final BlockPos SEARCH=new BlockPos(268,38,287);
     private final BlockPos[] levers={new BlockPos(278,28,262),null,new BlockPos(279,30,200),new BlockPos(202,24,271)};
     private final List<BlockPos> lights=GateCraftRoutes.bridges().stream().map(s->new BlockPos(s.x,s.y,s.z)).toList();
@@ -122,6 +124,13 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
         gate(blocks,"gate",loaded(level,GATE));
         gate(blocks,"arenaGate",loaded(level,ARENA_GATE));
         gate(blocks,"finalGate",loaded(level,LOOT_GATE));
+        // The pool is outside the boss sighting area. It is only a reset clue.
+        var pool=loaded(level,LAVA_POOL);
+        if (pool!=null) {
+            var fluid=pool.getFluidState().getType();
+            if (fluid==Fluids.LAVA || fluid==Fluids.FLOWING_LAVA) blocks.put("lava","filled");
+            else if (pool.isAir()) blocks.put("lava","dry");
+        }
         if (now>=nextChestSearch && loaded(level,LOOT_GATE)!=null) {
             chest=findReward(level);
             nextChestSearch=now+3000;
