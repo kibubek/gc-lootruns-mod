@@ -83,8 +83,9 @@ final class Community {
     }
     private record Ack(String state,Long startedAt) {}
     private record Last(long at,long ready,String alias,String kind) {}
-    private record Dungeon(String id,String name,String worldName,String state,Last last,Long warningAt,Long startedAt) {}
-    private record Status(long now,List<Dungeon> dungeons,String latestRelease,boolean containerStats) {}
+    private record Observation(String kind,String route,long at,Map<String,String> signals) {}
+    private record Dungeon(String id,String name,String worldName,String state,Last last,Long warningAt,Long startedAt,FieldNotes.View observation) {}
+    private record Status(long now,List<Dungeon> dungeons,String latestRelease,boolean containerStats,boolean observations) {}
     private final String alias,endpoint;
     private final Proof proof;
     private static final Base64.Encoder B64=Base64.getUrlEncoder().withoutPadding();
@@ -102,6 +103,26 @@ final class Community {
     private boolean polling, pollFailed;
     String releaseHint() {return snapshot==null || pollFailed?null:snapshot.latestRelease;}
     boolean supportsContents() {return snapshot!=null && snapshot.containerStats;}
+    private volatile long observationGeneration;
+    private long lastReturn;
+    Executor gameThread() {return game;}
+    long trackerNow() {
+        return snapshot==null?0:snapshot.now+TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-receivedNanos);
+    }
+    boolean supportsObservations() {
+        return enabled() && !pollFailed && snapshot!=null && snapshot.observations && trackerNow()-snapshot.now<65_000;
+    }
+    FieldNotes.View readings(String route) {
+        if (supportsObservations()) for (Dungeon d:snapshot.dungeons)
+            if (route.equals(d.id)) return d.observation;
+        return null;
+    }
+    void cancelObservations() {observationGeneration++;}
+    CompletableFuture<String> observe(String route,Map<String,String> signals,long ageMillis) {
+        if (!supportsObservations() || signals.isEmpty() || ageMillis<0 || ageMillis>20_000)
+            return CompletableFuture.completedFuture("unsupported");
+        return send(new Observation("observe",route,trackerNow()-ageMillis,Map.copyOf(signals)));
+    }
     record Availability(String label,String detail,int color,String world) {
         Availability(String label,String detail,int color) { this(label,detail,color,""); }
     }
@@ -126,6 +147,17 @@ final class Community {
             long now=snapshot.now+TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-receivedNanos);
             if (StartNotices.recent(d.id,d.startedAt,now,d.state))
                 return new Availability("Run started","A player recently started this route. No new reset yet.",gold);
+            if (FieldNotes.BRIDGES.equals(id) && supportsObservations() && d.observation!=null &&
+                    d.observation.signals()!=null && (last==null || last.ready<=now)) {
+                int glow=0,rock=0;
+                for (var r:d.observation.signals().values()) {
+                    if (r==null || !r.fresh(now)) continue;
+                    if ("glowstone".equals(r.value())) glow++;
+                    if ("bedrock".equals(r.value())) rock++;
+                }
+                if (glow+rock>0) return new Availability(glow+"/20 glowstone",
+                        rock+" bedrock, "+(20-glow-rock)+" unknown. Open Dungeon status for details.",glow>0?mint:rock==20?red:gold);
+            }
             return switch (d.state) {
                 case "pending" -> new Availability("Tracking pending","This dungeon has no supported preset yet.",muted);
                 case "unknown" -> new Availability("Likely unlooted","No recent clear reported. Availability is an estimate.",mint);
@@ -188,13 +220,15 @@ final class Community {
         expires=System.nanoTime()+TimeUnit.MINUTES.toNanos(115);
         return true;
     }
-    private String deliver(Event event) {
+    private String deliver(Object event,long generation) {
         try {
             for(int i=0;i<2;i++) {
+                if (event instanceof Observation && generation!=observationGeneration) return "cancelled";
                 if(session==null || System.nanoTime()>=expires) {
                     session=null;
                     if(!login()) return "auth";
                 }
+                if (event instanceof Observation && generation!=observationGeneration) return "cancelled";
                 String payload=JSON.toJson(event);
                 String message="lootcompass/v2/events/"+session+"/"+(++seq)+"/"+payload;
                 Signature sig=Signature.getInstance("Ed25519");
@@ -205,16 +239,17 @@ final class Community {
                 if(response.statusCode()==409) return "conflict";
                 if(response.statusCode()!=200) return "failed";
                 var ack=JSON.fromJson(response.body(),Ack.class);
-                if (event.announce!=null && "start".equals(ack.state) && ack.startedAt!=null)
-                    starts.remember(event.route,ack.startedAt);
+                if (event instanceof Event e && e.announce!=null && "start".equals(ack.state) && ack.startedAt!=null)
+                    starts.remember(e.route,ack.startedAt);
                 return ack.state;
             }
         } catch(Exception ignored) {return "offline";}
         return "auth";
     }
-    private synchronized CompletableFuture<String> send(Event event) {
+    private synchronized CompletableFuture<String> send(Object event) {
         // Serialize the signed requests so a warning cannot overtake the start.
-        var future=queue.thenApplyAsync(_->deliver(event));
+        long generation=observationGeneration;
+        var future=queue.thenApplyAsync(_->deliver(event,generation));
         queue=future.handle((_,_)->null);
         return future;
     }
@@ -289,8 +324,24 @@ final class Community {
                 pollFailed=error!=null || status==null || status.now<=0 || status.dungeons==null ||
                         status.dungeons.stream().anyMatch(d->d==null || d.id==null || d.name==null || d.state==null);
                 if(pollFailed) return;
+                var previous=readings(FieldNotes.BRIDGES);
                 snapshot=status;
                 receivedNanos=System.nanoTime();
+                var current=readings(FieldNotes.BRIDGES);
+                if (previous!=null && previous.signals()!=null && current!=null && current.signals()!=null) {
+                    int returned=0;
+                    for (int i=1;i<=20;i++) {
+                        var before=previous.signals().get("g"+i);
+                        var after=current.signals().get("g"+i);
+                        if (before!=null && after!=null && "bedrock".equals(before.value()) && "glowstone".equals(after.value())
+                                && after.at()>before.at() && after.fresh(status.now)) returned++;
+                    }
+                    long at=current.returnedAt()==null?0:current.returnedAt();
+                    if (returned>0) announce.accept("Blazing Bridges • Glowstone is back at "+returned+(returned==1?" spot.":" spots."));
+                    else if (at>lastReturn && at<=status.now && status.now-at<=90_000)
+                        announce.accept("Blazing Bridges • A player spotted glowstone returning.");
+                }
+                if (current!=null && current.returnedAt()!=null) lastReturn=Math.max(lastReturn,current.returnedAt());
                 for (Dungeon d:status.dungeons) {
                     Last last=d.last;
                     String stamp=d.state+"/"+(last==null?0:last.at)+"/"+d.warningAt;

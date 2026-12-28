@@ -65,6 +65,17 @@ final class GateCraftRoutes {
         return null;
     }
 
+    // Scouting is pinned to bundled blocks, independent of personal routes and visit history.
+    static List<Spot> bridges() {
+        try {
+            for (Definition p:definitions("minecraft:world_inferno_2")) if (p.id.equals("blazing-bridges")) {
+                var spots=JSON.fromJson(p.template,Route.class).spots;
+                if (spots.size()==20 && spots.stream().allMatch(s->s.type()==Kind.GLOW)) return List.copyOf(spots);
+            }
+        } catch (IOException|RuntimeException ignored) {}
+        return List.of();
+    }
+
     static List<Spot> required(Route route,String dimension) {
         Match match=match(route,dimension);
         return match==null?List.of():List.of(match.ordered);

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "lootcompass",
-  "version": "1.6.9+mc26.3",
+  "version": "1.6.10+mc26.3",
   "license": "MIT",
   "icon": "assets/lootcompass/icon.png",
   "name": "Loot Compass",
-  "description": "A community loot tracker for GateCraft with Inferno and Chaosphere routes, 3D navigation, split times and shared respawn timers.",
+  "description": "Track GateCraft loot across Inferno, Chaosphere and Mining with 3D navigation, shared respawn timers and dungeon observations.",
   "environment": "client",
   "mixins": ["lootcompass.mixins.json"],
   "entrypoints": { "client": ["cz.lootcompass.Platform"] },

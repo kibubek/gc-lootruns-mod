@@ -159,7 +159,7 @@ final class SharingScreen extends Screen {
                 failed?0xffff887a:WHITE);
         row(g,137,shareObservations?"Auto-share unnamed block & boss data outside runs."
                 :"Block and boss observations stay local.",shareObservations?MINT:MUTED);
-        row(g,148,"Both send run ID, dungeon, start, end and warnings.",WHITE);
+        row(g,148,"Runs send ID, dungeon, start, end and warnings.",WHITE);
         row(g,159,"Timers use spot numbers, pickup times and misses.",WHITE);
         row(g,170,"Inferno and Mining starts are public and unnamed.",GOLD);
         row(g,181,alias.isEmpty()?"Sign in to Minecraft to share runs.":"Minecraft name and UUID verify your account.",MUTED);

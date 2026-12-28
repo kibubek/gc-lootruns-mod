@@ -5,12 +5,12 @@ clientSideOnly=true
 
 [[mods]]
 modId="lootcompass"
-version="1.6.9"
+version="1.6.10"
 displayName="Loot Compass"
 displayURL="https://github.com/kibubek/gc-lootruns-mod"
 logoFile="assets/lootcompass/icon.png"
 displayTest="IGNORE_ALL_VERSION"
-description="Client-side loot routes, navigation, reports and community respawn timers for GateCraft."
+description="Track GateCraft loot across Inferno, Chaosphere and Mining with 3D navigation, shared respawn timers and dungeon observations."
 
 [[dependencies.lootcompass]]
 modId="forge"

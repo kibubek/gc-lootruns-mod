@@ -39,6 +39,7 @@ public final class LootCompass {
     private final GroundDrops ground=new GroundDrops();
     private final Path file = Platform.configDir().resolve("lootcompass.json");
     private Community community;
+    final DungeonScout scout=new DungeonScout();
     final UpdateChecker updates=new UpdateChecker(Platform.versionOf("lootcompass"),Platform.versionOf("minecraft"));
     private boolean prompted;
     private ChestMenu watching;
@@ -93,6 +94,22 @@ public final class LootCompass {
         for (var mapping:List.of(menu,add,done,roomKey,pauseKey,endKey)) registerKey.accept(mapping);
         guard.register();
         active=this;
+    }
+    private boolean scouting() {
+        return book!=null && player!=null && player.isAlive() && !player.isSpectator() && DungeonScout.inferno(routeServer,dimension);
+    }
+    private static DungeonScout encounter(ClientPacketListener source) {
+        var mc=Minecraft.getInstance();
+        return mc.isSameThread() && active!=null && mc.getConnection()==source && active.player==mc.player &&
+                active.level==mc.level && active.scouting() && DungeonScout.inDungeon(mc.player.blockPosition())?active.scout:null;
+    }
+    public static void dungeonSystem(ClientPacketListener source,Component line) {
+        var scout=encounter(source);
+        if (scout!=null) scout.system(line.getString());
+    }
+    public static void dungeonBoss(ClientPacketListener source,net.minecraft.network.protocol.game.ClientboundBossEventPacket packet) {
+        var scout=encounter(source);
+        if (scout!=null) packet.dispatch(scout);
     }
     private static LootCompass collecting(ClientPacketListener source) {
         var mc=Minecraft.getInstance();
@@ -525,6 +542,8 @@ public final class LootCompass {
     boolean suggestedContents() {return book.suggestsContents(publicAlias());}
     boolean suggestedObservations() {return book.suggestsObservations(publicAlias());}
     boolean shareObservations() {return book!=null && book.sharesObservations(publicAlias());}
+    FieldNotes.View dungeonStatus(String id) {return scout.view(id,connected()?community:null);}
+    boolean liveObservations() {return connected() && community.supportsObservations();}
     boolean shareContents() {return book!=null && book.sharesContents(publicAlias());}
     String sharingName(Evidence.Result result) {
         return result.anonymous || (!result.shared && anonymousSharing()) ? "Anonymous" : publicAlias();
@@ -568,6 +587,10 @@ public final class LootCompass {
             book.shareObservations=oldObservations;
             book.manualReports=oldManual;book.muteFanfare=oldMuted;
         } else {
+            if (!Objects.equals(oldObservations,observations) || !Objects.equals(oldAlias,book.shareAlias)) {
+                community.cancelObservations();
+                scout.reset();
+            }
             if (manual) pendingReport=null;
             if (!shareContents && running!=null && running.evidence!=null) running.evidence.clearContents();
         }
@@ -604,6 +627,8 @@ public final class LootCompass {
     }
     private void sync(Minecraft mc) {
         if (mc.level == level && mc.player == player) return;
+        community.cancelObservations();
+        scout.reset();
         if (player!=null) dimensionExit.leave(running,routeServer,dimension,player.connection.getConnection());
         pause();
         pendingReport=null;
@@ -650,6 +675,7 @@ public final class LootCompass {
         guard.tick(mc);
         if (community==null) community=Community.create(mc);
         sync(mc);
+        if (scouting()) scout.tick(mc,community,shareObservations());
         if (!prompted && book!=null && book.needsSharingChoice(publicAlias()) && mc.gui.overlay()==null &&
                 (mc.gui.screen() instanceof TitleScreen || (mc.gui.screen()==null && GateCraftRoutes.isServer(routeServer)))) {
             prompted=true;
@@ -681,7 +707,7 @@ public final class LootCompass {
             BlockPos p=player.blockPosition();
             action=gates.update(zone.route(),p.getX(),p.getY(),p.getZ(),running!=null,
                     recording==null && player.isAlive() && !player.isSpectator() &&
-                    !(mc.gui.screen() instanceof RunScreen) && !(mc.gui.screen() instanceof RoomScreen) && !(mc.gui.screen() instanceof ReportScreen) && !(mc.gui.screen() instanceof SharingScreen));
+                    !(mc.gui.screen() instanceof RunScreen) && !(mc.gui.screen() instanceof RoomScreen) && !(mc.gui.screen() instanceof ReportScreen) && !(mc.gui.screen() instanceof SharingScreen) && !(mc.gui.screen() instanceof DungeonScreen));
             if (action==Gates.Action.START && !finishingAtGate) {
                 start(zone.route(),false);
                 tell("Start • "+running.name);

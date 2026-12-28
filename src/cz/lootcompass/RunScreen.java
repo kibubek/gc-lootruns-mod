@@ -345,6 +345,7 @@ final class RunScreen extends Screen {
             String pg=(page+1)+"/"+pages;
             label(pg,42-font.width(pg)/2,h-13,MUTED);
         }
+        btn("Dungeon status",88,h-18,Math.min(w-172,118),()->minecraft.gui.setScreen(new DungeonScreen(mod,this)),Tone.GOLD);
         btn("Back",w-79,h-18,79,this::playerHome);
     }
     private void drawTracker(GuiGraphicsExtractor g,int mx,int my) {

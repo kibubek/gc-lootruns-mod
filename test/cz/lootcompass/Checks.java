@@ -334,6 +334,8 @@ public class Checks {
         ChestSnapshotChecks.run();
         ContainerSharingChecks.run();
         RarityChecks.run();
+        ObservationTransportChecks.run();
+        ScoutChecks.run();
         ChaosChecks.run();
         presets();
         evidence();
