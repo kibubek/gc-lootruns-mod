@@ -1,6 +1,8 @@
 # Loot Compass · GateCraft Loot runs
 
-[Download the latest JAR](https://github.com/kibubek/gc-lootruns-mod/releases/latest) · [Dungeon tracker](https://gatecraft.chillenzie.cz/)
+Plan your next GateCraft run, follow a 3D arrow from room to room and see what you picked up along the way. Loot Compass is a client-side mod for Minecraft Java 26.3 on Fabric, Forge and NeoForge.
+
+[Download the latest JAR](https://github.com/kibubek/gc-lootruns-mod/releases/latest) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/gatecraft-loot-runs) · [Dungeon tracker](https://gatecraft.chillenzie.cz/) · [Boss Loot](https://gatecraft.chillenzie.cz/?world=inferno&route=wither-dungeon#boss-loot)
 
 <p align="center">
   <a href="docs/screenshots/routes.png"><img src="docs/screenshots/routes.png" width="396" alt="The J menu shows the two Inferno routes with chest progress and reset countdowns."></a>
@@ -11,15 +13,15 @@
 
 ## Pick your loader
 
-This branch previews **1.6.10**. The download links below point to the last published version. Community observations require the matching tracker update.
+**New in [1.6.10](https://github.com/kibubek/gc-lootruns-mod/releases/tag/v1.6.10)** · Press **J** in the Overworld to check dungeon timers, see which Blazing Bridges spots have returned and follow the Wither encounter. Boss chest pickups have a separate history with optional sharing. On GateCraft, the tracker receives anonymous dungeon sightings even outside a run.
 
 Use Minecraft Java 26.3 with Java 25. Download **one JAR** for the loader in your Minecraft instance. Close Minecraft, replace any older Loot Compass JAR in the instance's `mods` folder, then launch the game. Press **J** on GateCraft to see your routes.
 
-| Loader | Download for 1.6.9 | Tested with |
+| Loader | Download for 1.6.10 | Tested with |
 | --- | --- | --- |
-| Fabric | [Fabric JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.9/lootcompass-fabric-1.6.9+mc26.3.jar) | Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3 |
-| NeoForge | [NeoForge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.9/lootcompass-neoforge-1.6.9+mc26.3.jar) | NeoForge 26.3.0.119 |
-| Forge | [Forge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.9/lootcompass-forge-1.6.9+mc26.3.jar) | Forge 66.1.13 |
+| Fabric | [Fabric JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.10/lootcompass-fabric-1.6.10+mc26.3.jar) | Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3 |
+| NeoForge | [NeoForge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.10/lootcompass-neoforge-1.6.10+mc26.3.jar) | NeoForge 26.3.0.119 |
+| Forge | [Forge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.10/lootcompass-forge-1.6.10+mc26.3.jar) | Forge 66.1.13 |
 
 All three builds are client-side and use the same routes, key bindings, reports and web tracker. You move and open containers yourself. No server installation is needed. Fabric API is only required for the Fabric build.
 
