@@ -1,4 +1,12 @@
-# Loot Compass 1.6.10 · GateCraft Loot runs
+# Loot Compass 1.6.11 · In development
+
+- Enter any saved start zone to begin a fresh run, even with another route selected in **J**. If multiple entrances overlap, the selected matching route takes priority. Another route's entrance cannot interrupt a run. Chest starts still work from any recorded chest on supported routes.
+- Wither Dungeon starts at `56, 14, 169` and finishes at `288, 14, 261`. Recognized routes with a missing start receive it once. Custom starts, progress and previous reports stay in place.
+- Blazing Bridges starts and finishes at `13, 48, -246`. Leave the zone and return to finish. Existing routes receive both points once if neither was set.
+- The Wither screen and tracker show the lava pool at `60, 8, 173`. A dry pool refilling within five minutes suggests an encounter reset. The tracker hides older open gates, miniboss defeats and lever progress. The chest and boss timers stay independent.
+- Open a dungeon by name on the web to browse its loot inventory. Select a slot for exact quantities behind short counts such as **2k**.
+
+## 1.6.10
 
 For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or Forge.
 
