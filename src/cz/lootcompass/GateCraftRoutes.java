@@ -247,6 +247,17 @@ final class GateCraftRoutes {
                 boolean before108=zone.importedPresets.add("wither-dungeon@108");
                 if (!fresh) for (Route route:zone.routes) upgradeWither(route,preset,before110,before108);
             }
+            // Gates changed independently of the spot count. Respect later manual deletions.
+            boolean bridges=preset.id.equals("blazing-bridges");
+            if ((bridges || preset.id.equals("wither-dungeon")) && zone.importedPresets.add(preset.id+"@start")) {
+                for (Route route:zone.routes) {
+                    if (route.startPoint!=null || (bridges && route.finishPoint!=null)) continue;
+                    if (!preset.id.equals(identify(route,dimension))) continue;
+                    Route template=JSON.fromJson(preset.template,Route.class);
+                    route.startPoint=template.startPoint;
+                    if (bridges) route.finishPoint=template.finishPoint;
+                }
+            }
             if (!fresh && !restore) continue;
             if (zone.routes.stream().anyMatch(r->r.name.equalsIgnoreCase(preset.name) ||
                     (!restore && preset.id.equals(identify(r,dimension))))) continue;

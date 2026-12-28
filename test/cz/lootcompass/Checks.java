@@ -21,7 +21,8 @@ public class Checks {
         assert zone.route().name.equals("Blazing Bridges") && zone.route().spots.size()==20;
         assert zone.route().spots.stream().allMatch(s->s.type()==Kind.GLOW && s.trigger==Trigger.ENTRY);
         var dungeon=zone.routes.getLast();
-        assert dungeon.name.equals("Wither dungeon") && dungeon.finishPoint!=null && dungeon.startPoint==null;
+        assert dungeon.name.equals("Wither dungeon") && dungeon.finishPoint!=null;
+        assert dungeon.startPoint.x==56 && dungeon.startPoint.y==14 && dungeon.startPoint.z==169;
         assert dungeon.total()==107 && dungeon.rooms.size()==9 && dungeon.spots.stream().allMatch(s->s.trigger==Trigger.OPEN);
         assert dungeon.spots.stream().filter(s->s.type()==Kind.BARREL).count()==64;
         assert dungeon.spots.stream().filter(s->s.type()==Kind.CHEST).count()==43;
@@ -133,8 +134,7 @@ public class Checks {
         book.zones.put("test",z);
         GateCraftRoutes.install(z,"gatecraft.cz","minecraft:world_inferno_2",false);
         var r=z.route();
-        r.startPoint=new Spot("Start",13,48,-246);
-        r.finishPoint=new Spot("Finish",13,48,-246);
+        assert r.loop();
         var g=new Gates();
         assert g.update(r,10,48,-246,false,true)==Gates.Action.NONE;
         assert g.update(r,13,48,-246,false,true)==Gates.Action.START;
@@ -184,8 +184,7 @@ public class Checks {
         book.zones.put("test",z);
         GateCraftRoutes.install(z,"gatecraft.cz","minecraft:world_inferno_2",false);
         Route r=z.route();
-        r.startPoint=new Spot("Start",13,48,-246);
-        r.finishPoint=new Spot("Finish",13,48,-246);
+        assert r.loop();
         r.begin(false,"minecraft:world_inferno_2");
         var original=r.evidence;
         var one=r.spots.getFirst();
@@ -245,9 +244,9 @@ public class Checks {
         GateCraftRoutes.install(z,"gatecraft.cz","minecraft:world_inferno_2",false);
         var w=z.routes.getLast();
         var g=new Gates();
-        w.startPoint=new Spot("Start",56,14,169);
-        g.update(w,50,14,169,false,true);
-        assert g.update(w,56,14,169,false,true)==Gates.Action.START;
+        assert z.route()!=w;
+        g.update(z,null,50,14,169,true);
+        assert g.update(z,null,56,14,169,true)==Gates.Action.START && z.route()==w;
         w.begin(false,"minecraft:world_inferno_2");
         assert w.nearest(56,14,169)==w.room(1).door;
         assert w.nearest(99,15,216)==w.room(1).door;
@@ -342,6 +341,7 @@ public class Checks {
         ScoutChecks.run();
         BossLootChecks.run();
         ChaosChecks.run();
+        GateStartChecks.run();
         presets();
         evidence();
         depletedLoop();
@@ -361,7 +361,7 @@ public class Checks {
         loop.startPoint=new Spot("Start",0,4,0);
         loop.finishPoint=new Spot("Cíl",0,4,0);
         var gates=new Gates();
-        assert gates.update(loop,0,4,0,false,true)==Gates.Action.NONE;
+        assert gates.update(loop,0,4,0,false,true)==Gates.Action.START;
         assert gates.update(loop,3,4,0,false,true)==Gates.Action.NONE;
         assert gates.update(loop,2,5,-2,false,true)==Gates.Action.START;
         assert gates.update(loop,0,4,0,true,true)==Gates.Action.NONE;
@@ -370,7 +370,7 @@ public class Checks {
         assert gates.update(loop,0,4,0,false,true)==Gates.Action.NONE;
         assert gates.update(loop,3,4,0,false,true)==Gates.Action.NONE;
         assert gates.update(loop,0,4,0,false,false)==Gates.Action.NONE;
-        assert gates.update(loop,0,4,0,false,true)==Gates.Action.NONE;
+        assert gates.update(loop,0,4,0,false,true)==Gates.Action.START;
         loop.loot.put("A",7);
         loop.finish();loop.finish();loop.reset();
         assert loop.history.size()==1 && loop.history.getFirst().loot().get("A")==7;

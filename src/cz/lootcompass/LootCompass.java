@@ -233,6 +233,10 @@ public final class LootCompass {
     boolean allPins() {return book.showAllPins;}
     void togglePins() {book.showAllPins=!book.showAllPins;save();}
     void pause() {
+        if (zone!=null && player!=null) {
+            BlockPos p=player.blockPosition();
+            gates.occupy(p.getX(),p.getY(),p.getZ());
+        }
         if (running!=null && !finishingAtGate) scout.log.progress("Saving checkpoint",running);
         closeStock();
         ground.clear(running);
@@ -735,7 +739,7 @@ public final class LootCompass {
         if (player!=null) dimensionExit.leave(running,routeServer,dimension,player.connection.getConnection());
         pause();
         pendingReport=null;
-        gates.update(null,0,0,0,false,false);
+        gates.reset();
         level = mc.level;
         player = mc.player;
         zone = null;
@@ -812,11 +816,13 @@ public final class LootCompass {
         Gates.Action action=Gates.Action.NONE;
         if (zone!=null) {
             BlockPos p=player.blockPosition();
-            action=gates.update(zone.route(),p.getX(),p.getY(),p.getZ(),running!=null,
-                    recording==null && player.isAlive() && !player.isSpectator() &&
-                    !(mc.gui.screen() instanceof RunScreen) && !(mc.gui.screen() instanceof RoomScreen) && !(mc.gui.screen() instanceof ReportScreen) && !(mc.gui.screen() instanceof SharingScreen) && !(mc.gui.screen() instanceof DungeonScreen));
-            if (action==Gates.Action.START && !finishingAtGate) {
-                start(zone.route(),false);
+            if (recording!=null || finishingAtGate || !player.isAlive() || player.isSpectator())
+                gates.occupy(p.getX(),p.getY(),p.getZ());
+            else action=gates.update(zone,running,p.getX(),p.getY(),p.getZ(),
+                    mc.gui.screen()==null && mc.gui.overlay()==null && player.containerMenu==player.inventoryMenu);
+            if (action==Gates.Action.START) {
+                scout.log.event("Automatic start at route entrance");
+                start(running!=null?running:zone.route(),false);
                 tell("Start • "+running.name);
             }
         }

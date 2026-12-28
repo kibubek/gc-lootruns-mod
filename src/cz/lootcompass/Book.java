@@ -302,27 +302,55 @@ final class Book {
                     && y>=y0-(members.isEmpty()?6:3) && y<=y1+(members.isEmpty()?6:3);
         }
     }
-    // Both gates are sampled even while paused. A loop may start and finish at the same place.
+    // One position for all routes. Changing the selection doesn't create a second entry.
     static final class Gates {
         enum Action { NONE, START, FINISH }
-        private Route route;
-        private Spot start, finish;
-        private boolean atStart, atFinish, waitingForSpots;
+        private int lastX,lastY,lastZ;
+        private boolean sampled;
+        private Spot waitingForSpots;
+        void reset() {
+            sampled=false;
+            waitingForSpots=null;
+        }
+        // A manual start, Resume, pause or stop in a gate requires leaving it before re-entry.
+        void occupy(int x,int y,int z) {
+            lastX=x;lastY=y;lastZ=z;
+            sampled=true;
+            waitingForSpots=null;
+        }
+        private boolean entering(Spot gate,int x,int y,int z) {
+            return gate!=null && gate.contains(x,y,z) && (!sampled || !gate.contains(lastX,lastY,lastZ));
+        }
+        Action update(Zone zone,Route running,int x,int y,int z,boolean enabled) {
+            if (!enabled) return Action.NONE;
+            if (running!=null) return update(running,x,y,z,true,true);
+            // As with chest starts, prefer the selection when multiple routes share an entrance.
+            for (int i=0;i<zone.routes.size();i++) {
+                int index=(zone.selected+i)%zone.routes.size();
+                Route candidate=zone.routes.get(index);
+                if (entering(candidate.startPoint,x,y,z) && candidate.hasTarget()) {
+                    zone.selected=index;
+                    occupy(x,y,z);
+                    return Action.START;
+                }
+            }
+            occupy(x,y,z);
+            return Action.NONE;
+        }
         Action update(Route r, int x, int y, int z, boolean active, boolean enabled) {
-            Spot a=r==null?null:r.startPoint, b=r==null?null:r.finishPoint;
-            boolean inA=a!=null && a.contains(x,y,z);
+            if (!enabled) return Action.NONE;
+            Spot b=r.finishPoint;
             boolean inB=b!=null && b.contains(x,y,z);
-            boolean enteringA=route==r && start==a && !atStart && inA;
-            boolean enteringB=route==r && finish==b && !atFinish && inB;
-            if (!active || !inB || route!=r || finish!=b) waitingForSpots=false;
-            route=r; start=a; finish=b; atStart=inA; atFinish=inB;
-            if (!enabled || r==null) return Action.NONE;
+            boolean enteringA=entering(r.startPoint,x,y,z);
+            boolean finish=active && inB && (waitingForSpots==b || sampled && entering(b,x,y,z));
+            occupy(x,y,z);
             // Only a real entry arms the finish. Starting a loop inside this same zone is not a return.
-            if (active && (enteringB || waitingForSpots)) {
+            if (finish) {
                 // Wither's final chest is in the finish zone. Wait for it unless the dungeon was empty.
-                  waitingForSpots=!r.loop() && r.evidence!=null && r.evidence.route!=null && !r.readyToFinish()
-                          && !r.evidence.alreadyLooted(r) && r.evidence.required.stream().anyMatch(s->!s.done && b.contains(s.x,s.y,s.z));
-                if (!waitingForSpots) return Action.FINISH;
+                if (!r.loop() && r.evidence!=null && r.evidence.route!=null && !r.readyToFinish()
+                        && !r.evidence.alreadyLooted(r) && r.evidence.required.stream().anyMatch(s->!s.done && b.contains(s.x,s.y,s.z)))
+                    waitingForSpots=b;
+                else return Action.FINISH;
             }
             if (enteringA && r.hasTarget() && (!active || !inB)) return Action.START;
             return Action.NONE;
