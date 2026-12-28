@@ -62,7 +62,7 @@ final class Community {
     private record Ack(String state,Long startedAt) {}
     private record Last(long at,long ready,String alias,String kind) {}
     private record Dungeon(String id,String name,String worldName,String state,Last last,Long warningAt,Long startedAt) {}
-    private record Status(long now,List<Dungeon> dungeons) {}
+    private record Status(long now,List<Dungeon> dungeons,String latestRelease) {}
     private final String alias,endpoint;
     private final Proof proof;
     private static final Base64.Encoder B64=Base64.getUrlEncoder().withoutPadding();
@@ -78,6 +78,7 @@ final class Community {
     private Status snapshot;
     private long receivedNanos;
     private boolean polling, pollFailed;
+    String releaseHint() {return snapshot==null || pollFailed?null:snapshot.latestRelease;}
     record Availability(String label,String detail,int color,String world) {
         Availability(String label,String detail,int color) { this(label,detail,color,""); }
     }

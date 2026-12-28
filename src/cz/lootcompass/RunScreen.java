@@ -292,7 +292,7 @@ final class RunScreen extends Screen {
             case LIMITED -> "Try again in an hour.";
             case CHECKING -> "Looking for a compatible "+UpdateChecker.LOADER+" JAR.";
             default -> installable?"Install on exit or read the release notes.":
-                    found?(JarUpdate.SUPPORTED?"Manual download only. Open View release.":"Update through the CurseForge app."):
+                    found?(JarUpdate.SUPPORTED?"Manual download only. Open View release.":"On GitHub now. CurseForge approval may take longer."):
                             "Only stable releases for this Minecraft version.";
         };
         center(fit(detail,w),61,MUTED);
@@ -303,9 +303,15 @@ final class RunScreen extends Screen {
         center(fit(enabled?"Checks on GateCraft after saving a sharing choice.":"Automatic checks are off.",w),114,MUTED);
         center(fit("GitHub receives no player or run data.",w),128,MUTED);
         boolean offer=installable && !checker.pending() && displayedCheck!=UpdateChecker.State.CHECKING;
-        int col=offer?(w-8)/3:found?half:w;
+        boolean showGithub=found && !JarUpdate.SUPPORTED;
+        int col=offer || showGithub?(w-8)/3:found?half:w;
         btn("Back",0,h-18,col,this::playerHome);
         if (found) btn(JarUpdate.SUPPORTED?"View release":"CurseForge",col+4,h-18,col,()->ConfirmLinkScreen.confirmLinkNow(this,checker.releaseUrl()));
+        if (showGithub) {
+            var release=UpdateChecker.githubRelease(checker.available());
+            tip(btn("GitHub release",2*col+8,h-18,w-2*col-8,()->ConfirmLinkScreen.confirmLinkNow(this,release),Tone.GOLD),
+                    "Open the release page in your browser. This build cannot install updates in-game.");
+        }
         if (offer) btn("Update",2*col+8,h-18,w-2*col-8,()->{confirmDownload=checker.download();init();},Tone.GOLD);
     }
     private void refreshCheckButton() {

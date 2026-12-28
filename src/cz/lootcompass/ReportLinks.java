@@ -22,7 +22,7 @@ public final class ReportLinks {
                 mc.gui.setScreen(RunScreen.forUpdate(mod,version));
         });
         return Component.literal("[Update]").withStyle(s->s.withColor(0xffcd6b).withBold(true).withUnderlined(true)
-                .withClickEvent(link).withHoverEvent(new HoverEvent.ShowText(Component.literal("Review the update before downloading"))));
+                .withClickEvent(link).withHoverEvent(new HoverEvent.ShowText(Component.literal("Review your update options"))));
     }
 
     static Component message(LootCompass mod, String name, Book.Report result) {

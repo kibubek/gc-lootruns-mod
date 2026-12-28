@@ -12,6 +12,7 @@ final class UpdateChecks {
                 """.formatted(version,file);
     }
     static void run() throws Exception {
+        trackerChecks();
         String prefix=Platform.ID+"-";
         String old=release("1.6.1",prefix+"1.6.1+mc26.3");
         String good=release("1.10.0",prefix+"1.10.0+mc26.3");
@@ -47,6 +48,11 @@ final class UpdateChecks {
         assert !UpdateChecker.latest(data,"26.3").installable("26.3");
         assert UpdateChecker.compare("1.10.0","1.9.9")>0;
         assert UpdateChecker.compare("1.6.2","1.6.2")==0;
+        assert UpdateChecker.githubRelease("1.6.10").toString().equals("https://github.com/kibubek/gc-lootruns-mod/releases/tag/v1.6.10");
+        try {
+            UpdateChecker.githubRelease("1.2.3/../test");
+            throw new AssertionError("Invalid browser link accepted");
+        } catch (IllegalArgumentException expected) {}
         try {
             UpdateChecker.releaseUrl("../test");
             throw new AssertionError("Invalid tag accepted");
@@ -113,5 +119,52 @@ final class UpdateChecks {
             Files.deleteIfExists(file.resolveSibling(file.getFileName()+".bak"));
         }
         System.out.println("OK: compatible releases, notice deduplication, offline, cooldowns and saved preferences");
+    }
+    private static void trackerChecks() throws Exception {
+        var clock=new AtomicLong();
+        var game=new LinkedBlockingQueue<Runnable>();
+        String current=release("1.6.9",Platform.ID+"-1.6.9+mc26.3");
+        String next=release("1.6.10",Platform.ID+"-1.6.10+mc26.3");
+        var reply=new AtomicReference<>(new UpdateChecker.Response(200,"["+current+"]"));
+        var checker=new UpdateChecker("1.6.9+mc26.3","26.3",reply::get,clock::get);
+        checker.checkAutomatically(game::add,null);
+        game.poll(5,TimeUnit.SECONDS).run();
+        assert checker.state()==UpdateChecker.State.CURRENT;
+        clock.addAndGet(30_000);
+        for (String bad:new String[]{null,"","1.6.9","1.6.8","v1.6.10","1.6.10-beta","1.6.10/../test",
+                "https://example.org","1.06.10","9999999999.1.0"}) {
+            checker.checkAutomatically(game::add,bad);
+            assert checker.state()==UpdateChecker.State.CURRENT;
+        }
+        // The tracker is ahead of the repository. No notification until a matching file exists.
+        checker.checkAutomatically(game::add,"1.6.10");
+        game.poll(5,TimeUnit.SECONDS).run();
+        assert checker.takeNotice()==null;
+        reply.set(new UpdateChecker.Response(200,"["+next+","+current+"]"));
+        clock.addAndGet(59_999);
+        checker.checkAutomatically(game::add,"1.6.10");
+        assert checker.state()==UpdateChecker.State.CURRENT;
+        clock.incrementAndGet();
+        checker.checkAutomatically(game::add,"1.6.10");
+        game.poll(5,TimeUnit.SECONDS).run();
+        assert "1.6.10".equals(checker.takeNotice()) && checker.takeNotice()==null;
+        // A release for a different version of Minecraft cannot create a prompt or a polling loop.
+        reply.set(new UpdateChecker.Response(200,"["+next+","+release("1.7.0",Platform.ID+"-1.7.0+mc26.4")+"]"));
+        for (int i=0;i<2;i++) {
+            clock.addAndGet(60_000);
+            checker.checkAutomatically(game::add,"1.7.0");
+            game.poll(5,TimeUnit.SECONDS).run();
+            assert checker.takeNotice()==null;
+        }
+        clock.addAndGet(60_000);
+        checker.checkAutomatically(game::add,"1.7.0");
+        assert checker.state()==UpdateChecker.State.AVAILABLE;
+        reply.set(new UpdateChecker.Response(429,null));
+        checker.checkAutomatically(game::add,"1.7.1");
+        game.poll(5,TimeUnit.SECONDS).run();
+        clock.addAndGet(120_000);
+        checker.checkAutomatically(game::add,"1.7.2");
+        assert checker.state()==UpdateChecker.State.LIMITED && game.isEmpty();
+        System.out.println("OK: fast release notices require compatible GitHub assets and respect rate limits");
     }
 }

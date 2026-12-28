@@ -46,6 +46,9 @@ final class UpdateChecker {
     private final Supplier<Response> lookup;
     private final LongSupplier clock;
     private long automaticAt=Long.MIN_VALUE,manualAt=Long.MIN_VALUE;
+    private long hintAt=Long.MIN_VALUE;
+    private String checkedHint;
+    private boolean retryHint;
     private State state=State.IDLE;
     private Download available;
     private String announced;
@@ -108,6 +111,10 @@ final class UpdateChecker {
     static URI releaseUrl(String version) {
         if (!VERSION.matcher(version).matches()) throw new IllegalArgumentException("Invalid release version");
         if (!JarUpdate.SUPPORTED) return URI.create("https://www.curseforge.com/minecraft/mc-mods/gatecraft-loot-runs/files/all");
+        return githubRelease(version);
+    }
+    static URI githubRelease(String version) {
+        if (!VERSION.matcher(version).matches()) throw new IllegalArgumentException("Invalid release version");
         return URI.create("https://github.com/"+REPO+"/releases/tag/v"+version);
     }
     URI releaseUrl() {return releaseUrl(available());}
@@ -147,7 +154,26 @@ final class UpdateChecker {
         return now>=manualAt?0:(int)((manualAt-now+999)/1000);
     }
     void check(Executor game,boolean manual) {
-        if (pending() || state==State.CHECKING || clock.getAsLong()<(manual?manualAt:automaticAt)) return;
+        check(game,manual,null);
+    }
+    // The tracker can request an earlier lookup. Only GitHub can supply a release or a JAR.
+    void checkAutomatically(Executor game,String hint) {
+        check(game,false,hint);
+    }
+    private void check(Executor game,boolean manual,String hint) {
+        if (pending() || state==State.CHECKING) return;
+        long start=clock.getAsLong();
+        if (manual) {
+            if (start<manualAt) return;
+        } else if (start<automaticAt) {
+            if (start<hintAt || hint==null || hint.equals(checkedHint) && !retryHint) return;
+            if (!VERSION.matcher(hint).matches() || !VERSION.matcher(installed).matches() ||
+                    compare(hint,installed)<=0 || available!=null && compare(hint,available.version)<=0) {
+                checkedHint=hint;
+                retryHint=false;
+                return;
+            }
+        }
         state=State.CHECKING;
         CompletableFuture.supplyAsync(()->{
             Response response=lookup.get();
@@ -158,14 +184,20 @@ final class UpdateChecker {
             long now=clock.getAsLong();
             manualAt=now+MINUTE;
             if (error!=null || result==null || (!result.limited && result.candidate==null)) {
-                automaticAt=now+HOUR;
+                hintAt=automaticAt=now+HOUR;
                 state=State.FAILED;
             } else if (result.limited) {
-                manualAt=automaticAt=now+HOUR;
+                hintAt=manualAt=automaticAt=now+HOUR;
                 state=State.LIMITED;
             } else {
                 automaticAt=now+6*HOUR;
                 available=compare(result.candidate.version,installed)>0?result.candidate:null;
+                // A just-published tag can reach the tracker before the GitHub API. Retry once,
+                // then fall back to the normal schedule for incompatible releases.
+                retryHint=hint!=null && !hint.equals(checkedHint) && VERSION.matcher(hint).matches()
+                        && compare(hint,result.candidate.version)>0;
+                checkedHint=hint;
+                hintAt=now+(retryHint?MINUTE:30_000L);
                 state=available!=null?State.AVAILABLE:State.CURRENT;
             }
         },game);

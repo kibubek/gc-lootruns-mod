@@ -160,8 +160,8 @@ public final class LootCompass {
                 .withHoverEvent(new HoverEvent.ShowText(Component.literal(JarUpdate.SUPPORTED?
                         "Open Loot Compass "+version+" on GitHub":"View files on CurseForge"))));
         var message=Component.literal("Loot Compass • ").withColor(0xffcd6b)
-                .append(Component.literal("Version "+version+" is available. ").withColor(0xfff1d0));
-        if (updates.download()!=null && updates.download().installable(updates.minecraft))
+                .append(Component.literal("Version "+version+(JarUpdate.SUPPORTED?" is available. ":" is on GitHub. ")).withColor(0xfff1d0));
+        if (updates.download()!=null && version.equals(updates.available()))
             message.append(ReportLinks.update(this,version)).append(" ");
         return message.append(link);
     }
@@ -611,7 +611,7 @@ public final class LootCompass {
                 if (GateCraftRoutes.isServer(routeServer) && player!=null) player.sendSystemMessage(Component.literal("Loot Compass • "+msg));
             });
             if (autoUpdates() && mc.getCurrentServer()!=null && player!=null && player.tickCount>40 && mc.gui.screen()==null) {
-                updates.check(mc::execute,false);
+                updates.checkAutomatically(mc::execute,community.releaseHint());
                 String version=updates.takeNotice();
                 if (version!=null) player.sendSystemMessage(updateMessage(version));
             }
