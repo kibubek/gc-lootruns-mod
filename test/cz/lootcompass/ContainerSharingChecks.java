@@ -1,11 +1,37 @@
 package cz.lootcompass;
 
 import java.util.*;
+import java.nio.file.Files;
 import cz.lootcompass.Evidence.Observation;
 
 final class ContainerSharingChecks {
-    static void run() {
+    static void run() throws Exception {
         var b=new Book();
+        assert b.needsSharingChoice("Runner") && b.suggestsContents("Runner");
+        assert !b.sharesContents("Runner") && !b.sharesDrops("Runner");
+        var path=Files.createTempFile("chest-choices",".json");
+        try {
+            // A saved pre-1.6.9 choice covers run sharing only.
+            Files.writeString(path,"{\"autoShare\":false,\"shareAlias\":\"Runner\",\"shareDrops\":true}");
+            var old=Book.read(path);
+            assert old.needsSharingChoice("Runner") && old.suggestsContents("Runner");
+            assert !old.sharesContents("Runner") && old.sharesDrops("Runner");
+            assert !old.publishAutomatically("Runner");
+            old.save(path);
+            assert Book.read(path).needsSharingChoice("Runner");
+            for (boolean choice:new boolean[]{true,false}) {
+                old.shareContents=choice;
+                old.save(path);
+                var saved=Book.read(path);
+                assert !saved.needsSharingChoice("Runner");
+                assert saved.suggestsContents("Runner")==choice && saved.sharesContents("Runner")==choice;
+                assert saved.needsSharingChoice("Other") && saved.suggestsContents("Other");
+                assert !saved.sharesContents("Other") && !saved.publishAutomatically("Runner");
+            }
+        } finally {
+            Files.deleteIfExists(path);
+            Files.deleteIfExists(path.resolveSibling(path.getFileName()+".bak"));
+        }
         b.shareAlias="Runner";
         b.autoShare=true;
         b.shareDrops=true;
@@ -38,6 +64,6 @@ final class ContainerSharingChecks {
         }
         status.contents=Collections.nCopies(1537,valid.getFirst());
         assert Community.publicContents(status,false)==null;
-        System.out.println("OK: opt-in container stats, partial vs private, safe labels, quantity and preset bounds");
+        System.out.println("OK: chest stats preselected, migration, saved opt-out, partial vs private, safe labels and bounds");
     }
 }

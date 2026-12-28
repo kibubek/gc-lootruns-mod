@@ -23,7 +23,7 @@ final class SharingScreen extends Screen {
         automatic=mod.suggestedSharing();
         anonymous=mod.anonymousSharing();
         shareDrops=mod.shareDrops();
-        shareContents=mod.shareContents();
+        shareContents=mod.suggestedContents();
         manual=mod.manualReports();
         muted=mod.muteFanfare();
     }
@@ -83,7 +83,7 @@ final class SharingScreen extends Screen {
         containers.setTooltip(Tooltip.create(Component.literal(
                 "Contribute item names, colors, opening and remaining counts and preset spot numbers for chests and barrels. Sent with shared runs and automatically with partial timers. Public totals omit your nickname. Custom names may identify you.")));
         var cancel=addRenderableWidget(new CompassButton(first?"Decide later":"Cancel",x+12,y+192,half,21,this::onClose));
-        if (first) cancel.setTooltip(Tooltip.create(Component.literal("Stay offline. Choose later in J > Settings.")));
+        if (first) cancel.setTooltip(Tooltip.create(Component.literal("Keep existing choices. Chest stats stay off until you save. Review later in J > Settings.")));
         addRenderableWidget(new CompassButton("Save choice",x+w-12-half,y+192,half,21,()->{
             if (mod.chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents)) onClose();
             else failed=true;
@@ -150,7 +150,7 @@ final class SharingScreen extends Screen {
         row(g,53,failed?"Save failed. Try again.":(automatic?"Auto-share":"Confirm")+" time and item count"+what,
                 failed?0xffff887a:WHITE);
         int right=x+w-12-(w-30)/2;
-        g.text(font,"Opened & unlooted items",right,y+113,shareContents?MINT:MUTED,false);
+        g.text(font,"Items on open and close",right,y+113,shareContents?MINT:MUTED,false);
         g.text(font,"Shared + partial runs",right,y+124,shareContents?MINT:MUTED,false);
         heading(g,137,"Dungeon timers",GOLD);
         row(g,148,"Both send run ID, dungeon, start, end and warnings.",WHITE);

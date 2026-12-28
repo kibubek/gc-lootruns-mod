@@ -12,12 +12,15 @@ final class Book {
     int hud;
     boolean showAllPins;
     boolean disableUpdateChecks;
-    boolean manualReports, muteFanfare, anonymousShare, shareDrops, shareContents;
-    Boolean autoShare;
+    boolean manualReports, muteFanfare, anonymousShare, shareDrops;
+    // Missing in older profiles. Preselect it in the form, but wait for Save choice.
+    Boolean autoShare, shareContents;
     String shareAlias;
     boolean choseSharing(String alias) {return autoShare!=null && Objects.equals(shareAlias,alias);}
     boolean sharesDrops(String alias) {return shareDrops && !alias.isEmpty() && choseSharing(alias);}
-    boolean sharesContents(String alias) {return shareContents && !alias.isEmpty() && choseSharing(alias);}
+    boolean needsSharingChoice(String alias) {return !choseSharing(alias) || shareContents==null;}
+    boolean suggestsContents(String alias) {return needsSharingChoice(alias) || Boolean.TRUE.equals(shareContents);}
+    boolean sharesContents(String alias) {return Boolean.TRUE.equals(shareContents) && !alias.isEmpty() && choseSharing(alias);}
     boolean publishAutomatically(String alias) {
         return !alias.isEmpty() && choseSharing(alias) && Boolean.TRUE.equals(autoShare);
     }

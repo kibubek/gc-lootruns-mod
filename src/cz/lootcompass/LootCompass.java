@@ -522,6 +522,7 @@ public final class LootCompass {
     }
     boolean anonymousSharing() {return book.anonymousShare;}
     boolean shareDrops() {return book.sharesDrops(publicAlias());}
+    boolean suggestedContents() {return book.suggestsContents(publicAlias());}
     boolean shareContents() {return book!=null && book.sharesContents(publicAlias());}
     String sharingName(Evidence.Result result) {
         return result.anonymous || (!result.shared && anonymousSharing()) ? "Anonymous" : publicAlias();
@@ -542,7 +543,7 @@ public final class LootCompass {
         Boolean old=book.autoShare;
         String oldAlias=book.shareAlias;
         boolean oldDrops=book.shareDrops;
-        boolean oldContents=book.shareContents;
+        Boolean oldContents=book.shareContents;
         boolean oldManual=manualReports(),oldMuted=muteFanfare(),oldAnonymous=anonymousSharing();
         book.autoShare=automatic;
         book.shareAlias=publicAlias();
@@ -641,7 +642,7 @@ public final class LootCompass {
         guard.tick(mc);
         if (community==null) community=Community.create(mc);
         sync(mc);
-        if (!prompted && book!=null && !book.choseSharing(publicAlias()) && mc.gui.overlay()==null &&
+        if (!prompted && book!=null && book.needsSharingChoice(publicAlias()) && mc.gui.overlay()==null &&
                 (mc.gui.screen() instanceof TitleScreen || (mc.gui.screen()==null && GateCraftRoutes.isServer(routeServer)))) {
             prompted=true;
             mc.gui.setScreen(new SharingScreen(this,mc.gui.screen(),true));
