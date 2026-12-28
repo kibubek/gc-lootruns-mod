@@ -340,6 +340,7 @@ public class Checks {
         RarityChecks.run();
         ObservationTransportChecks.run();
         ScoutChecks.run();
+        BossLootChecks.run();
         ChaosChecks.run();
         presets();
         evidence();

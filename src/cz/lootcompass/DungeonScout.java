@@ -59,6 +59,13 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
         return chunk==null?null:chunk.getBlockState(pos);
     }
     BlockPos bossChest() {return chest;}
+    boolean bossChestAt(ClientLevel level,BlockPos pos) {
+        if (pos.getX()<202 || pos.getX()>207 || pos.getY()<26 || pos.getY()>30 ||
+                pos.getZ()<309 || pos.getZ()>313) return false;
+        // A click can arrive before the first scheduled scan, or after a reset.
+        chest=findReward(level);
+        return pos.equals(chest);
+    }
     BlockPos leverPosition(int number) {return levers[number-1];}
     private static BlockPos findReward(ClientLevel level) {
         // The F3 target is the bar in front of the chest. Confirm a unique

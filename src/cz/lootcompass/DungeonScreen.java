@@ -16,7 +16,7 @@ final class DungeonScreen extends Screen {
     private final ItemStack chest=new ItemStack(Items.CHEST),skull=new ItemStack(Items.WITHER_SKELETON_SKULL);
     private int x,y,w;
     private boolean bridges;
-    private CompassButton witherTab,bridgesTab;
+    private CompassButton witherTab,bridgesTab,bossLoot;
     private Community.Availability status;
     private int refreshTicks;
 
@@ -37,12 +37,20 @@ final class DungeonScreen extends Screen {
         y=(height-HEIGHT)/2;
         witherTab=addRenderableWidget(new CompassButton("Wither Dungeon",x,y,w/2-2,20,()->select(false)));
         bridgesTab=addRenderableWidget(new CompassButton("Blazing Bridges",x+w/2+2,y,w-w/2-2,20,()->select(true)));
+        var records=mod.bossHistory();
+        bossLoot=addRenderableWidget(new CompassButton("Boss loot",x,y+192,78,20,()->{
+            if (!records.isEmpty()) minecraft.gui.setScreen(new BossLootScreen(this,records,0));
+        }));
+        bossLoot.active=!records.isEmpty();
+        bossLoot.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                records.isEmpty()?"Collect an item from the boss chest to start your local history.":"Browse loot from the last ten boss chests.")));
         select(bridges);
         addRenderableWidget(new CompassButton("Back",x+w-64,y+192,64,20,this::onClose));
     }
     private void select(boolean showBridges) {
         bridges=showBridges;
         witherTab.active=bridges;
+        bossLoot.visible=!bridges;
         bridgesTab.active=!bridges;
         refreshStatus();
     }
@@ -151,7 +159,7 @@ final class DungeonScreen extends Screen {
         if (bridges) bridges(g,mod.dungeonStatus(FieldNotes.BRIDGES),mx,my);
         else wither(g,mod.dungeonStatus(FieldNotes.WITHER),mx,my);
         g.fill(x,y+188,x+w,y+189,0xff666666);
-        label(g,2,198,bridges?"Block sightings last 5 min":"Sightings: blocks 5 min, mobs 45 sec",GRAY);
+        label(g,bridges?2:85,198,bridges?"Block sightings last 5 min":"Blocks 5m • Mobs 45s",GRAY);
         super.extractRenderState(g,mx,my,delta);
     }
 }

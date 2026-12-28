@@ -72,6 +72,10 @@ public final class LootCompass {
     private final Set<Room> inDoors=new HashSet<>();
     private int roomGrace;
     private BlockPos pendingChest, pendingOther;
+    private boolean pendingBoss;
+    private ChestMenu bossMenu;
+    private BossLoot bossLoot;
+    private int bossCloseTicks;
     private Route pendingStart;
     private Spot pickupSpot;
     private ChestMenu pickupMenu;
@@ -120,6 +124,11 @@ public final class LootCompass {
         return active;
     }
     public static void containerSynced(ClientPacketListener source,ClientboundContainerSetContentPacket packet) {
+        var client=Minecraft.getInstance();
+        if (client.isSameThread() && client.getConnection()==source && active!=null && active.bossMenu!=null &&
+                client.player==active.player && client.level==active.level && active.player.containerMenu==active.bossMenu &&
+                packet.containerId()==active.bossMenu.containerId && !active.bossLoot.hasStock())
+            active.bossLoot.opened(active.containerItems(active.bossMenu));
         var mod=collecting(source);
         if (mod==null || mod.watching==null || mod.player.containerMenu!=mod.watching ||
                 packet.containerId()!=mod.watching.containerId || !mod.shareContents()) return;
@@ -266,6 +275,7 @@ public final class LootCompass {
         tell("Recording stopped • Spots added "+recorded);
     }
     private void clearPending() {
+        pendingBoss=false;
         pendingStart=null;
         pendingChest=null;
         pendingOther=null;
@@ -273,9 +283,17 @@ public final class LootCompass {
         pendingTicks=0;
     }
     private void observeClick(BlockPos p) {
+        if (bossMenu!=null && player.containerMenu!=bossMenu) closeBossChest();
         clearPending();
         openStandard=null;
         var state=player.level().getBlockState(p);
+        if (player.containerMenu==player.inventoryMenu && scouting() && state.getBlock() instanceof ChestBlock
+                && scout.bossChestAt(Minecraft.getInstance().level,p)) {
+            pendingChest=p.immutable();
+            pendingBoss=true;
+            pendingTicks=60;
+            return;
+        }
         if (running!=null) {
             // A second interaction can make a delayed glowstone reward ambiguous.
             boolean ambiguous=pickupSource!=null && pickupSource.waitingForGlowstone() && glowWindow>0 && !matches(pickupSpot,p);
@@ -318,7 +336,21 @@ public final class LootCompass {
         BlockPos p=pendingChest, other=pendingOther;
         Kind kind=pendingKind;
         Route candidate=pendingStart;
+        boolean reward=pendingBoss;
         clearPending();
+        if (reward) {
+            if (player.containerMenu instanceof ChestMenu menu) {
+                var before=inventory();
+                if (before!=null) {
+                    bossMenu=menu;
+                    bossLoot=new BossLoot(p.getX(),p.getY(),p.getZ(),before);
+                    bossCloseTicks=0;
+                    bossLoot.opened(containerItems(menu));
+                    scout.log.event("Wither Boss chest opened");
+                }
+            }
+            return;
+        }
         if (candidate!=null && running==null && recording==null &&
             player.containerMenu instanceof ChestMenu && chestRoute(p,other)==candidate) {
             zone.selected=zone.routes.indexOf(candidate);
@@ -361,6 +393,26 @@ public final class LootCompass {
             return;
         }
         if (recording!=null) addSpot(recording,p,kind,Trigger.OPEN,true);
+    }
+    private void closeBossChest() {
+        var now=inventory();
+        boolean saved=bossLoot.close(zone,now,containerItems(bossMenu),items);
+        if (running!=null && now!=null) previous=now;
+        bossLoot=null;
+        bossMenu=null;
+        if (saved) {
+            save();
+            scout.log.event("Wither Boss loot recorded, items="+count(zone.bossLoot.loot));
+        } else scout.log.event("Wither Boss chest closed without verified pickups");
+    }
+    private void sampleBossChest() {
+        if (player.containerMenu==bossMenu) {
+            bossLoot.tick();
+            if (!bossLoot.hasStock()) bossLoot.opened(containerItems(bossMenu));
+        } else if (++bossCloseTicks>=2 || player.containerMenu!=player.inventoryMenu) {
+            // Let the server return the carried stack before computing net pickups.
+            closeBossChest();
+        }
     }
     private void checkContents() {
         if (stockMenu!=player.containerMenu) closeStock();
@@ -498,11 +550,24 @@ public final class LootCompass {
         } else if (connected()) submit(result,false,true);
     }
     List<RunHistory.Entry> allHistory() {return RunHistory.all(book,zone);}
+    boolean bossRoute(Route candidate) {
+        return candidate!=null && book.zones.values().stream().anyMatch(z->z.bossLoot==candidate);
+    }
+    List<Report> bossHistory() {
+        return allHistory().stream().filter(entry->bossRoute(entry.route())).map(RunHistory.Entry::report).toList();
+    }
     boolean inHistory(Report selected) {
-        return book.zones.values().stream().flatMap(z->z.routes.stream())
-                .flatMap(r->r.history.stream()).anyMatch(report->report==selected);
+        return book.zones.values().stream().anyMatch(z->(z.bossLoot!=null && z.bossLoot.history.stream().anyMatch(r->r==selected))
+                || z.routes.stream().flatMap(r->r.history.stream()).anyMatch(r->r==selected));
     }
     void showReport(String name,Report report,RunScreen parent) {
+        if ("Wither Boss".equals(name)) {
+            var history=bossHistory();
+            for (int i=0;i<history.size();i++) if (history.get(i)==report) {
+                Minecraft.getInstance().gui.setScreen(new BossLootScreen(parent,history,i));
+                return;
+            }
+        }
         if (report==pendingReport) pendingReport=null;
         Minecraft.getInstance().gui.setScreen(new ReportScreen(name,report,parent,this));
         scout.log.event("Report opened manually");
@@ -638,6 +703,7 @@ public final class LootCompass {
     }
     private void sync(Minecraft mc) {
         if (mc.level == level && mc.player == player) return;
+        if (bossMenu!=null) closeBossChest();
         community.cancelObservations();
         scout.reset();
         if (player!=null) dimensionExit.leave(running,routeServer,dimension,player.connection.getConnection());
@@ -699,7 +765,7 @@ public final class LootCompass {
             community.poll(scout.log,msg->{
                 if (GateCraftRoutes.isServer(routeServer) && player!=null) player.sendSystemMessage(Component.literal("Loot Compass • "+msg));
             });
-            if (autoUpdates() && mc.getCurrentServer()!=null && player!=null && player.tickCount>40 && mc.gui.screen()==null) {
+            if (connected() && autoUpdates() && mc.getCurrentServer()!=null && player!=null && player.tickCount>40 && mc.gui.screen()==null) {
                 updates.checkAutomatically(mc::execute,community.releaseHint());
                 String version=updates.takeNotice();
                 if (version!=null) player.sendSystemMessage(updateMessage(version));
@@ -707,7 +773,7 @@ public final class LootCompass {
         }
         if (saveDelay == 1) flush();
         else if (saveDelay > 1) saveDelay--;
-        if (recording!=null || running!=null || pendingStart!=null) {
+        if (recording!=null || running!=null || pendingStart!=null || pendingBoss) {
             checkContents();
             if (!player.isAlive() || (recording!=null && zone.route()!=recording)) pause();
             else if (pendingChest!=null) {
@@ -715,6 +781,8 @@ public final class LootCompass {
                 else if (--pendingTicks<=0 || mc.gui.screen()!=null) clearPending();
             }
         }
+        boolean trackingReward=bossMenu!=null;
+        if (trackingReward) sampleBossChest();
         Gates.Action action=Gates.Action.NONE;
         if (zone!=null) {
             BlockPos p=player.blockPosition();
@@ -737,7 +805,7 @@ public final class LootCompass {
                 if (advancing && activeRoom!=null) activeRoom.ticks++;
                 if (suppressAuto>0) suppressAuto--;
                 checkZones();
-                sample();
+                if (!trackingReward) sample();
                 if (!busy && activeRoom!=null && !activeRoom.pending()) leave(false);
                 if (action==Gates.Action.FINISH && !busy && running.evidence.alreadyLooted(running)) finishRun();
                 else if (action==Gates.Action.FINISH && running.evidence.route!=null) {

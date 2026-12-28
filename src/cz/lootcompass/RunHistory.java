@@ -25,6 +25,8 @@ final class RunHistory {
             if (pair.getValue()!=current && (scope==null || !scope.equals(world(pair.getKey())))) continue;
             for (Route route:pair.getValue().routes)
                 for (Report report:route.history) runs.add(new Entry(route,report));
+            Route boss=pair.getValue().bossLoot;
+            if (boss!=null) for (Report report:boss.history) runs.add(new Entry(boss,report));
         }
         runs.sort(Comparator.comparingLong((Entry entry)->entry.report().time()).reversed());
         return runs;

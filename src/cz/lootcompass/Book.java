@@ -28,6 +28,8 @@ final class Book {
 
     static final class Zone {
         List<Route> routes = new ArrayList<>();
+        // Automatic only. Never select this as a normal route or send a timer.
+        Route bossLoot;
         Set<String> importedPresets = new LinkedHashSet<>();
         int selected;
         Route route() { return routes.isEmpty() ? null : routes.get(selected); }

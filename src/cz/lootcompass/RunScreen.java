@@ -625,7 +625,7 @@ final class RunScreen extends Screen {
             int y=81+i%rows*21;
             String stamp=STAMP.format(Instant.ofEpochMilli(entry.time()));
             String progress=entry.done()+"/"+entry.total();
-            tip(btn("Report",w-50,y,50,()->mod.showReport(row.route().name,entry,this)),
+            tip(btn(mod.bossRoute(row.route())?"Loot":"Report",w-50,y,50,()->mod.showReport(row.route().name,entry,this)),
                     row.route().name+" • "+stamp+" • "+progress+" spots • "+(entry.alreadyLooted()?"Already looted":LootCompass.itemCount(entry.loot())));
             if (allRuns) {
                 label(fit(row.route().name,routeWidth-9),5,y+5,LIGHT);
