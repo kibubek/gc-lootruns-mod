@@ -23,7 +23,7 @@ final class BossLoot {
 
     // Deposits, merely looking inside and unrelated inventory pickups do not
     // count. A reopened chest has a new baseline, never the previous stock.
-    boolean close(Zone zone,Map<String,Integer> inventory,Map<String,Integer> left,LootItems items) {
+    boolean close(Zone zone,Map<String,Integer> inventory,Map<String,Integer> left,LootItems items,String owner) {
         if (stock==null || inventory==null) return false;
         Map<String,Integer> taken=new LinkedHashMap<>();
         stock.forEach((key,quantity)->{
@@ -44,7 +44,7 @@ final class BossLoot {
         run.loot.putAll(taken);
         items.capture(run);
         taken.forEach((key,count)->run.recordDrop(1,key,count));
-        run.finish();
+        run.finish(false,new BossShare(owner));
         return true;
     }
 }

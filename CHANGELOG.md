@@ -8,7 +8,7 @@ For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or F
 - Wither Dungeon tracks both entry bosses, four levers, the arena barrier, the loot gate and all three known Wither Boss phases. Hover over a lever for its position. The boss chest is optional and its detected coordinates stay local.
 - A confirmed quest kill or an observed loot gate opening as the Furious boss disappears starts a separate four-hour estimate. Arriving at an already open gate leaves the kill time unknown.
 - On GateCraft the mod always sends anonymous dungeon sightings, including outside a run. Run publishing, item details and chest statistics keep their separate settings.
-- **Wither Boss** records items taken from the reward chest as a separate local run. View the last ten pickups in **Wither Dungeon → Boss loot**. There is no automatic report, fanfare or additional chest timer.
+- **Wither Boss** records items taken from the reward chest as a separate run. View the last ten pickups in **Wither Dungeon → Boss loot**. Automatic and manual sharing use your anonymity and item detail settings. The tracker lists shared boss runs and item frequencies separately, with no change to rankings or respawn timers. There is no automatic report or fanfare.
 - Wither Dungeon has 107 active spots. Chest 81 is removed and Chest 99 now comes immediately before Chest 82. Existing reports retain their original labels. Recording skips Ender chests.
 - Run and room reports show the rarest items first, then larger stacks and item names.
 - Adding a waypoint has no default shortcut. Assign one in **Controls → Key Binds → Loot Compass** or use **J → Advanced → + Spot**. Minecraft keeps previously saved bindings.

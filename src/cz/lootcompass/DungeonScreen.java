@@ -39,7 +39,7 @@ final class DungeonScreen extends Screen {
         bridgesTab=addRenderableWidget(new CompassButton("Blazing Bridges",x+w/2+2,y,w-w/2-2,20,()->select(true)));
         var records=mod.bossHistory();
         bossLoot=addRenderableWidget(new CompassButton("Boss loot",x,y+192,78,20,()->{
-            if (!records.isEmpty()) minecraft.gui.setScreen(new BossLootScreen(this,records,0));
+            if (!records.isEmpty()) minecraft.gui.setScreen(new BossLootScreen(mod,this,records,0));
         }));
         bossLoot.active=!records.isEmpty();
         bossLoot.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(

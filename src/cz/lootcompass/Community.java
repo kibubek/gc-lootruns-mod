@@ -125,6 +125,9 @@ final class Community {
             return CompletableFuture.completedFuture("unsupported");
         return send(new Observation("observe",route,trackerNow()-ageMillis,Map.copyOf(signals)));
     }
+    CompletableFuture<String> shareBoss(BossShare.Upload upload) {
+        return send(upload);
+    }
     record Availability(String label,String detail,int color,String world) {
         Availability(String label,String detail,int color) { this(label,detail,color,""); }
     }

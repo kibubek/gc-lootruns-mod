@@ -37,10 +37,13 @@ final class ObservationTransportChecks {
         server.createContext("/api/",exchange->{
             try (exchange) {
                 var path=exchange.getRequestURI().getPath();
+                boolean boss=false;
                 if (exchange.getRequestMethod().equals("POST")) {
                     paths.add(path);
                     var body=new String(exchange.getRequestBody().readAllBytes(),UTF_8);
-                    posts.add(JsonParser.parseString(body).getAsJsonObject());
+                    var message=JsonParser.parseString(body).getAsJsonObject();
+                    posts.add(message);
+                    boss=message.has("payload") && message.get("payload").getAsString().contains("boss-loot");
                 }
                 String json=switch(path) {
                     case "/api/v1/status" -> {
@@ -56,7 +59,7 @@ final class ObservationTransportChecks {
                     }
                     case "/api/v2/challenge" -> "{\"nonce\":\""+"n".repeat(43)+"\"}";
                     case "/api/v2/login" -> "{\"session\":\""+SESSION+"\"}";
-                    case "/api/v2/events" -> "{\"state\":\"observed\"}";
+                    case "/api/v2/events" -> boss?"{\"state\":\"shared\"}":"{\"state\":\"observed\"}";
                     default -> "{}";
                 };
                 byte[] bytes=json.getBytes(UTF_8);
@@ -128,6 +131,21 @@ final class ObservationTransportChecks {
             assert lines.getLast().equals("Upload queued blazing-bridges {g2=bedrock}");
             Objects.requireNonNull(game.poll(10,TimeUnit.SECONDS),"No upload callback").run();
             assert lines.getLast().equals("Upload result blazing-bridges observed");
+            posts.remove(); // The second observation
+            for (boolean detailed:List.of(true,false)) {
+                var boss=new BossShare.Upload("boss-loot","wither-boss",(detailed?"d":"b").repeat(32),NOW,2,true,
+                        detailed?List.of(new Book.Drop(1,"Wither Fragment",2,0xaa55ff)):null);
+                assert "shared".equals(client.shareBoss(boss).get(5,TimeUnit.SECONDS));
+                var envelope=posts.remove();
+                String body=envelope.get("payload").getAsString();
+                var receipt=JsonParser.parseString(body).getAsJsonObject();
+                assert !body.contains("ScoutTest") && receipt.get("anonymous").getAsBoolean();
+                assert receipt.keySet().equals(detailed?Set.of("kind","route","id","at","items","anonymous","drops"):
+                        Set.of("kind","route","id","at","items","anonymous"));
+                assert body.contains("Wither Fragment")==detailed;
+                verify.update(("lootcompass/v2/events/"+SESSION+"/"+envelope.get("seq").getAsLong()+"/"+body).getBytes(UTF_8));
+                assert verify.verify(decoder.decode(envelope.get("signature").getAsString()));
+            }
             log.result(ROUTE,"secret response body");
             assert lines.stream().noneMatch(s->s.contains("secret") || s.contains("ScoutTest") || s.contains(SESSION));
             log.enable(false);

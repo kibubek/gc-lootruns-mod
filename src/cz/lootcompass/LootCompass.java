@@ -396,14 +396,40 @@ public final class LootCompass {
     }
     private void closeBossChest() {
         var now=inventory();
-        boolean saved=bossLoot.close(zone,now,containerItems(bossMenu),items);
+        boolean saved=bossLoot.close(zone,now,containerItems(bossMenu),items,publicAlias());
         if (running!=null && now!=null) previous=now;
         bossLoot=null;
         bossMenu=null;
         if (saved) {
             save();
             scout.log.event("Wither Boss loot recorded, items="+count(zone.bossLoot.loot));
+            if (!failed && connected()) {
+                var pickup=zone.bossLoot.history.getFirst();
+                if (book.publishAutomatically(publicAlias())) shareBoss(pickup,true);
+                else tell("Wither Boss • Saved locally. Share in J → All worlds → Wither Dungeon → Boss loot.");
+            }
         } else scout.log.event("Wither Boss chest closed without verified pickups");
+    }
+    boolean canShareBoss(Report run) {
+        return connected() && run.boss()!=null && run.boss().eligible(run,book,publicAlias(),System.currentTimeMillis());
+    }
+    void shareBoss(Report run,boolean automatic) {
+        if (!canShareBoss(run) || bossHistory().stream().noneMatch(r->r==run)) return;
+        var state=run.boss();
+        var upload=state.prepare(run,book,publicAlias(),System.currentTimeMillis(),automatic);
+        if (upload==null) return;
+        // Persist the receipt and disclosure choice before any request can leave.
+        save();
+        if (failed) {state.error="Save failed";return;}
+        state.busy=true;
+        scout.log.event("Wither Boss loot upload queued");
+        community.shareBoss(upload).whenCompleteAsync((reply,error)->{
+            state.complete(error==null?reply:"offline");
+            scout.log.result("wither-boss",error==null?reply:"offline");
+            save();
+            if (!state.shared && automatic && player!=null && trackerConnected())
+                tell("Wither Boss • Upload failed. Retry in Boss loot.");
+        },community.gameThread());
     }
     private void sampleBossChest() {
         if (player.containerMenu==bossMenu) {
@@ -564,7 +590,7 @@ public final class LootCompass {
         if ("Wither Boss".equals(name)) {
             var history=bossHistory();
             for (int i=0;i<history.size();i++) if (history.get(i)==report) {
-                Minecraft.getInstance().gui.setScreen(new BossLootScreen(parent,history,i));
+                Minecraft.getInstance().gui.setScreen(new BossLootScreen(this,parent,history,i));
                 return;
             }
         }

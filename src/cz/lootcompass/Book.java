@@ -226,25 +226,26 @@ final class Book {
             }
             return true;
         }
-        private void archive(boolean finishedAtEnd,boolean early) {
+        private void archive(boolean finishedAtEnd,boolean early,BossShare boss) {
             int n = done();
             List<RoomResult> details=rooms.stream().filter(r->!finishedAtEnd || r.total()>0 || r.ticks>0 || !r.loot.isEmpty())
                     .map(r->new RoomResult(r.door.name,r.quick,r.done(),r.total(),r.ticks,new LinkedHashMap<>(r.loot))).toList();
             history.add(0, new Report(System.currentTimeMillis(), n, total(), new LinkedHashMap<>(loot),ticks,Map.copyOf(images),details,
                     !finishedAtEnd || evidence==null?null:early?evidence.partial(this):evidence.result(this),List.copyOf(legs),
-                    finishedAtEnd?null:checkpoint(),drops));
+                    finishedAtEnd?null:checkpoint(),drops,boss));
             if (history.size() > HISTORY_LIMIT) history.removeLast();
         }
         void finish() {finish(false);}
-        void finish(boolean early) {
+        void finish(boolean early) {finish(early,null);}
+        void finish(boolean early,BossShare boss) {
             if (!finished) {
                 if (evidence!=null || !legs.isEmpty()) visit(early?"Ended early":"Finish");
-                archive(true,early);
+                archive(true,early,boss);
             }
             finished=true;
         }
         void reset() {
-            if (hasProgress()) archive(false,false);
+            if (hasProgress()) archive(false,false,null);
             finished=false;
             ticks=0;
             legs.clear();
@@ -333,7 +334,10 @@ final class Book {
     record Checkpoint(List<String> layout,String marks,long trailOffset) {}
     // 0 is an uncertain source. Scores use only the preset's original one-based spot numbers.
     record Drop(int spot,String name,int count,int color) {}
-    record Report(long time, int done, int total, Map<String,Integer> loot,long ticks,Map<String,Appearance> images,List<RoomResult> rooms,Evidence.Result status,List<Leg> legs,Checkpoint checkpoint,List<Drop> drops) {
+    record Report(long time, int done, int total, Map<String,Integer> loot,long ticks,Map<String,Appearance> images,List<RoomResult> rooms,Evidence.Result status,List<Leg> legs,Checkpoint checkpoint,List<Drop> drops,BossShare boss) {
+        Report(long time,int done,int total,Map<String,Integer> loot,long ticks,Map<String,Appearance> images,List<RoomResult> rooms,Evidence.Result status,List<Leg> legs,Checkpoint checkpoint,List<Drop> drops) {
+            this(time,done,total,loot,ticks,images,rooms,status,legs,checkpoint,drops,null);
+        }
         Report(long time,int done,int total,Map<String,Integer> loot,long ticks,Map<String,Appearance> images,List<RoomResult> rooms,Evidence.Result status,List<Leg> legs,Checkpoint checkpoint) {
             this(time,done,total,loot,ticks,images,rooms,status,legs,checkpoint,List.of());
         }

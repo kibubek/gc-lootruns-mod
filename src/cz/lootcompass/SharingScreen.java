@@ -61,7 +61,7 @@ final class SharingScreen extends Screen {
         int half=(w-12)/2;
         auto=addRenderableWidget(new CompassButton("Automatic",x+4,y+108,half,20,()->select(true)));
         ask=addRenderableWidget(new CompassButton("Ask each run",x+w-4-half,y+108,half,20,()->select(false)));
-        var runInfo=Tooltip.create(Component.literal("Public runs include a run ID, dungeon, start and end times, item count and warnings. Timers use spot numbers, pickup times and misses."));
+        var runInfo=Tooltip.create(Component.literal("Also applies to Wither Boss pickups. In Ask each run mode, open Boss loot to share manually. Regular timers use spot numbers, pickup times and misses."));
         auto.setTooltip(runInfo);
         ask.setTooltip(runInfo);
         select(automatic);
@@ -78,7 +78,7 @@ final class SharingScreen extends Screen {
         }));
         details.choose(shareDrops);
         details.setTooltip(Tooltip.create(Component.literal(
-                "Publish item names, colors, quantities and spot numbers with named or anonymous runs. Custom names may identify you. Your inventory, item models and coordinates stay local.")));
+                "Share item names, colors and quantities on regular runs and Boss Loot, including anonymous runs. When off, Boss Loot shows only totals. Custom names may identify you.")));
         containers=addRenderableWidget(new CompassButton("Share chest stats",x+4,y+154,first?w-8:half,20,()->{
             shareContents=!shareContents;
             containers.choose(shareContents);
