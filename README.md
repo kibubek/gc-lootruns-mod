@@ -188,7 +188,7 @@ Deselected spots that belonged to this room return to the route as individual sp
 4. To add spots to an existing room during recording, use **J → Rooms → REC** on its row. Reopening an unassigned container or right-clicking an unassigned glowstone spot while recording a room adds that spot to the room. Already grouped spots stay where they are.
 5. Close the container and press **J → Stop**. Rename a room via **Rooms → Edit**. Use **Start** to begin a manual run, **Resume** to continue, or **New run** after finishing. For Copper Dungeon and the four chest routes in Chaosphere, open any recorded chest to start. For Pale Cave, walk into the start zone.
 
-The mod looks for a standard chest inventory within about three seconds of clicking a barrel or chest. It records double chests once, regardless of which half you open. Reopening a saved barrel leaves one entry. A server object that opens a different kind of interface may need **N** or **+ Spot**. The client checks synchronized contents and watches for inventory gains. It cannot verify the server’s loot ownership.
+The mod looks for a standard chest inventory within about three seconds of clicking a barrel or chest. It records double chests once, regardless of which half you open. Reopening a saved barrel leaves one entry. For a server object that opens a different interface, use **J → Advanced → + Spot**. The client checks synchronized contents and watches for inventory gains. It cannot verify the server’s loot ownership.
 
 Recording and running are separate. Recording adds spots. A run activates markers, completion checks and loot tracking. Changing dimensions during an active run on the same connection ends it early and saves a report for the original route. Only loot from the previous world counts. Pause the run first if you want to resume it later. Death in the same dimension or a disconnect pauses the run. Changing worlds stops recording.
 
@@ -215,10 +215,10 @@ The entrance uses a 5×5×3 zone around the block at your feet. On routes with r
 | **End** | Review and confirm an early end. |
 | **J** | Select a route, check timers or manage your run. In **Advanced**, click the route name to rename or delete it. |
 | **H** | Start or end a room while recording. Enter or leave a room during a run. Open Rooms while idle with a selected route. |
-| **N** | Add the targeted block or your current position. |
+| **Unbound** | Add the targeted block or your current position. |
 | **V** | Check off the nearest spot within six blocks, enter a nearby room or confirm the active Quick room. |
 
-Rebind keys in Minecraft's controls under **Loot Compass**. Use **HUD** under **Advanced → Spots** to move the arrow. Use the mouse wheel or page buttons for longer lists.
+Rebind keys in Minecraft's controls under **Loot Compass**. If Minecraft saved **N** for **Add the targeted block or current position** before the update, select that binding and press **Esc** to clear it. Use **HUD** under **Advanced → Spots** to move the arrow. Use the mouse wheel or page buttons for longer lists.
 
 Use **J → Advanced → + Spot** for manual coordinates. Use **…** on a spot to edit its name, location or trigger, or delete it. You can also use its checkbox to correct a Detailed or standalone spot from a distance.
 

@@ -86,7 +86,7 @@ public final class LootCompass {
         try { book = Book.read(file); }
         catch (Exception e) { e.printStackTrace(); }
         menu = key("menu", InputConstants.KEY_J,category);
-        add = key("add", InputConstants.KEY_N,category);
+        add = key("add", InputConstants.UNKNOWN.getValue(),category);
         done = key("done", InputConstants.KEY_V,category);
         roomKey = key("room", InputConstants.KEY_H,category);
         pauseKey = key("pause",InputConstants.KEY_PAUSE,category);

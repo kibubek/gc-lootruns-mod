@@ -9,6 +9,7 @@ For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or F
 - **Share observations** asks for a saved choice before sending anonymous status updates, including outside a run. You can turn it off independently of leaderboard and chest sharing.
 - Wither Dungeon has 107 active spots. Chest 81 is removed and Chest 99 now comes immediately before Chest 82. Existing reports retain their original labels. Recording skips Ender chests.
 - Run and room reports show the rarest items first, then larger stacks and item names.
+- Adding a waypoint has no default shortcut. Assign one in **Controls → Key Binds → Loot Compass** or use **J → Advanced → + Spot**. Minecraft keeps previously saved bindings.
 
 ## 1.6.9
 
