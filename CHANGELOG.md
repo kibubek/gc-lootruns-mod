@@ -2,6 +2,8 @@
 
 For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or Forge.
 
+- **J → Settings → Share chest stats** is an optional contribution to the dungeon materials view. A chest or barrel contributes its opening quantity once per run. Reopening updates the remaining quantity on close. The option starts off.
+- Dungeon cards show the percentage of preset spots with confirmed pickups for partial runs. The card clears partial progress when its reset estimate expires. The original run stays in Activity.
 - New releases can trigger an early update check while you play on GateCraft. The mod verifies that GitHub has a compatible file for your loader and Minecraft version before showing a local message.
 - On CurseForge builds, **[Update]** opens the choice of the GitHub release page or CurseForge files while approval is pending. GitHub builds still offer installation on exit after confirmation.
 - **J → Updates → Auto checks** controls early and scheduled checks. Manual checks remain available.

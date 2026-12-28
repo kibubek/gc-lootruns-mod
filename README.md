@@ -97,6 +97,12 @@ The checker reads the 30 most recent [GitHub releases](https://github.com/kibube
 
 ## Community timers and leaderboards
 
+Select **Materials** for a dungeon on the tracker to see all-time quantities by item name and rarity color. **Picked up** includes public clears, including anonymous and imported runs. **Unknown** combines shared item totals with no breakdown. A private timer has no item count. The percentage on a partial run is the share of the original preset spots with confirmed pickups, regardless of how many items the runner collected. After the last estimated reset, earlier partial progress is only shown in Activity.
+
+**J → Settings → Share chest stats** starts off. Enable it separately to contribute **On open** and **Unlooted loot** on supported trackers. It records display names, colors, quantities and preset spot numbers for opened chests and barrels. It sends these observations with public clears and automatically with eligible partial timers, even in **Ask each run** mode. A private full clear doesn't send them. Custom names may identify you. Neither your inventory slots nor item models are included.
+
+Each preset container counts once per run. The first synchronized stock sets the original quantity. Reopening updates the amount left when you close it, up to that original quantity. Deposits with the same name and color can affect the estimate. The mod skips unverified openings. Other players can change a container too. Compare the columns with care because different runs may contribute to each. A dash means no data, and zero means no recorded items remained.
+
 Visit [the tracker](https://gatecraft.chillenzie.cz/) without an account. Use a signed-in Minecraft Java account to contribute. No manual key is required. The first launch asks how to share. **Decide later** stays offline until you save a choice.
 
 ![The GateCraft dungeon tracker shows sample respawn timers, a partial run with four unlooted spots and filters for each world.](docs/screenshots/tracker.png)
