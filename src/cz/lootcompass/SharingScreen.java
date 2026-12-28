@@ -11,9 +11,9 @@ final class SharingScreen extends Screen {
     private final LootCompass mod;
     private final Screen previous;
     private final boolean first;
-    private boolean automatic,failed,manual,muted,anonymous,shareDrops,shareContents;
+    private boolean automatic,failed,manual,muted,anonymous,shareDrops,shareContents,shareObservations;
     private int x,y,w;
-    private CompassButton auto,ask,reports,fanfare,privacy,details,containers;
+    private CompassButton auto,ask,reports,fanfare,privacy,details,containers,observations;
 
     SharingScreen(LootCompass mod,Screen previous,boolean first) {
         super(Component.literal(first?"Loot Compass • GateCraft sharing":"Loot Compass • Settings"));
@@ -24,6 +24,7 @@ final class SharingScreen extends Screen {
         anonymous=mod.anonymousSharing();
         shareDrops=mod.shareDrops();
         shareContents=mod.suggestedContents();
+        shareObservations=mod.suggestedObservations();
         manual=mod.manualReports();
         muted=mod.muteFanfare();
     }
@@ -82,10 +83,17 @@ final class SharingScreen extends Screen {
         containers.choose(shareContents);
         containers.setTooltip(Tooltip.create(Component.literal(
                 "Contribute item names, colors, opening and remaining counts and preset spot numbers for chests and barrels. Sent with shared runs and automatically with partial timers. Public totals omit your nickname. Custom names may identify you.")));
+        observations=addRenderableWidget(new CompassButton("Share observations",x+w-12-half,y+112,half,20,()->{
+            shareObservations=!shareObservations;
+            observations.choose(shareObservations);
+        }));
+        observations.choose(shareObservations);
+        observations.setTooltip(Tooltip.create(Component.literal(
+                "Automatically share Blazing Bridges block states and Wither Dungeon gate, lever and boss status, even outside runs. The tracker verifies your account and publishes the dungeon, marker, status and time without your name. Coordinates and chat stay local.")));
         var cancel=addRenderableWidget(new CompassButton(first?"Decide later":"Cancel",x+12,y+192,half,21,this::onClose));
-        if (first) cancel.setTooltip(Tooltip.create(Component.literal("Keep existing choices. Chest stats stay off until you save. Review later in J > Settings.")));
+        if (first) cancel.setTooltip(Tooltip.create(Component.literal("Keep existing choices. New sharing options stay off until you save. Review later in J > Settings.")));
         addRenderableWidget(new CompassButton("Save choice",x+w-12-half,y+192,half,21,()->{
-            if (mod.chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents)) onClose();
+            if (mod.chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents,shareObservations)) onClose();
             else failed=true;
         },Tone.GOLD));
     }
@@ -149,10 +157,8 @@ final class SharingScreen extends Screen {
         String what=anonymous?" as Anonymous.":" with your name.";
         row(g,53,failed?"Save failed. Try again.":(automatic?"Auto-share":"Confirm")+" time and item count"+what,
                 failed?0xffff887a:WHITE);
-        int right=x+w-12-(w-30)/2;
-        g.text(font,"Items on open and close",right,y+113,shareContents?MINT:MUTED,false);
-        g.text(font,"Shared + partial runs",right,y+124,shareContents?MINT:MUTED,false);
-        heading(g,137,"Dungeon timers",GOLD);
+        row(g,137,shareObservations?"Auto-share unnamed block & boss data outside runs."
+                :"Block and boss observations stay local.",shareObservations?MINT:MUTED);
         row(g,148,"Both send run ID, dungeon, start, end and warnings.",WHITE);
         row(g,159,"Timers use spot numbers, pickup times and misses.",WHITE);
         row(g,170,"Inferno and Mining starts are public and unnamed.",GOLD);

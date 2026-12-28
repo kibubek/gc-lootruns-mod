@@ -13,14 +13,16 @@ final class Book {
     boolean showAllPins;
     boolean disableUpdateChecks;
     boolean manualReports, muteFanfare, anonymousShare, shareDrops;
-    // Missing in older profiles. Preselect it in the form, but wait for Save choice.
-    Boolean autoShare, shareContents;
+    // Missing choices are preselected in the form only. Sharing waits for Save choice.
+    Boolean autoShare, shareContents, shareObservations;
     String shareAlias;
     boolean choseSharing(String alias) {return autoShare!=null && Objects.equals(shareAlias,alias);}
     boolean sharesDrops(String alias) {return shareDrops && !alias.isEmpty() && choseSharing(alias);}
-    boolean needsSharingChoice(String alias) {return !choseSharing(alias) || shareContents==null;}
-    boolean suggestsContents(String alias) {return needsSharingChoice(alias) || Boolean.TRUE.equals(shareContents);}
+    boolean needsSharingChoice(String alias) {return !choseSharing(alias) || shareContents==null || shareObservations==null;}
+    boolean suggestsContents(String alias) {return !choseSharing(alias) || !Boolean.FALSE.equals(shareContents);}
     boolean sharesContents(String alias) {return Boolean.TRUE.equals(shareContents) && !alias.isEmpty() && choseSharing(alias);}
+    boolean suggestsObservations(String alias) {return !choseSharing(alias) || !Boolean.FALSE.equals(shareObservations);}
+    boolean sharesObservations(String alias) {return Boolean.TRUE.equals(shareObservations) && !alias.isEmpty() && choseSharing(alias);}
     boolean publishAutomatically(String alias) {
         return !alias.isEmpty() && choseSharing(alias) && Boolean.TRUE.equals(autoShare);
     }

@@ -263,7 +263,7 @@ public final class LootCompass {
         }
         if (recording!=null && state.is(Blocks.GLOWSTONE)) {
             addSpot(recording,p,Kind.GLOW,Trigger.ENTRY,true);
-        } else if (state.is(Blocks.BARREL) || state.getBlock() instanceof AbstractChestBlock<?>) {
+        } else if (!state.is(Blocks.ENDER_CHEST) && (state.is(Blocks.BARREL) || state.getBlock() instanceof AbstractChestBlock<?>)) {
             // A click alone does not prove a chest opened. Wait for a new chest menu.
             if (player.containerMenu!=player.inventoryMenu) return;
             pendingChest=p.immutable();
@@ -523,6 +523,8 @@ public final class LootCompass {
     boolean anonymousSharing() {return book.anonymousShare;}
     boolean shareDrops() {return book.sharesDrops(publicAlias());}
     boolean suggestedContents() {return book.suggestsContents(publicAlias());}
+    boolean suggestedObservations() {return book.suggestsObservations(publicAlias());}
+    boolean shareObservations() {return book!=null && book.sharesObservations(publicAlias());}
     boolean shareContents() {return book!=null && book.sharesContents(publicAlias());}
     String sharingName(Evidence.Result result) {
         return result.anonymous || (!result.shared && anonymousSharing()) ? "Anonymous" : publicAlias();
@@ -540,16 +542,21 @@ public final class LootCompass {
         return chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents());
     }
     boolean chooseSharing(boolean automatic,boolean manual,boolean muted,boolean anonymous,boolean shareDrops,boolean shareContents) {
+        return chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents,shareObservations());
+    }
+    boolean chooseSharing(boolean automatic,boolean manual,boolean muted,boolean anonymous,boolean shareDrops,boolean shareContents,boolean observations) {
         Boolean old=book.autoShare;
         String oldAlias=book.shareAlias;
         boolean oldDrops=book.shareDrops;
         Boolean oldContents=book.shareContents;
+        Boolean oldObservations=book.shareObservations;
         boolean oldManual=manualReports(),oldMuted=muteFanfare(),oldAnonymous=anonymousSharing();
         book.autoShare=automatic;
         book.shareAlias=publicAlias();
         book.anonymousShare=anonymous;
         book.shareDrops=shareDrops;
         book.shareContents=shareContents;
+        book.shareObservations=observations;
         book.manualReports=manual;
         book.muteFanfare=muted;
         save();
@@ -558,6 +565,7 @@ public final class LootCompass {
             book.anonymousShare=oldAnonymous;
             book.shareDrops=oldDrops;
             book.shareContents=oldContents;
+            book.shareObservations=oldObservations;
             book.manualReports=oldManual;book.muteFanfare=oldMuted;
         } else {
             if (manual) pendingReport=null;

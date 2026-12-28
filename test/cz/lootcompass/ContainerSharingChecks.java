@@ -8,6 +8,7 @@ final class ContainerSharingChecks {
     static void run() throws Exception {
         var b=new Book();
         assert b.needsSharingChoice("Runner") && b.suggestsContents("Runner");
+        assert b.suggestsObservations("Runner") && !b.sharesObservations("Runner");
         assert !b.sharesContents("Runner") && !b.sharesDrops("Runner");
         var path=Files.createTempFile("chest-choices",".json");
         try {
@@ -21,9 +22,22 @@ final class ContainerSharingChecks {
             assert Book.read(path).needsSharingChoice("Runner");
             for (boolean choice:new boolean[]{true,false}) {
                 old.shareContents=choice;
+                old.shareObservations=null;
+                old.save(path);
+                // A 1.6.9 profile still needs a decision about passive sightings.
+                var previous=Book.read(path);
+                assert previous.needsSharingChoice("Runner") && previous.suggestsObservations("Runner");
+                assert !previous.sharesObservations("Runner") && previous.suggestsContents("Runner")==choice;
+                assert previous.sharesContents("Runner")==choice && previous.sharesDrops("Runner");
+                old.shareObservations=!choice;
                 old.save(path);
                 var saved=Book.read(path);
                 assert !saved.needsSharingChoice("Runner");
+                assert saved.suggestsObservations("Runner")!=choice && saved.sharesObservations("Runner")!=choice;
+                assert !saved.sharesObservations("Other") && saved.suggestsObservations("Other");
+                saved.shareAlias="";
+                assert !saved.sharesObservations("");
+                saved.shareAlias="Runner";
                 assert saved.suggestsContents("Runner")==choice && saved.sharesContents("Runner")==choice;
                 assert saved.needsSharingChoice("Other") && saved.suggestsContents("Other");
                 assert !saved.sharesContents("Other") && !saved.publishAutomatically("Runner");
@@ -64,6 +78,6 @@ final class ContainerSharingChecks {
         }
         status.contents=Collections.nCopies(1537,valid.getFirst());
         assert Community.publicContents(status,false)==null;
-        System.out.println("OK: chest stats preselected, migration, saved opt-out, partial vs private, safe labels and bounds");
+        System.out.println("OK: independent chest stats and observation choices, migration, saved opt-out, partial vs private, safe labels and bounds");
     }
 }
