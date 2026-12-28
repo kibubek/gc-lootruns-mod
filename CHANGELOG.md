@@ -1,6 +1,15 @@
-# Loot Compass 1.6.9 · GateCraft Loot runs
+# Loot Compass 1.6.10 · GateCraft Loot runs
 
 For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or Forge.
+
+- Open **J → All worlds → Dungeon status** to check Blazing Bridges and Wither Dungeon without starting a run.
+- Blazing Bridges tracks glowstone and bedrock at the 20 preset blocks in loaded chunks. A new sighting can announce returning glowstone. Pickup timers remain separate.
+- Wither Dungeon tracks Witherflame, Lavafang, the first gate, four levers and the custom Wither Boss. Only a confirmed kill starts a separate four-hour estimate.
+- **Share observations** asks for a saved choice before sending anonymous status updates, including outside a run. You can turn it off independently of leaderboard and chest sharing.
+- Wither Dungeon has 107 active spots. Chest 81 is removed and Chest 99 now comes immediately before Chest 82. Existing reports retain their original labels. Recording skips Ender chests.
+- Run and room reports show the rarest items first, then larger stacks and item names.
+
+## 1.6.9
 
 - **Copper Dungeon** in Mining starts when you open any of its seven chests. The tracker can show an anonymous start for up to two minutes.
 - **Pale Cave** in Chaosphere has nine barrels. Select it in **J**, enter the zone at `-77, 82, -236` and return there to finish. Starts stay private.

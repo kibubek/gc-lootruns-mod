@@ -11,6 +11,8 @@
 
 ## Pick your loader
 
+This branch previews **1.6.10**. The download links below point to the last published version. Community observations require the matching tracker update.
+
 Use Minecraft Java 26.3 with Java 25. Download **one JAR** for the loader in your Minecraft instance. Close Minecraft, replace any older Loot Compass JAR in the instance's `mods` folder, then launch the game. Press **J** on GateCraft to see your routes.
 
 | Loader | Download for 1.6.9 | Tested with |
@@ -25,7 +27,7 @@ All three builds are client-side and use the same routes, key bindings, reports 
 
 This unofficial, 100% AI-generated project is made for the GateCraft community and distributed under the MIT License in `resources/LICENSE`.
 
-Join GateCraft and enter the dimension `minecraft:world_inferno_2`. Press **J** and click the row for **Blazing Bridges** (20 glowstone zones) or **Wither dungeon** (64 barrels, 44 chests, 9 rooms and a finish point). Pick **Start** when ready. The Wither route has 108 active spots, including 12 outside the rooms. Chests 8 and 12 have been removed. Chest 101 is temporarily disabled while it has no loot. Its saved settings are kept for a future fix. The remaining labels keep their original numbers. A complete older preset upgrades when you enter Inferno. Previous reports are preserved.
+Join GateCraft and enter the dimension `minecraft:world_inferno_2`. Press **J** and select **Blazing Bridges** (20 glowstone zones) or **Wither dungeon** (64 barrels, 43 chests, 9 rooms and a finish point). Pick **Start** when ready. The Wither route has 107 active spots, including 11 outside the rooms. It skips Chests 8, 12 and 81. Visit Chest 99 immediately before Chest 82. Chest 101 remains temporarily disabled while it has no loot. Its saved settings are kept for a future fix. The remaining labels keep their original numbers. A complete older preset upgrades when you enter Inferno. Previous reports are preserved.
 
 **Blazing Bridges** drops items on the ground. Right-click each glowstone, then walk over the drops before you finish the run. The mod watches for new stacks within three blocks of the clicked glowstone for 2.5 seconds and follows them for up to a minute while the run is active. It matches your pickups with inventory gains, even if you collect several stacks at different times. The first matched pickup sets the spot’s timer. The report shows how many preset spots had tracked loot. A checkmark alone records a visit.
 
@@ -100,6 +102,18 @@ Starting with 1.6.9, the tracker's regular 30-second status response can also in
 
 The checker reads the 30 most recent [GitHub releases](https://github.com/kibubek/gc-lootruns-mod/releases) and looks for a stable JAR matching both your mod loader and your exact Minecraft version. It skips previews and sends no Minecraft name, UUID, credentials, routes or loot to GitHub. If a check fails, you can keep playing and see its status in **Updates**.
 
+## Check a dungeon without starting a run
+
+Open **J → All worlds → Dungeon status**. In GateCraft's Inferno, the client checks blocks already loaded by Minecraft. Two matching samples confirm a block. A missing chunk or unrecognised block supplies no evidence. Scouting leaves your checklist, leaderboard score and chest timers unchanged.
+
+* **Blazing Bridges** shows each of the 20 preset blocks. Glowstone suggests available loot, bedrock suggests a pickup and gray means unknown. The percentage is the share of all 20 points seen as glowstone. A new bedrock-to-glowstone sighting can trigger a local chat notice. The two-hour pickup estimate remains independent.
+* **Wither Dungeon** shows Witherflame, Lavafang, the first gate and the four levers. A reported tally such as 1/2 or 3/4 does not identify an unseen boss or switch. Three lever positions are known. The remaining one requires a unique lever in the loaded area around its waypoint.
+* **Wither Boss** uses named boss bars and nearby named mobs. Four active switches indicate that a spawn is expected. An incoming Wither's Downfall completion message backed by a recent boss sighting or 4/4 activation starts the four-hour estimate. An open gate, a phase change or a missing boss cannot start it. A player without the quest may miss that confirmation. A new sighting can supersede the estimate.
+
+Block and progress sightings last five minutes. Live mob sightings last 45 seconds. You can see your own readings locally. **Share observations** is preselected for review in **J → Settings**. Select **Save choice** to confirm or uncheck it to keep your sightings local. **Decide later** leaves new observation sharing off. This setting is independent of reports and chest stats.
+
+When enabled, sightings are signed and sent automatically even outside runs. The event carries only a dungeon ID, timestamp and predefined marker states. The tracker verifies your account and publishes combined readings without a player name. Chat text, coordinates, entity IDs and inventory contents stay out of these events.
+
 ## Community timers and leaderboards
 
 Select **Materials** for a dungeon on the tracker to see all-time quantities by item name and rarity color. **Picked up** includes public clears, including anonymous and imported runs. **Unknown** combines shared item totals with no breakdown. A private timer has no item count. The percentage on a partial run is the share of the original preset spots with confirmed pickups, regardless of how many items the runner collected. After the last estimated reset, earlier partial progress is only shown in Activity.
@@ -168,7 +182,7 @@ Deselected spots that belonged to this room return to the route as individual sp
 ## Record a new route or add to one
 
 1. Press **J → Advanced → + New route** or **+ Route**, enter the route name and choose **Save and record**. For an existing route, pause navigation and select **J → Advanced → Record**.
-2. Open barrels and chests. Right-click glowstone. Each new spot is saved immediately, even outside a room. The recording panel tracks the number added.
+2. Open barrels and chests. Recording skips Ender chests. Right-click glowstone. Each new spot is saved immediately, even outside a room. The recording panel tracks the number added.
 3. At a doorway, press **H**. Your current position becomes the entrance to a new Detailed room. Record the containers and glowstone inside. Press **H** again to end the room. Recording continues for the rest of the route.
 4. To add spots to an existing room during recording, use **J → Rooms → REC** on its row. Reopening an unassigned container or right-clicking an unassigned glowstone spot while recording a room adds that spot to the room. Already grouped spots stay where they are.
 5. Close the container and press **J → Stop**. Rename a room via **Rooms → Edit**. Use **Start** to begin a manual run, **Resume** to continue, or **New run** after finishing. For Copper Dungeon and the four chest routes in Chaosphere, open any recorded chest to start. For Pale Cave, walk into the start zone.
@@ -255,6 +269,8 @@ Multiplayer continues in the background. Click the parchment to skip the animati
 - The timer counts active game ticks. Room loot is attributed to the active room, with about a second of grace after completion for delayed items. Items collected between rooms can appear only in the overall total. Grouping a route later cannot reconstruct historical room loot.
 
 ### Custom items and rarity
+
+Reports and room breakdowns list Mythic, Legendary, Epic, Rare, Uncommon and Common items in that order. Ties use descending quantity and then the item name. Recognised English or Czech tier labels take priority, followed by known glow colors and Minecraft rarity.
 
 Minecraft renders the saved item sample, including custom models, colors and enchantment effects. Keep the corresponding resource pack loaded. Hover over the icon for the in-game tooltip. Items recorded before 1.3 may show a basic icon. The glow uses recognizable rarity text in the tooltip, the dominant name color or the game's rarity color. Rarity encoded only in a texture may be missed.
 
