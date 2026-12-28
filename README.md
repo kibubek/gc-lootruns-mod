@@ -13,11 +13,11 @@
 
 Use Minecraft Java 26.3 with Java 25. Download **one JAR** for the loader in your Minecraft instance. Close Minecraft, replace any older Loot Compass JAR in the instance's `mods` folder, then launch the game. Press **J** on GateCraft to see your routes.
 
-| Loader | Download for 1.6.8 | Tested with |
+| Loader | Download for 1.6.9 | Tested with |
 | --- | --- | --- |
-| Fabric | [Fabric JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.8/lootcompass-fabric-1.6.8+mc26.3.jar) | Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3 |
-| NeoForge | [NeoForge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.8/lootcompass-neoforge-1.6.8+mc26.3.jar) | NeoForge 26.3.0.119 |
-| Forge | [Forge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.8/lootcompass-forge-1.6.8+mc26.3.jar) | Forge 66.1.13 |
+| Fabric | [Fabric JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.9/lootcompass-fabric-1.6.9+mc26.3.jar) | Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3 |
+| NeoForge | [NeoForge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.9/lootcompass-neoforge-1.6.9+mc26.3.jar) | NeoForge 26.3.0.119 |
+| Forge | [Forge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.9/lootcompass-forge-1.6.9+mc26.3.jar) | Forge 66.1.13 |
 
 All three builds are client-side and use the same routes, key bindings, reports and web tracker. You move and open containers yourself. No server installation is needed. Fabric API is only required for the Fabric build.
 
@@ -31,7 +31,7 @@ Join GateCraft and enter the dimension `minecraft:world_inferno_2`. Press **J** 
 
 In **Chaosphere** (`minecraft:world_chaos`), open **any recorded chest** in **Enderia** (10 chests), **Marshes of Oblivion** (46 chests), **Skeledar** (15 chests) or **Chaos Maze** (45 chests). The first chest you open starts the matching route and counts toward its progress, even if a different route is selected. Opening another chest in the same run never restarts it. There are no gates on these four presets. Open all the remaining chests in any order and close the final one to finish. A click without an opened container, an unrelated chest, recording mode or another active run cannot trigger this start. If you pause, use **Resume** to continue or **Reset** to arm a new attempt.
 
-**Pale Cave** in Chaosphere and **Copper Dungeon** in Mining are included in the 1.6.9 preview.
+**Pale Cave** in Chaosphere and **Copper Dungeon** in Mining are available from 1.6.9.
 
 - **Pale Cave** · Select the route in **J** and enter the start zone at `-77, 82, -236`. Visit the nine barrels, then return to the same zone to finish. Returning early also ends the attempt. The tracker keeps starts private in Chaosphere.
 - **Copper Dungeon** · In **Mining** (`minecraft:world_mines`), open any of the seven route chests to start. That chest counts immediately. Close the last chest to finish. There is no separate start or finish zone.
