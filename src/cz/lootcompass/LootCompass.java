@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
 import net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -41,6 +42,7 @@ public final class LootCompass {
     final UpdateChecker updates=new UpdateChecker(Platform.versionOf("lootcompass"),Platform.versionOf("minecraft"));
     private boolean prompted;
     private ChestMenu watching;
+    private ChestMenu stockMenu;
     private Evidence.ContainerCheck contents;
     private Spot watchedSpot;
     private Book book;
@@ -98,6 +100,27 @@ public final class LootCompass {
         if (!mc.isSameThread() || active==null || active.running==null || mc.getConnection()!=source ||
                 mc.player==null || active.player!=mc.player || active.level!=mc.level) return null;
         return active;
+    }
+    public static void containerSynced(ClientPacketListener source,ClientboundContainerSetContentPacket packet) {
+        var mod=collecting(source);
+        if (mod==null || mod.watching==null || mod.player.containerMenu!=mod.watching ||
+                packet.containerId()!=mod.watching.containerId || !mod.shareContents()) return;
+        if (mod.running.evidence.snapshot(mod.watchedSpot,mod.watching.getContainer().getContainerSize(),
+                packet.items().size(),i->stock(packet.items().get(i)))) mod.stockMenu=mod.watching;
+    }
+    private static Evidence.Stock stock(ItemStack stack) {
+        return stack.isEmpty()?null:new Evidence.Stock(stack.getHoverName().getString(),stack.getCount(),LootItems.color(stack));
+    }
+    private void closeStock() {
+        if (stockMenu==null) return;
+        // Keep the original menu through a rapid switch. Never read the next menu's inventory.
+        if (running!=null && running.evidence!=null) {
+            if (player!=null && player.containerMenu!=stockMenu && shareContents()) {
+                var storage=stockMenu.getContainer();
+                running.evidence.closeContents(storage.getContainerSize(),i->stock(storage.getItem(i)));
+            } else running.evidence.discardOpening();
+        }
+        stockMenu=null;
     }
     public static void itemSpawned(ClientPacketListener source,ClientboundAddEntityPacket packet) {
         var mod=collecting(source);
@@ -182,6 +205,7 @@ public final class LootCompass {
     boolean allPins() {return book.showAllPins;}
     void togglePins() {book.showAllPins=!book.showAllPins;save();}
     void pause() {
+        closeStock();
         ground.clear(running);
         pickupSource=null;
         glowWindow=0;
@@ -268,6 +292,7 @@ public final class LootCompass {
         return null;
     }
     private void confirmChest() {
+        if (stockMenu!=player.containerMenu) closeStock();
         BlockPos p=pendingChest, other=pendingOther;
         Kind kind=pendingKind;
         Route candidate=pendingStart;
@@ -315,6 +340,7 @@ public final class LootCompass {
         if (recording!=null) addSpot(recording,p,kind,Trigger.OPEN,true);
     }
     private void checkContents() {
+        if (stockMenu!=player.containerMenu) closeStock();
         if (watching==null || running==null) return;
         if (player.containerMenu==watching) {
             contents.sample(!watching.getContainer().isEmpty(),watching.getStateId()>0);
@@ -496,6 +522,7 @@ public final class LootCompass {
     }
     boolean anonymousSharing() {return book.anonymousShare;}
     boolean shareDrops() {return book.sharesDrops(publicAlias());}
+    boolean shareContents() {return book!=null && book.sharesContents(publicAlias());}
     String sharingName(Evidence.Result result) {
         return result.anonymous || (!result.shared && anonymousSharing()) ? "Anonymous" : publicAlias();
     }
@@ -509,14 +536,19 @@ public final class LootCompass {
         return chooseSharing(automatic,manual,muted,anonymous,shareDrops());
     }
     boolean chooseSharing(boolean automatic,boolean manual,boolean muted,boolean anonymous,boolean shareDrops) {
+        return chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents());
+    }
+    boolean chooseSharing(boolean automatic,boolean manual,boolean muted,boolean anonymous,boolean shareDrops,boolean shareContents) {
         Boolean old=book.autoShare;
         String oldAlias=book.shareAlias;
         boolean oldDrops=book.shareDrops;
+        boolean oldContents=book.shareContents;
         boolean oldManual=manualReports(),oldMuted=muteFanfare(),oldAnonymous=anonymousSharing();
         book.autoShare=automatic;
         book.shareAlias=publicAlias();
         book.anonymousShare=anonymous;
         book.shareDrops=shareDrops;
+        book.shareContents=shareContents;
         book.manualReports=manual;
         book.muteFanfare=muted;
         save();
@@ -524,8 +556,12 @@ public final class LootCompass {
             book.autoShare=old;book.shareAlias=oldAlias;
             book.anonymousShare=oldAnonymous;
             book.shareDrops=oldDrops;
+            book.shareContents=oldContents;
             book.manualReports=oldManual;book.muteFanfare=oldMuted;
-        } else if (manual) pendingReport=null;
+        } else {
+            if (manual) pendingReport=null;
+            if (!shareContents && running!=null && running.evidence!=null) running.evidence.clearContents();
+        }
         return !failed;
     }
     void submit(Report report,boolean publish) {
@@ -537,6 +573,11 @@ public final class LootCompass {
         if (status==null || status.shared || status.busy || status.reason!=null) return;
         boolean anonymous=anonymousSharing();
         boolean drops=shareDrops();
+        boolean containers=shareContents();
+        if (publish && status.accepted && !status.partial || !publish && !status.accepted && status.partial) {
+            if (status.includeContents==null || !containers)
+                status.includeContents=containers && community.supportsContents() && status.contents!=null && !status.contents.isEmpty();
+        }
         if (publish && status.accepted && !status.partial) {
             // Freeze disclosure before sending. Retrying a failed upload cannot add new fields.
             status.anonymous|=anonymous;
@@ -549,7 +590,7 @@ public final class LootCompass {
             save();
             // A change of publication mode while the timer was being sent requires manual confirmation.
             if (automatic && status.accepted && connected() && !failed && book.publishAutomatically(publicAlias())
-                    && anonymous==anonymousSharing() && drops==shareDrops()) submit(report,true);
+                      && anonymous==anonymousSharing() && drops==shareDrops() && containers==shareContents()) submit(report,true);
         });
     }
     private void sync(Minecraft mc) {

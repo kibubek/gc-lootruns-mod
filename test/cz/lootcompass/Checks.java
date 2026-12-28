@@ -331,6 +331,8 @@ public class Checks {
         earlyEnd();
         DimensionExitChecks.run();
         StartNoticeChecks.run();
+        ChestSnapshotChecks.run();
+        ContainerSharingChecks.run();
         ChaosChecks.run();
         presets();
         evidence();

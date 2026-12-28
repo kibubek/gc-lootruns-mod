@@ -11,9 +11,9 @@ final class SharingScreen extends Screen {
     private final LootCompass mod;
     private final Screen previous;
     private final boolean first;
-    private boolean automatic,failed,manual,muted,anonymous,shareDrops;
+    private boolean automatic,failed,manual,muted,anonymous,shareDrops,shareContents;
     private int x,y,w;
-    private CompassButton auto,ask,reports,fanfare,privacy,details;
+    private CompassButton auto,ask,reports,fanfare,privacy,details,containers;
 
     SharingScreen(LootCompass mod,Screen previous,boolean first) {
         super(Component.literal(first?"Loot Compass • GateCraft sharing":"Loot Compass • Settings"));
@@ -23,6 +23,7 @@ final class SharingScreen extends Screen {
         automatic=mod.suggestedSharing();
         anonymous=mod.anonymousSharing();
         shareDrops=mod.shareDrops();
+        shareContents=mod.shareContents();
         manual=mod.manualReports();
         muted=mod.muteFanfare();
     }
@@ -74,10 +75,17 @@ final class SharingScreen extends Screen {
         details.choose(shareDrops);
         details.setTooltip(Tooltip.create(Component.literal(
                 "Publish item names, colors, quantities and spot numbers with named or anonymous runs. Custom names may identify you. Your inventory, item models and coordinates stay local.")));
+        containers=addRenderableWidget(new CompassButton("Share chest stats",x+12,y+112,half,20,()->{
+            shareContents=!shareContents;
+            containers.choose(shareContents);
+        }));
+        containers.choose(shareContents);
+        containers.setTooltip(Tooltip.create(Component.literal(
+                "Contribute item names, colors, opening and remaining counts and preset spot numbers for chests and barrels. Sent with shared runs and automatically with partial timers. Public totals omit your nickname. Custom names may identify you.")));
         var cancel=addRenderableWidget(new CompassButton(first?"Decide later":"Cancel",x+12,y+192,half,21,this::onClose));
         if (first) cancel.setTooltip(Tooltip.create(Component.literal("Stay offline. Choose later in J > Settings.")));
         addRenderableWidget(new CompassButton("Save choice",x+w-12-half,y+192,half,21,()->{
-            if (mod.chooseSharing(automatic,manual,muted,anonymous,shareDrops)) onClose();
+            if (mod.chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents)) onClose();
             else failed=true;
         },Tone.GOLD));
     }
@@ -141,12 +149,14 @@ final class SharingScreen extends Screen {
         String what=anonymous?" as Anonymous.":" with your name.";
         row(g,53,failed?"Save failed. Try again.":(automatic?"Auto-share":"Confirm")+" time and item count"+what,
                 failed?0xffff887a:WHITE);
-        row(g,113,"Details show item names, counts and spot numbers.",shareDrops?MINT:MUTED);
-        row(g,124,"Inferno run starts are announced anonymously.",GOLD);
+        int right=x+w-12-(w-30)/2;
+        g.text(font,"Opened & unlooted items",right,y+113,shareContents?MINT:MUTED,false);
+        g.text(font,"Shared + partial runs",right,y+124,shareContents?MINT:MUTED,false);
         heading(g,137,"Dungeon timers",GOLD);
-        row(g,148,"Both send dungeon, run ID, start, end and warnings.",WHITE);
+        row(g,148,"Both send run ID, dungeon, start, end and warnings.",WHITE);
         row(g,159,"Timers use spot numbers, pickup times and misses.",WHITE);
-        row(g,170,alias.isEmpty()?"Sign in to Minecraft to share runs.":"Minecraft name and UUID verify your account.",MUTED);
+        row(g,170,"Inferno starts are public without your name.",GOLD);
+        row(g,181,alias.isEmpty()?"Sign in to Minecraft to share runs.":"Minecraft name and UUID verify your account.",MUTED);
         super.extractRenderState(g,mx,my,delta);
     }
 }

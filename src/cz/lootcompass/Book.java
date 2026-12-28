@@ -12,11 +12,12 @@ final class Book {
     int hud;
     boolean showAllPins;
     boolean disableUpdateChecks;
-    boolean manualReports, muteFanfare, anonymousShare, shareDrops;
+    boolean manualReports, muteFanfare, anonymousShare, shareDrops, shareContents;
     Boolean autoShare;
     String shareAlias;
     boolean choseSharing(String alias) {return autoShare!=null && Objects.equals(shareAlias,alias);}
     boolean sharesDrops(String alias) {return shareDrops && !alias.isEmpty() && choseSharing(alias);}
+    boolean sharesContents(String alias) {return shareContents && !alias.isEmpty() && choseSharing(alias);}
     boolean publishAutomatically(String alias) {
         return !alias.isEmpty() && choseSharing(alias) && Boolean.TRUE.equals(autoShare);
     }

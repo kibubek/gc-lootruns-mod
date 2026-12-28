@@ -21,9 +21,9 @@ final class Community {
     private record Session(String session) {}
     private record Signed(String session,long seq,String payload,String signature) {}
     interface Proof {void join(String serverId) throws Exception;}
-    private record Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing,List<Book.Drop> drops,Integer spots,Map<Integer,Long> ages,Boolean announce) {
+    private record Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing,List<Book.Drop> drops,Integer spots,Map<Integer,Long> ages,Boolean announce,List<Evidence.Observation> contents) {
         Event(String id,String route,String kind,Long ticks,Integer items,List<Integer> missing) {
-            this(id,route,kind,ticks,items,missing,null,null,null,null);
+            this(id,route,kind,ticks,items,missing,null,null,null,null,null);
         }
     }
     private static final Pattern HIDDEN=Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]|§[0-9A-FK-ORX]",Pattern.CASE_INSENSITIVE);
@@ -41,6 +41,11 @@ final class Community {
         if (report.status()==null || report.status().presetSpots==0) return LootCompass.count(report.loot());
         return trackedDrops(report).stream().mapToInt(Book.Drop::count).sum();
     }
+    private static String displayName(String raw) {
+        String name=HIDDEN.matcher(Objects.toString(raw,"")).replaceAll(" ").replace('\u00a0',' ').strip();
+        if (name.isBlank() || IDENTIFIER.matcher(name).find()) return "Unnamed item";
+        return name.codePointCount(0,name.length())>96?name.substring(0,name.offsetByCodePoints(0,95))+"…":name;
+    }
     static List<Book.Drop> publicDrops(Report report) {
         var source=trackedDrops(report);
         if (source==null || source.isEmpty() || source.size()>768) return null;
@@ -49,20 +54,37 @@ final class Community {
         for (var row:source) {
             if (row==null || row.count()<=0 || row.spot()<0 || row.spot()>report.total()) return null;
             count+=row.count();
-            String name=HIDDEN.matcher(Objects.toString(row.name(),"")).replaceAll(" ").replace('\u00a0',' ').strip();
-            if (name.isBlank() || IDENTIFIER.matcher(name).find()) name="Unnamed item";
-            if (name.codePointCount(0,name.length())>96) name=name.substring(0,name.offsetByCodePoints(0,95))+"…";
-            details.add(new Book.Drop(row.spot(),name,row.count(),row.color()&0xffffff));
+            details.add(new Book.Drop(row.spot(),displayName(row.name()),row.count(),row.color()&0xffffff));
         }
         if (count!=publicCount(report)) return null;
         // Leave headroom for the event header and JSON escaping inside the signed envelope.
         return JSON.toJson(details).getBytes(StandardCharsets.UTF_8).length<=250*1024?details:null;
     }
     static boolean canShareDrops(Report report) {return publicDrops(report)!=null;}
+    static List<Evidence.Observation> publicContents(Result result,boolean publish) {
+        if (result==null || !Boolean.TRUE.equals(result.includeContents) || result.partial==publish ||
+                result.contents==null || result.contents.isEmpty() || result.contents.size()>1536 ||
+                result.presetSpots<=0 || "blazing-bridges".equals(result.route)) return null;
+        record Key(int spot,String name,int color) {}
+        Map<Key,Evidence.Observation> rows=new LinkedHashMap<>();
+        long total=0;
+        for (var item:result.contents) {
+            if (item==null || item.spot()<1 || item.spot()>result.presetSpots ||
+                    item.count()<1 || item.left()<0 || item.left()>item.count()) return null;
+            total+=item.count();
+            if (total>1_000_000) return null;
+            // Sanitization can collapse multiple custom display names into one label.
+            var key=new Key(item.spot(),displayName(item.name()),item.color()&0xffffff);
+            var old=rows.get(key);
+            rows.put(key,new Evidence.Observation(key.spot,key.name,item.count()+(old==null?0:old.count()),
+                    key.color,item.left()+(old==null?0:old.left())));
+        }
+        return List.copyOf(rows.values());
+    }
     private record Ack(String state,Long startedAt) {}
     private record Last(long at,long ready,String alias,String kind) {}
     private record Dungeon(String id,String name,String worldName,String state,Last last,Long warningAt,Long startedAt) {}
-    private record Status(long now,List<Dungeon> dungeons,String latestRelease) {}
+    private record Status(long now,List<Dungeon> dungeons,String latestRelease,boolean containerStats) {}
     private final String alias,endpoint;
     private final Proof proof;
     private static final Base64.Encoder B64=Base64.getUrlEncoder().withoutPadding();
@@ -79,6 +101,7 @@ final class Community {
     private long receivedNanos;
     private boolean polling, pollFailed;
     String releaseHint() {return snapshot==null || pollFailed?null:snapshot.latestRelease;}
+    boolean supportsContents() {return snapshot!=null && snapshot.containerStats;}
     record Availability(String label,String detail,int color,String world) {
         Availability(String label,String detail,int color) { this(label,detail,color,""); }
     }
@@ -207,7 +230,7 @@ final class Community {
         Integer spots="chaos-maze".equals(e.route) || "wither-dungeon".equals(e.route)?e.spots:null;
         Boolean announce=StartNotices.supported(e.route)?Boolean.TRUE:null;
         if (announce!=null) starts.pending(e.route);
-        send(new Event(e.id,e.route,"start",null,null,null,null,spots,null,announce)).thenAcceptAsync(state->{
+        send(new Event(e.id,e.route,"start",null,null,null,null,spots,null,announce,null)).thenAcceptAsync(state->{
             if (announce!=null) starts.settled(e.route);
             if (!"start".equals(state)) {
                 e.started=false;
@@ -229,9 +252,16 @@ final class Community {
         result.error=null;
         result.busy=true;
         var event=publish?new Event(result.id,result.route,result.anonymous?"share-anonymous":"share",
-                report.ticks(),publicCount(report),null,Boolean.TRUE.equals(result.includeDrops)?publicDrops(report):null,null,null,null):
+                report.ticks(),publicCount(report),null,Boolean.TRUE.equals(result.includeDrops)?publicDrops(report):null,null,null,null,null):
                 new Event(result.id,result.route,result.partial?"partial":"clear",null,null,
-                        result.partial?result.missing:null,null,null,result.ages(System.currentTimeMillis()),null);
+                        result.partial?result.missing:null,null,null,result.ages(System.currentTimeMillis()),null,null);
+        var contents=publicContents(result,publish);
+        if (contents!=null) {
+            var detailed=new Event(event.id,event.route,event.kind,event.ticks,event.items,event.missing,
+                    event.drops,event.spots,event.ages,event.announce,contents);
+            // Preserve the timer/score even if an exceptionally large inventory exceeds the signed payload limit.
+            if (JSON.toJson(detailed).getBytes(StandardCharsets.UTF_8).length<=255*1024) event=detailed;
+        }
         send(event).whenCompleteAsync((state,err)->{
             result.busy=false;
             if (err!=null || state==null) result.error="Offline";

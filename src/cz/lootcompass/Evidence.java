@@ -12,6 +12,9 @@ final class Evidence {
     boolean started;
     private final Set<Spot> positive=new HashSet<>();
     private final Map<Integer,Long> pickups=new TreeMap<>();
+    private final Map<Integer,List<Observation>> contents=new TreeMap<>();
+    private int openSpot;
+    private List<Observation> opening;
     private boolean warned;
     final boolean fresh;
     Evidence(Route r,String dimension) {
@@ -44,11 +47,52 @@ final class Evidence {
         int index=required.indexOf(s);
         if (index>=0 && confirmed(s)) pickups.putIfAbsent(index+1,System.currentTimeMillis());
     }
+    void clearContents() {contents.clear();discardOpening();}
+    void discardOpening() {openSpot=0;opening=null;}
+    record Observation(int spot,String name,int count,int color,int left) {}
+    record Stock(String name,int count,int color) {}
+    private record Label(String name,int color) {}
+    private static Map<Label,Integer> totals(int storage,java.util.function.IntFunction<Stock> describe) {
+        Map<Label,Integer> totals=new LinkedHashMap<>();
+        for (int i=0;i<storage;i++) {
+            Stock item=describe.apply(i);
+            if (item!=null && item.count()>0)
+                totals.merge(new Label(item.name(),item.color()&0xffffff),item.count(),Integer::sum);
+        }
+        return totals;
+    }
+    // A full menu packet appends the player's inventory after the storage slots.
+    boolean snapshot(Spot s,int storage,int slots,java.util.function.IntFunction<Stock> describe) {
+        int number=required.indexOf(s)+1;
+        if (number==0 || s.trigger!=Trigger.OPEN || (s.type()!=Kind.CHEST && s.type()!=Kind.BARREL) ||
+                storage<=0 || storage>54 || slots!=storage+36) return false;
+        if (opening!=null) return number==openSpot;
+        opening=contents.get(number);
+        if (opening!=null) {
+            openSpot=number;
+            return true;
+        }
+        // Some servers send an empty menu before the actual stock.
+        var first=totals(storage,describe);
+        if (first.isEmpty()) return false;
+        openSpot=number;
+        opening=new ArrayList<>();
+        first.forEach((label,count)->opening.add(new Observation(number,label.name(),count,label.color(),count)));
+        return true;
+    }
+    void closeContents(int storage,java.util.function.IntFunction<Stock> describe) {
+        if (opening==null) return;
+        var remaining=totals(storage,describe);
+        contents.put(openSpot,opening.stream().map(item->new Observation(item.spot(),item.name(),item.count(),
+                item.color(),Math.min(item.count(),remaining.getOrDefault(new Label(item.name(),item.color()),0)))).toList());
+        discardOpening();
+    }
     private Result summary() {
         Result out=new Result();
         out.route=route;
         out.presetSpots=spots;
         out.pickups=Map.copyOf(pickups);
+        if (!contents.isEmpty()) out.contents=contents.values().stream().flatMap(List::stream).toList();
         return out;
     }
     // A checkmark or a glance into a stocked chest is not a pickup.
@@ -120,6 +164,8 @@ final class Evidence {
         boolean anonymous;
         // A retry must respect what the player approved when they first published this report.
         Boolean includeDrops;
+        Boolean includeContents;
+        List<Observation> contents;
         List<Integer> missing;
         transient boolean busy;
         transient String error;

@@ -321,7 +321,7 @@ final class ReportScreen extends Screen {
                     " • "+state.pickups.size()+"/"+state.presetSpots+" loot spots";
             String note=state.alreadyLooted?"No score • Respawn timer unchanged":state.reason!=null?"Local only • "+state.reason:
                     state.shared?(state.anonymous?"Shared as Anonymous":"Shared")+" • "+tracked+" items"+coverage:
-                    state.partial && state.accepted?"Timer updated • "+state.missing.size()+" unlooted • Unranked":
+                    state.partial && state.accepted?"Timer updated • "+state.missing.size()+" unconfirmed • Unranked":
                     !mod.connected()?"Local only • J > Settings":state.busy?"Sending…":
                     confirming?"Publish "+tracked+" items as "+mod.sharingName(state)+"?":state.error!=null?state.error:
                     !state.accepted?"Status not sent":"Private • Timer updated"+coverage;
@@ -329,13 +329,17 @@ final class ReportScreen extends Screen {
             boolean reviewing=confirming && preview;
             g.text(font,fit(note,actionable?w-88:w),l+1,bar+(reviewing?0:5),CREAM);
             if (reviewing) {
-                String scope=withDrops?"Item names, counts and spot numbers":wantsDrops?"Totals only • Details unavailable":"Time and item count only";
+                boolean stats=mod.shareContents() && state.contents!=null && !Boolean.FALSE.equals(state.includeContents);
+                String scope=stats?(withDrops?"Loot details + chest stats":"Totals + chest stats"):
+                        withDrops?"Item names, counts and spot numbers":wantsDrops?"Totals only • Details unavailable":"Time and item count only";
                 g.text(font,fit(scope,w-88),l+1,bar+10,withDrops?0xff72f1c8:0xffb7c8db);
             }
             if (actionable) button(g,l+w-82,bar,82,!state.accepted?"Retry timer":confirming?"Publish":"Share run",mx,my);
             if (preview && overShare) {
                 String scope=withDrops?"Includes item names, colors, quantities and spot numbers. Only preset pickups count for new runs.":
                     wantsDrops?"No breakdown available for this run. Only totals will be shared.":"Loot details stay private.";
+                if (mod.shareContents() && state.contents!=null && !Boolean.FALSE.equals(state.includeContents))
+                    scope+=" Chest statistics include initial and remaining item counts on supported trackers.";
                 String message="Public • "+mod.sharingName(state)+" • "+duration(result.ticks())+" • "+
                     tracked+" tracked items"+coverage+"\n"+scope;
                 g.setTooltipForNextFrame(font.split(Component.literal(message),Math.min(230,width-48)),mx,my);
