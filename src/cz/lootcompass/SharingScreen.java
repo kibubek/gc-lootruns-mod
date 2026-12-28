@@ -155,7 +155,7 @@ final class SharingScreen extends Screen {
         heading(g,137,"Dungeon timers",GOLD);
         row(g,148,"Both send run ID, dungeon, start, end and warnings.",WHITE);
         row(g,159,"Timers use spot numbers, pickup times and misses.",WHITE);
-        row(g,170,"Inferno starts are public without your name.",GOLD);
+        row(g,170,"Inferno and Mining starts are public and unnamed.",GOLD);
         row(g,181,alias.isEmpty()?"Sign in to Minecraft to share runs.":"Minecraft name and UUID verify your account.",MUTED);
         super.extractRenderState(g,mx,my,delta);
     }

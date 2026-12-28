@@ -67,7 +67,7 @@ final class PresetExtrasChecks {
         var chaos=new Zone();
         String dim="minecraft:world_chaos";
         GateCraftRoutes.install(chaos,"gatecraft.cz",dim,false);
-        var maze=chaos.routes.getLast();
+        var maze=chaos.routes.stream().filter(r->r.name.equals("Chaos Maze")).findFirst().orElseThrow();
         maze.spots.addFirst(extra);
         assert !GateCraftRoutes.startsAt(maze,dim,s->s==extra);
         assert GateCraftRoutes.startsAt(maze,dim,s->s==maze.spots.getLast());

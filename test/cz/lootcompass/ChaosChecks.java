@@ -7,41 +7,60 @@ import java.util.*;
 
 final class ChaosChecks {
     private static final String SERVER="gatecraft.cz:27770",CHAOS="minecraft:world_chaos",INFERNO="minecraft:world_inferno_2";
+    private static final String MINES="minecraft:world_mines";
 
     static void run() throws Exception {
         assert Community.resetLabel(7200).equals("Reset 2:00:00");
         assert Community.resetLabel(3661).equals("Reset 1:01:01");
         assert Community.resetLabel(3599).equals("Reset 59:59");
-        // Check the actual distributed file. Gson ignores unknown fields when reading a Route.
-        try (var in=ChaosChecks.class.getResourceAsStream("/assets/lootcompass/gatecraft-chaos.json")) {
+        checkPack("gatecraft-chaos.json",CHAOS);
+        checkPack("gatecraft-mining.json",MINES);
+        checkCopper();
+        checkChaos();
+    }
+
+    // Check the actual distributed files. Gson ignores unknown fields when reading a Route.
+    private static void checkPack(String file,String dimension) throws Exception {
+        try (var in=ChaosChecks.class.getResourceAsStream("/assets/lootcompass/"+file)) {
             assert in!=null;
             var pack=JsonParser.parseString(new String(in.readAllBytes(),StandardCharsets.UTF_8)).getAsJsonObject();
             assert pack.keySet().equals(Set.of("dimension","presets"));
-            assert CHAOS.equals(pack.get("dimension").getAsString());
+            assert dimension.equals(pack.get("dimension").getAsString());
             for (var element:pack.getAsJsonArray("presets")) {
                 var preset=element.getAsJsonObject();
-                assert preset.keySet().equals(Set.of("id","route","chestStart"));
-                assert preset.get("chestStart").getAsBoolean();
                 var route=preset.getAsJsonObject("route");
-                assert route.keySet().equals(Set.of("name","spots","rooms")) && route.getAsJsonArray("rooms").size()==0;
+                if (preset.get("id").getAsString().equals("pale-cave")) {
+                    assert preset.keySet().equals(Set.of("id","route"));
+                    assert route.keySet().equals(Set.of("name","spots","rooms","startPoint","finishPoint"));
+                    for (String gate:List.of("startPoint","finishPoint"))
+                        assert route.getAsJsonObject(gate).keySet().equals(Set.of("name","x","y","z"));
+                } else {
+                    assert preset.keySet().equals(Set.of("id","route","chestStart"));
+                    assert preset.get("chestStart").getAsBoolean();
+                    assert route.keySet().equals(Set.of("name","spots","rooms"));
+                }
+                assert route.getAsJsonArray("rooms").size()==0;
                 for (var spot:route.getAsJsonArray("spots"))
                     assert spot.getAsJsonObject().keySet().equals(Set.of("name","x","y","z","kind","trigger","roomId"));
             }
         }
+    }
+
+    private static void checkChaos() throws Exception {
         var zone=new Zone();
         assert GateCraftRoutes.available(SERVER,CHAOS) && !GateCraftRoutes.available(SERVER,null);
         assert GateCraftRoutes.install(zone,"gatecraft.cz.example",CHAOS,false)==0;
         assert GateCraftRoutes.install(zone,SERVER,"minecraft:world_chaosphere",false)==0;
-        assert GateCraftRoutes.install(zone,SERVER,CHAOS,false)==4;
+        assert GateCraftRoutes.install(zone,SERVER,CHAOS,false)==5;
         assert GateCraftRoutes.install(zone,SERVER,CHAOS,false)==0;
-        var ids=List.of("enderie","marshes-of-oblivion","skeledar","chaos-maze");
-        var names=List.of("Enderia","Marshes of Oblivion","Skeledar","Chaos Maze");
-        assert zone.importedPresets.size()==5 && zone.importedPresets.containsAll(ids)
+        var ids=List.of("enderie","marshes-of-oblivion","skeledar","chaos-maze","pale-cave");
+        var names=List.of("Enderia","Marshes of Oblivion","Skeledar","Chaos Maze","Pale Cave");
+        assert zone.importedPresets.size()==ids.size()+1 && zone.importedPresets.containsAll(ids)
                 && zone.importedPresets.contains("chaos-maze@45");
         checkMazeUpgrade();
         assert zone.routes.stream().map(r->r.name).toList().equals(names);
-        // Beta 4 has two presets and beta 5 has three. Import only unseen routes.
-        for (int known:List.of(2,3)) {
+        // Earlier installs should gain only the routes added since they were last used.
+        for (int known:List.of(2,3,4)) {
             var upgrade=new Zone();
             upgrade.importedPresets.addAll(ids.subList(0,known));
             upgrade.routes.addAll(zone.routes.subList(0,known));
@@ -50,14 +69,18 @@ final class ChaosChecks {
             String original=previous.name;
             previous.name="My "+original;
             previous.spots.getFirst().done=true;
-            assert GateCraftRoutes.install(upgrade,SERVER,CHAOS,false)==4-known;
-            assert upgrade.routes.size()==4 && upgrade.route()==previous && previous.done()==1 && previous.name.equals("My "+original);
-            assert upgrade.routes.subList(known,4).stream().map(r->r.name).toList().equals(names.subList(known,4));
+            assert GateCraftRoutes.install(upgrade,SERVER,CHAOS,false)==names.size()-known;
+            assert upgrade.routes.size()==names.size() && upgrade.route()==previous && previous.done()==1 && previous.name.equals("My "+original);
+            assert upgrade.routes.subList(known,names.size()).stream().map(r->r.name).toList().equals(names.subList(known,names.size()));
             assert GateCraftRoutes.install(upgrade,SERVER,CHAOS,false)==0;
             previous.spots.getFirst().done=false;
             previous.name=original;
         }
         for (Route r:zone.routes) {
+            if (r.name.equals("Pale Cave")) {
+                checkPale(r);
+                continue;
+            }
             boolean enderia=r.name.equals("Enderia");
             boolean skeledar=r.name.equals("Skeledar");
             boolean maze=r.name.equals("Chaos Maze");
@@ -133,15 +156,15 @@ final class ChaosChecks {
         var existing=new Zone();
         var personal=zone.routes.getFirst();
         existing.routes.add(personal);
-        assert GateCraftRoutes.install(existing,SERVER,CHAOS,false)==3;
-        assert existing.route()==personal && existing.routes.size()==4;
+        assert GateCraftRoutes.install(existing,SERVER,CHAOS,false)==4;
+        assert existing.route()==personal && existing.routes.size()==5;
         existing.routes.removeLast();
         assert GateCraftRoutes.install(existing,SERVER,CHAOS,false)==0;
         assert GateCraftRoutes.install(existing,SERVER,CHAOS,true)==2;
-        assert existing.route()==personal && existing.routes.size()==5;
-        assert existing.routes.getLast().name.equals("Chaos Maze");
-        for (Route restored:existing.routes.subList(1,5)) {
-            assert restored.spots.getFirst().name.equals("Chest 1") && restored.rooms.isEmpty();
+        assert existing.route()==personal && existing.routes.size()==6;
+        assert existing.routes.getLast().name.equals("Pale Cave");
+        for (Route restored:existing.routes.subList(1,existing.routes.size())) {
+            assert restored.spots.getFirst().name.equals(restored.name.equals("Pale Cave")?"Barrel 1":"Chest 1") && restored.rooms.isEmpty();
             assert restored.spots.stream().noneMatch(s->s.done || s.unavailable);
         }
         assert GateCraftRoutes.install(existing,SERVER,CHAOS,true)==0;
@@ -150,7 +173,67 @@ final class ChaosChecks {
         for (Route r:inferno.routes) {
             assert GateCraftRoutes.identify(r,CHAOS)==null && !GateCraftRoutes.chestStart(r,INFERNO);
         }
-        System.out.println("OK: Chaosphere 10 + 46 + 15 + 45 chests, preset upgrades, dimension isolation, any chest, missing IDs and restore");
+        System.out.println("OK: Chaosphere chests and Pale Cave loop, Mining chests, preset upgrades, dimension isolation, missing IDs and restore");
+    }
+
+    private static void checkCopper() throws Exception {
+        var zone=new Zone();
+        assert GateCraftRoutes.install(zone,"other.example",MINES,false)==0;
+        assert GateCraftRoutes.install(zone,SERVER,MINES,false)==1;
+        assert GateCraftRoutes.install(zone,SERVER,MINES,false)==0;
+        Route r=zone.route();
+        assert r.name.equals("Copper Dungeon") && r.startPoint==null && r.finishPoint==null;
+        assert GateCraftRoutes.chestStart(r,MINES) && GateCraftRoutes.identify(r,CHAOS)==null;
+        int[][] points={{-230,58,-202},{-220,47,-203},{-226,43,-227},{-221,38,-211},
+                {-198,59,-235},{-197,56,-212},{-226,52,-236}};
+        checkRecorded(r,MINES,"copper-dungeon",Kind.CHEST,points);
+    }
+
+    private static void checkPale(Route r) throws Exception {
+        assert r.loop() && !GateCraftRoutes.chestStart(r,CHAOS) && GateCraftRoutes.identify(r,MINES)==null;
+        for (Spot gate:List.of(r.startPoint,r.finishPoint))
+            assert gate.x==-77 && gate.y==82 && gate.z==-236;
+        var gates=new Gates();
+        assert gates.update(r,-81,82,-236,false,true)==Gates.Action.NONE;
+        assert gates.update(r,-77,82,-236,false,true)==Gates.Action.START;
+        assert gates.update(r,-77,82,-236,true,true)==Gates.Action.NONE;
+        int[][] points={{-26,88,-236},{-8,88,-252},{3,88,-216},{-2,87,-188},{-22,87,-174},
+                {-41,87,-264},{-41,106,-298},{-48,93,-325},{-18,103,-341}};
+        checkRecorded(r,CHAOS,"pale-cave",Kind.BARREL,points);
+        assert gates.update(r,-81,82,-236,true,true)==Gates.Action.NONE;
+        assert gates.update(r,-77,82,-236,true,true)==Gates.Action.FINISH;
+    }
+
+    private static void checkRecorded(Route r,String dim,String id,Kind kind,int[][] points) throws Exception {
+        assert id.equals(GateCraftRoutes.identify(r,dim));
+        assert r.spots.size()==points.length && r.done()==0 && r.loot.isEmpty() && r.history.isEmpty();
+        for (int i=0;i<points.length;i++) {
+            Spot s=r.spots.get(i);
+            assert s.x==points[i][0] && s.y==points[i][1] && s.z==points[i][2];
+            assert s.name.equals(kind.label+" "+(i+1)) && s.type()==kind && s.trigger==Trigger.OPEN;
+            assert GateCraftRoutes.spotNumber(r,dim,s)==i+1;
+            assert GateCraftRoutes.startsAt(r,dim,candidate->candidate==s)==(kind==Kind.CHEST);
+        }
+        // A recorder already has this route. Keep its progress, even after reordering and renaming.
+        Collections.reverse(r.spots);
+        r.name="My "+r.name;
+        r.begin(false,dim);
+        Spot last=r.spots.getFirst();
+        last.done=true;
+        r.evidence.found(last);
+        r.evidence.pickup(last);
+        r.loot.put("Item",1);
+        r.ticks=120;
+        var existing=new Zone();
+        existing.routes.add(r);
+        int added=dim.equals(CHAOS)?4:0;
+        assert GateCraftRoutes.install(existing,SERVER,dim,false)==added;
+        assert GateCraftRoutes.install(existing,SERVER,dim,false)==0;
+        assert existing.routes.size()==added+1 && existing.route()==r && last.done;
+        var partial=r.evidence.partial(r);
+        assert partial.id!=null && id.equals(partial.route) && partial.partial;
+        assert partial.missing.size()==points.length-1 && partial.pickups.keySet().equals(Set.of(points.length));
+        assert partial.missing.getFirst()==1 && partial.missing.getLast()==points.length-1;
     }
 
     private static void checkMazeUpgrade() throws Exception {
@@ -186,10 +269,10 @@ final class ChaosChecks {
             GateCraftRoutes.install(zone,SERVER,CHAOS,false);
             assert maze.spots.size()==43 && chest.x==190;
             zone.importedPresets.remove("chaos-maze@45");
-            zone.routes.removeLast();
+            zone.routes.remove(maze);
             zone.selected=0;
             GateCraftRoutes.install(zone,SERVER,CHAOS,false);
-            assert zone.routes.size()==3;
+            assert zone.routes.size()==4 && !zone.routes.contains(maze);
         }
     }
 }

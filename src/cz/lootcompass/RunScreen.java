@@ -182,6 +182,7 @@ final class RunScreen extends Screen {
         String world=switch (mod.dimension) {
             case "minecraft:world_inferno_2" -> "Inferno";
             case "minecraft:world_chaos" -> "Chaosphere";
+            case "minecraft:world_mines" -> "Mining";
             case "minecraft:overworld" -> "Overworld";
             case "minecraft:the_nether" -> "Nether";
             case "minecraft:the_end" -> "The End";

@@ -37,7 +37,8 @@ function Assert-ReleaseJar([string]$jar, [string]$loader) {
         if ($found.Count -ne 1 -or $found[0] -cne $descriptor) { throw "Wrong loader metadata in $jar" }
         foreach ($name in $descriptor,'lootcompass.mixins.json','cz/lootcompass/LootCompass.class','cz/lootcompass/Platform.class',
             'cz/lootcompass/ExitInstaller.class','cz/lootcompass/JarUpdate.class','cz/lootcompass/UpdateChecker.class','cz/lootcompass/ModMetadata.class',
-            'assets/lootcompass/gatecraft-routes.json','assets/lootcompass/gatecraft-chaos.json','assets/lootcompass/icon.png','LICENSE') {
+            'assets/lootcompass/gatecraft-routes.json','assets/lootcompass/gatecraft-chaos.json',
+            'assets/lootcompass/gatecraft-mining.json','assets/lootcompass/icon.png','LICENSE') {
             if ($zip.GetEntry($name).Length -le 0) { throw "Missing or empty JAR entry $name" }
         }
         if ($loader -eq 'forge' -and (!$zip.GetEntry('pack.mcmeta') -or !$zip.GetEntry('META-INF/MANIFEST.MF'))) {

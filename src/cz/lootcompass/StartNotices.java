@@ -10,7 +10,7 @@ final class StartNotices {
     private final Map<String,Integer> sending=new HashMap<>();
 
     static boolean supported(String route) {
-        return "blazing-bridges".equals(route) || "wither-dungeon".equals(route);
+        return "blazing-bridges".equals(route) || "wither-dungeon".equals(route) || "copper-dungeon".equals(route);
     }
     static boolean recent(String route,Long at,long now,String state) {
         return supported(route) && at!=null && at>0 && at<=now && now-at<120_000L

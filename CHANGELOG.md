@@ -2,6 +2,8 @@
 
 For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or Forge.
 
+- **Copper Dungeon** in Mining starts when you open any of its seven chests. The tracker can show an anonymous start for up to two minutes.
+- **Pale Cave** in Chaosphere has nine barrels. Select it in **J**, enter the zone at `-77, 82, -236` and return there to finish. Starts stay private.
 - **Share chest stats** is preselected during setup. Choose **Save choice** to confirm or uncheck it first. Existing choices stay in place. Each chest or barrel contributes its opening quantity once per run. Reopening updates the remaining quantity on close.
 - Dungeon cards show the percentage of preset spots with confirmed pickups for partial runs. The card clears partial progress when its reset estimate expires. The original run stays in Activity.
 - New releases can trigger an early update check while you play on GateCraft. The mod verifies that GitHub has a compatible file for your loader and Minecraft version before showing a local message.

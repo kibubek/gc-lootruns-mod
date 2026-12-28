@@ -10,7 +10,8 @@ import java.util.function.Predicate;
 final class GateCraftRoutes {
     private static final Map<String,String> FILES=Map.of(
         "minecraft:world_inferno_2","/assets/lootcompass/gatecraft-routes.json",
-        "minecraft:world_chaos","/assets/lootcompass/gatecraft-chaos.json");
+        "minecraft:world_chaos","/assets/lootcompass/gatecraft-chaos.json",
+        "minecraft:world_mines","/assets/lootcompass/gatecraft-mining.json");
     private static final Gson JSON=new Gson();
     private static final Map<String,List<Definition>> CACHE=new HashMap<>();
     private record Preset(String id,Route route,boolean chestStart) {}
