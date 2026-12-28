@@ -3,6 +3,6 @@
   "minVersion": "0.8.7",
   "package": "cz.lootcompass.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["CombatPacketMixin", "ReportChatMixin"],
+  "client": ["CombatPacketMixin", "GroundLootMixin", "ReportChatMixin"],
   "injectors": { "defaultRequire": 1 }
 }

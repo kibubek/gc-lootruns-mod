@@ -327,6 +327,7 @@ public class Checks {
         WitherChecks.run();
         PresetExtrasChecks.run();
         DropChecks.run();
+        GroundDropChecks.run();
         earlyEnd();
         ChaosChecks.run();
         presets();

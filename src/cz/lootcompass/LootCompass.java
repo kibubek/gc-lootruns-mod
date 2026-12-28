@@ -10,6 +10,10 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.core.BlockPos;
@@ -30,6 +34,8 @@ import net.minecraft.world.phys.*;
 import com.mojang.blaze3d.platform.InputConstants;
 
 public final class LootCompass {
+    private static LootCompass active;
+    private final GroundDrops ground=new GroundDrops();
     private final Path file = Platform.configDir().resolve("lootcompass.json");
     private Community community;
     final UpdateChecker updates=new UpdateChecker(Platform.versionOf("lootcompass"),Platform.versionOf("minecraft"));
@@ -83,6 +89,28 @@ public final class LootCompass {
         endKey = key("end",InputConstants.KEY_END,category);
         for (var mapping:List.of(menu,add,done,roomKey,pauseKey,endKey)) registerKey.accept(mapping);
         guard.register();
+        active=this;
+    }
+    private static LootCompass collecting(ClientPacketListener source) {
+        var mc=Minecraft.getInstance();
+        // The take handler runs on the network thread first and then again on the client thread.
+        if (!mc.isSameThread() || active==null || active.running==null || mc.getConnection()!=source ||
+                mc.player==null || active.player!=mc.player || active.level!=mc.level) return null;
+        return active;
+    }
+    public static void itemSpawned(ClientPacketListener source,ClientboundAddEntityPacket packet) {
+        var mod=collecting(source);
+        if (mod==null || !mod.ground.listening()) return;
+        if (mod.ground.spawn(packet.getUUID(),packet.getX(),packet.getY(),packet.getZ()) &&
+                mod.pickupMenu==null) mod.pickupSource=null;
+    }
+    public static void itemTaken(ClientPacketListener source,ClientboundTakeItemEntityPacket packet) {
+        var mod=collecting(source);
+        if (mod==null || !(mod.player.level().getEntity(packet.getItemId()) instanceof ItemEntity item) ||
+                !mod.ground.watching(item.getUUID())) return;
+        ItemStack stack=item.getItem();
+        boolean ours=packet.getPlayerId()==mod.player.getId() && !stack.isEmpty() && !(item.getOwner() instanceof Player);
+        mod.ground.take(mod.running,item.getUUID(),ours?mod.items.key(stack):null,Math.min(packet.getAmount(),stack.getCount()));
     }
     void blockClick(Player who,BlockPos pos) {
         if (who==player && who.level()==level && !who.isSpectator() &&
@@ -153,6 +181,7 @@ public final class LootCompass {
     boolean allPins() {return book.showAllPins;}
     void togglePins() {book.showAllPins=!book.showAllPins;save();}
     void pause() {
+        ground.clear(running);
         pickupSource=null;
         glowWindow=0;
         pickupSpot=null;
@@ -676,11 +705,13 @@ public final class LootCompass {
             if (s.owner!=null && s.owner.quick) return;
             if (s.type()==Kind.GLOW && player.level().getBlockState(p).is(Blocks.GLOWSTONE)) {
                 running.evidence.found(s);
+                ground.click(s);
                 pickupSpot=s;
                 pickupMenu=null;
                 pickupGrace=40;
                 glowWindow=12;
-                pickupSource=DropSource.glowstone();
+                // Custom routes may pay directly. Bridges drops physical items on the ground.
+                pickupSource=running.evidence.route==null?DropSource.glowstone():null;
             }
             if (s.trigger!=Trigger.NORMAL) suppressAuto=40;
             else suppressAuto=0;
@@ -795,8 +826,10 @@ public final class LootCompass {
         Map<String,Integer> gains=new LinkedHashMap<>();
         now.forEach((key,count)->{
             int delta=count-previous.getOrDefault(key,0);
+            if (delta>0) delta=ground.gain(running,key,delta,pickupSource==null && player.containerMenu==player.inventoryMenu);
             if (delta>0) gains.put(key,delta);
         });
+        if (gains.isEmpty()) return;
         if (pickupSource==null || pickupSpot==null || !running.evidence.confirmed(pickupSpot)) {
             gains.forEach((key,count)->running.recordDrop(0,key,count));
             return;
@@ -806,6 +839,7 @@ public final class LootCompass {
             running.evidence.pickup(pickupSpot);
     }
     private void sample() {
+        ground.advance(running);
         if(player.containerMenu==player.inventoryMenu) openStandard=null;
         if (pickupMenu==null && glowWindow>0 && --glowWindow==0) pickupSource=null;
         if (pickupSpot!=null && player.containerMenu!=pickupMenu &&

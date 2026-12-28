@@ -317,12 +317,14 @@ final class ReportScreen extends Screen {
             if (preview && wantsDrops && canShareDrops==null) canShareDrops=Community.canShareDrops(result);
             boolean withDrops=wantsDrops && Boolean.TRUE.equals(canShareDrops);
             int tracked=Community.publicCount(result);
+            String coverage=state.pickups==null || state.presetSpots==0?"":
+                    " • "+state.pickups.size()+"/"+state.presetSpots+" loot spots";
             String note=state.alreadyLooted?"No score • Respawn timer unchanged":state.reason!=null?"Local only • "+state.reason:
-                    state.shared?(state.anonymous?"Shared as Anonymous":"Shared on the leaderboard")+" • "+tracked+" items":
+                    state.shared?(state.anonymous?"Shared as Anonymous":"Shared")+" • "+tracked+" items"+coverage:
                     state.partial && state.accepted?"Timer updated • "+state.missing.size()+" unlooted • Unranked":
                     !mod.connected()?"Local only • J > Settings":state.busy?"Sending…":
                     confirming?"Publish "+tracked+" items as "+mod.sharingName(state)+"?":state.error!=null?state.error:
-                    !state.accepted?"Status not sent":"Private • Timer updated";
+                    !state.accepted?"Status not sent":"Private • Timer updated"+coverage;
             g.fill(l-4,bar-3,l+w+4,bar+21,0xf00f1520);
             boolean reviewing=confirming && preview;
             g.text(font,fit(note,actionable?w-88:w),l+1,bar+(reviewing?0:5),CREAM);
@@ -335,7 +337,7 @@ final class ReportScreen extends Screen {
                 String scope=withDrops?"Includes item names, colors, quantities and spot numbers. Only preset pickups count for new runs.":
                     wantsDrops?"No breakdown available for this run. Only totals will be shared.":"Loot details stay private.";
                 String message="Public • "+mod.sharingName(state)+" • "+duration(result.ticks())+" • "+
-                    tracked+" tracked items\n"+scope;
+                    tracked+" tracked items"+coverage+"\n"+scope;
                 g.setTooltipForNextFrame(font.split(Component.literal(message),Math.min(230,width-48)),mx,my);
             }
         }
