@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "lootcompass",
-  "version": "1.6.7+mc26.3",
+  "version": "1.6.8+mc26.3",
   "license": "MIT",
   "icon": "assets/lootcompass/icon.png",
   "name": "Loot Compass",

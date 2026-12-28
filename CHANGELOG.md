@@ -1,6 +1,12 @@
-# Loot Compass 1.6.7 · GateCraft Loot runs
+# Loot Compass 1.6.8 · GateCraft Loot runs
 
 For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or Forge.
+
+- Changing dimensions ends an active run early and saves the original route's report. Pause before leaving to keep a run resumable.
+- Wither Dungeon now has 108 active spots. Chest 12 is removed, Chest 11 stays, and Chest 101 is temporarily disabled. Older reports keep their original numbers.
+- Blazing Bridges and Wither Dungeon show anonymous start notices for up to two minutes on the tracker, in the route menu and in local chat. A start never changes the reset timer. Chaosphere starts stay private.
+
+## 1.6.7
 
 - Fixed missing Blazing Bridges loot when drops land on the ground and you collect them later. Multiple stacks from one glowstone can now arrive separately.
 - The mod matches newly dropped items to your own pickups and inventory gains. The first matched pickup starts the spot’s two-hour reset estimate.

@@ -1,4 +1,4 @@
-# Loot Compass 1.6.7 · GateCraft Loot runs
+# Loot Compass 1.6.8 · GateCraft Loot runs
 
 [Download the latest JAR](https://github.com/kibubek/gc-lootruns-mod/releases/latest) · [Dungeon tracker](https://gatecraft.chillenzie.cz/)
 
@@ -13,11 +13,11 @@
 
 Use Minecraft Java 26.3 with Java 25. Download **one JAR** for the loader in your Minecraft instance. Close Minecraft, replace any older Loot Compass JAR in the instance's `mods` folder, then launch the game. Press **J** on GateCraft to see your routes.
 
-| Loader | Download for 1.6.7 | Tested with |
+| Loader | Download for 1.6.8 | Tested with |
 | --- | --- | --- |
-| Fabric | [Fabric JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.7/lootcompass-fabric-1.6.7+mc26.3.jar) | Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3 |
-| NeoForge | [NeoForge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.7/lootcompass-neoforge-1.6.7+mc26.3.jar) | NeoForge 26.3.0.119 |
-| Forge | [Forge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.7/lootcompass-forge-1.6.7+mc26.3.jar) | Forge 66.1.13 |
+| Fabric | [Fabric JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.8/lootcompass-fabric-1.6.8+mc26.3.jar) | Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3 |
+| NeoForge | [NeoForge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.8/lootcompass-neoforge-1.6.8+mc26.3.jar) | NeoForge 26.3.0.119 |
+| Forge | [Forge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.8/lootcompass-forge-1.6.8+mc26.3.jar) | Forge 66.1.13 |
 
 All three builds are client-side and use the same routes, key bindings, reports and web tracker. You move and open containers yourself. No server installation is needed. Fabric API is only required for the Fabric build.
 
@@ -25,7 +25,7 @@ All three builds are client-side and use the same routes, key bindings, reports 
 
 This unofficial, 100% AI-generated project is made for the GateCraft community and distributed under the MIT License in `resources/LICENSE`.
 
-Join GateCraft and enter the dimension `minecraft:world_inferno_2`. Press **J** and click the row for **Blazing Bridges** (20 glowstone zones) or **Wither dungeon** (64 barrels, 46 chests, 9 rooms and a finish point). Pick **Start** when ready. The Wither route has 110 spots, including 13 outside the rooms. Chest 8 has been retired. The remaining labels keep their original numbers. A complete older preset upgrades when you enter Inferno. Previous reports are preserved.
+Join GateCraft and enter the dimension `minecraft:world_inferno_2`. Press **J** and click the row for **Blazing Bridges** (20 glowstone zones) or **Wither dungeon** (64 barrels, 44 chests, 9 rooms and a finish point). Pick **Start** when ready. The Wither route has 108 active spots, including 12 outside the rooms. Chests 8 and 12 have been removed. Chest 101 is temporarily disabled while it has no loot. Its saved settings are kept for a future fix. The remaining labels keep their original numbers. A complete older preset upgrades when you enter Inferno. Previous reports are preserved.
 
 **Blazing Bridges** drops items on the ground. Right-click each glowstone, then walk over the drops before you finish the run. The mod watches for new stacks within three blocks of the clicked glowstone for 2.5 seconds and follows them for up to a minute while the run is active. It matches your pickups with inventory gains, even if you collect several stacks at different times. The first matched pickup sets the spot’s timer. The report shows how many preset spots had tracked loot. A checkmark alone records a visit.
 
@@ -102,7 +102,7 @@ Visit [the tracker](https://gatecraft.chillenzie.cz/) without an account. Use a 
 An enabled client checks the available timers every 30 seconds while connected to GateCraft. It shows local messages when a cooldown begins, a dungeon may have respawned, or someone reports an empty spot. All times are estimates based on community observations. Submissions are restricted to matching presets in Inferno and Chaosphere. The homepage shows all eight locations. “Likely unlooted” means there is no recent evidence. “Tracking pending” marks locations without an active preset.
 
 * **Account verification.** The mod uses Minecraft’s session service to verify your name and UUID. Your Minecraft access token goes only to the game’s session service. The tracker receives your name, a temporary public key and proof of the account from the session service. It stores a profile identifier derived from the verified UUID. Your local signing key stays in memory. An expired session renews on the next write.
-* **Automatic status.** Both modes send the preset ID, the layout size for Chaos Maze and Wither Dungeon, a random run reference and signed events for the start, observations and finish. Only the server sees the start. From 1.6.6, even private timer updates include the numbers and timing of confirmed preset pickups. Expand a timer to see each recorded spot’s first pickup and estimated reset in local time. The dungeon estimate ends at the last of those resets. Older reports without pickup times use the time the tracker received the report. A private entry shows no public player name. The host can authenticate the sender. The leaderboard uses the longer of server elapsed time (including pauses) and client play time.
+* **Automatic status.** Both modes send the preset ID, the layout size for Chaos Maze and Wither Dungeon, a random run reference and signed events for the start, observations and finish. In Inferno, the tracker shows an anonymous start for up to two minutes on the website, in **J** and in local chat. Starting a route never starts or extends a cooldown. During a cooldown the timer takes priority. Chaosphere starts stay private. From 1.6.6, even private timer updates include the numbers and timing of confirmed preset pickups. Expand a timer to see each recorded spot’s first pickup and estimated reset in local time. The dungeon estimate ends at the last of those resets. Older reports without pickup times use the time the tracker received the report. A private entry shows no public player name. The host can authenticate the sender. The leaderboard uses the longer of server elapsed time (including pauses) and client play time.
 * **Optional leaderboard.** At first launch, CurseForge builds suggest **Ask each run**. GitHub builds suggest **Automatic**. Select **Automatic** and **Save choice** to publish each new eligible run. **Decide later** or Escape leaves automatic sharing off. Choose **Ask each run** to decide on the report. Select **Share run**, review the public name, duration and item count, then **Publish**. In manual mode, closing the report keeps the stats private. Reopen an accepted result under **J → History → Report** to publish it later. Change the mode in **J → Settings**. Changing the mode does not publish earlier runs or remove existing scores. A different Minecraft name prompts you again. Once published, ask the host if you need removal.
 * **Anonymous sharing.** Select **Share anonymously** at first launch or in **J → Settings**, then **Save choice**. This option starts off and works with both sharing modes. The tracker still verifies your Minecraft account and signed requests. The public result shows **Anonymous**, the dungeon, finish date and time, duration and item count. It counts toward dungeon rankings, records and shared totals. It has no player leaderboard entry, personal best or public link to your other runs. Changing the setting leaves existing shares unchanged. An anonymous upload stays anonymous on retry.
 * **Public run details.** On the tracker, choose **View run** or browse **Shared runs**. Compare your time with the dungeon record and see your rank among all shared clears of that dungeon. Named runs also show the player's personal best. Select a player on the leaderboard to browse their named runs. Use **Copy link** to share a public result. Private timer updates and partial reports have no public result page.
@@ -160,7 +160,7 @@ Deselected spots that belonged to this room return to the route as individual sp
 
 The mod looks for a standard chest inventory within about three seconds of clicking a barrel or chest. It records double chests once, regardless of which half you open. Reopening a saved barrel leaves one entry. A server object that opens a different kind of interface may need **N** or **+ Spot**. The client checks synchronized contents and watches for inventory gains. It cannot verify the server’s loot ownership.
 
-Recording and running are separate. Recording adds spots. A run activates markers, completion checks and loot tracking. Switching routes or dimensions, dying or disconnecting stops recording or pauses a run. Saved spots and progress remain available.
+Recording and running are separate. Recording adds spots. A run activates markers, completion checks and loot tracking. Changing dimensions during an active run on the same connection ends it early and saves a report for the original route. Only loot from the previous world counts. Pause the run first if you want to resume it later. Death in the same dimension or a disconnect pauses the run. Changing worlds stops recording.
 
 ## Navigate rooms
 
