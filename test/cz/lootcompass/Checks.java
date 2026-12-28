@@ -39,7 +39,7 @@ public class Checks {
             book.verboseLogging=true;
             book.save(path);
             var restored=Book.read(path);
-            assert restored.verboseLogging && restored.shareObservations==null;
+            assert restored.verboseLogging && restored.shareContents==null;
             var loaded=restored.zones.get("example");
             assert GateCraftRoutes.install(loaded,server,dimension,false)==0;
             assert loaded.routes.size()==1 && loaded.route().name.equals("Renamed");

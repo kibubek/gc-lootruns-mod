@@ -13,10 +13,11 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Items;
 
 
 final class RunScreen extends Screen {
-    private static final int MINT=0xff62edc1, GOLD=0xffffc761, LIGHT=0xffeff6ff, MUTED=0xffadbed2, RED=0xffff8682;
+    private static final int GREEN=0xff80e880, GOLD=0xffffcc66, LIGHT=0xffffffff, MUTED=0xffbbbbbb, RED=0xffff7777;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd MMM HH:mm",java.util.Locale.ENGLISH).withZone(ZoneId.systemDefault());
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("dd MMM yyyy  HH:mm:ss",Locale.ENGLISH).withZone(ZoneId.systemDefault());
     private enum View { PLAYER, TRACKER, UPDATES, BAG, SPOTS, LOOT, HISTORY, ROUTE, SPOT, CONFIRM, GATES, END }
@@ -31,6 +32,9 @@ final class RunScreen extends Screen {
     private int routePage=-1;
     private Map<String,Community.Availability> tracker=Map.of();
     private int trackerTicks;
+    private boolean trackerRoot;
+    private View menuParent=View.PLAYER;
+    private int menuPage;
     private int left,top,w,h,rows,page,pages,report;
     private Route route;
     private Spot spot, nearest;
@@ -69,6 +73,7 @@ final class RunScreen extends Screen {
         fromShortcut=end;
         if (end) view=View.END;
         else if (mod.recording()) view=View.SPOTS;
+        else if (mod.overworldTracker()) {view=View.TRACKER;trackerRoot=true;}
     }
     private String fit(String text,int width) {
         return font.width(text)<=width ? text : font.plainSubstrByWidth(text,Math.max(1,width-8))+"…";
@@ -100,7 +105,7 @@ final class RunScreen extends Screen {
             else refreshCheckButton();
             return;
         }
-        if (view==View.PLAYER && displayedCheck!=mod.updates.state()) init();
+        if ((view==View.PLAYER || view==View.TRACKER) && displayedCheck!=mod.updates.state()) init();
         if (view==View.TRACKER && ++trackerTicks>=5) {
             trackerTicks=0;
             var updated=mod.allRouteStatuses();
@@ -132,7 +137,7 @@ final class RunScreen extends Screen {
         if (view==View.PLAYER) { playerMenu(); return; }
         if (view==View.UPDATES) { updatesMenu(); return; }
         if (view==View.TRACKER) { trackerMenu(); return; }
-        label(view==View.HISTORY?"RUN HISTORY":view==View.BAG?"RUN LOOT":"LOOT COMPASS",0,3,MINT);
+        label(view==View.HISTORY?"Run history":view==View.BAG?"Run loot":"Loot Compass",21,4,LIGHT);
         boolean settings=view==View.SPOTS || view==View.LOOT;
         String context=mod.dimension.replace("minecraft:","");
         if (settings && route!=null) {
@@ -141,9 +146,9 @@ final class RunScreen extends Screen {
             else if (route.hasProgress()) context="Paused";
             else if (mod.chestStart(route)) context="Open any route chest";
         }
-        String dim=fit(context,w-(settings?172:100));
+        String dim=fit(context,w-(settings?182:110));
         label(dim,w-font.width(dim)-(settings?72:0),3,mod.recording()?RED:mod.running!=null?GOLD:MUTED);
-        if (settings) tip(btn("Settings",w-66,-2,66,()->minecraft.gui.setScreen(new SharingScreen(mod,this,false))),
+        if (settings) tip(btn("Settings",w-66,0,66,()->minecraft.gui.setScreen(new SharingScreen(mod,this,false))),
                 "GateCraft leaderboard • Automatic or ask each run");
         if (view==View.END) {
             endForm();
@@ -160,7 +165,7 @@ final class RunScreen extends Screen {
             center("No routes in this dimension yet.",h/2-34,LIGHT);
             center("Create a route and record it as you go.",h/2-19,MUTED);
             btn("+ New route",w/2-68,h/2+4,136,()->editRoute(true));
-            btn("Back",w/2-45,h-18,90,this::playerHome);
+            btn("Back",w/2-45,h-18,90,this::menuBack);
         } else if (view==View.BAG) {
             label(fit(route.name,w),0,23,LIGHT);
             label("Hover over an item for details.",0,42,MUTED);
@@ -172,6 +177,13 @@ final class RunScreen extends Screen {
     }
     private void home() { view=View.SPOTS; error=""; report=0; init(); }
     private void playerHome() { view=View.PLAYER;error="";page=report=0;routePage=-1;init(); }
+    private void menuBack() {
+        if (menuParent==View.PLAYER) {playerHome();return;}
+        view=View.TRACKER;page=menuPage;error="";report=0;init();
+    }
+    private void advanced() {
+        menuParent=view;menuPage=page;page=0;home();
+    }
     private void playerMenu() {
         int count=zone.routes.size();
         rows=Math.min(Math.max(count,2),Math.clamp((height-131)/27,2,10));
@@ -188,17 +200,8 @@ final class RunScreen extends Screen {
             case "minecraft:the_end" -> "The End";
             default -> mod.dimension.replace("minecraft:","").replace('_',' ');
         };
-        label("LOOT COMPASS",0,3,MINT);
-        displayedCheck=mod.updates.state();
-        boolean found=mod.updates.available()!=null;
-        boolean ready=displayedCheck==UpdateChecker.State.READY;
-        String title=ready?"Ready":mod.updates.pending()?"Updating":found?"Update!":"Updates";
-        tip(btn(title,w-134,-2,64,()->{view=View.UPDATES;init();},ready?Tone.MINT:found?Tone.GOLD:Tone.PLAIN),
-                ready?"Quit Minecraft to install.":mod.updates.pending()?"Downloading and verifying the update.":
-                found?"Loot Compass "+mod.updates.available()+" is available.":"Check for new versions on GitHub.");
-        tip(btn("Settings",w-66,-2,66,()->minecraft.gui.setScreen(new SharingScreen(mod,this,false))),
-                "Sharing, privacy, reports and sound");
-        label(fit(world+"   •   "+count+(count==1?" route":" routes"),w-105),0,24,GOLD);
+        menuHeader("Loot Compass");
+        label(fit(world+"   •   "+count+(count==1?" route":" routes"),w-105),0,24,LIGHT);
         if (pages>1) {
             btn("<",w-78,19,19,()->{routePage--;init();}).active=routePage>0;
             btn(">",w-19,19,19,()->{routePage++;init();}).active=routePage+1<pages;
@@ -235,10 +238,22 @@ final class RunScreen extends Screen {
         int col=(w-12)/4;
         tip(btn("History",0,h-18,col,this::openHistory),"Browse saved runs across all dimensions here.");
         btn("Loot",col+4,h-18,col,()->{view=View.BAG;page=report=0;init();}).active=route!=null;
-        tip(btn("All worlds",2*col+8,h-18,col,()->{page=0;view=View.TRACKER;init();},Tone.GOLD),
+        tip(btn("All worlds",2*col+8,h-18,col,()->{trackerRoot=false;page=0;view=View.TRACKER;init();},Tone.GOLD),
                 "Check community reset estimates for all GateCraft dungeons.");
-        tip(btn("Advanced",3*col+12,h-18,w-3*col-12,()->{page=0;home();}),
+        tip(btn("Advanced",3*col+12,h-18,w-3*col-12,this::advanced),
                 "Record or edit routes, manage rooms, spots and markers.");
+    }
+    private void menuHeader(String heading) {
+        label(heading,21,5,LIGHT);
+        displayedCheck=mod.updates.state();
+        boolean found=mod.updates.available()!=null;
+        boolean ready=displayedCheck==UpdateChecker.State.READY;
+        String title=ready?"Ready":mod.updates.pending()?"Updating":found?"Update!":"Updates";
+        tip(btn(title,w-134,0,64,()->{menuParent=view;menuPage=page;view=View.UPDATES;init();},ready?Tone.MINT:found?Tone.GOLD:Tone.PLAIN),
+                ready?"Quit Minecraft to install.":mod.updates.pending()?"Downloading and verifying the update.":
+                found?"Loot Compass "+mod.updates.available()+" is available.":"Check for new versions on GitHub.");
+        tip(btn("Settings",w-66,0,66,()->minecraft.gui.setScreen(new SharingScreen(mod,this,false))),
+                "Sharing, privacy, reports and sound");
     }
     private void updatesMenu() {
         var checker=mod.updates;
@@ -247,7 +262,7 @@ final class RunScreen extends Screen {
         h=176;
         left=(width-w)/2;
         top=(height-h)/2;
-        label("LOOT COMPASS",0,3,MINT);
+        label("Loot Compass",21,4,LIGHT);
         String context=UpdateChecker.LOADER+" • Minecraft "+checker.minecraft;
         label(context,w-font.width(context),3,MUTED);
         int half=(w-4)/2;
@@ -281,7 +296,7 @@ final class RunScreen extends Screen {
             default -> found?"Version "+checker.available()+" available":"No checks this session";
         };
         center(fit(status,w),46,switch (displayedCheck) {
-            case READY,CURRENT -> MINT;
+            case READY,CURRENT -> GREEN;
             case INSTALL_FAILED -> RED;
             default -> found?GOLD:LIGHT;
         });
@@ -306,7 +321,7 @@ final class RunScreen extends Screen {
         boolean offer=installable && !checker.pending() && displayedCheck!=UpdateChecker.State.CHECKING;
         boolean showGithub=found && !JarUpdate.SUPPORTED;
         int col=offer || showGithub?(w-8)/3:found?half:w;
-        btn("Back",0,h-18,col,this::playerHome);
+        btn("Back",0,h-18,col,this::menuBack);
         if (found) btn(JarUpdate.SUPPORTED?"View release":"CurseForge",col+4,h-18,col,()->ConfirmLinkScreen.confirmLinkNow(this,checker.releaseUrl()));
         if (showGithub) {
             var release=UpdateChecker.githubRelease(checker.available());
@@ -324,54 +339,69 @@ final class RunScreen extends Screen {
     }
     private void trackerMenu() {
         tracker=mod.allRouteStatuses();
-        rows=Math.min(Math.max(4,tracker.size()),Math.clamp((height-92)/16,4,16));
+        rows=Math.min(Math.max(4,tracker.size()),Math.clamp((height-115)/15,4,16));
         paginate(tracker.size());
-        h=72+16*rows;
+        h=97+15*rows;
         top=(height-h)/2;
-        label("ALL WORLDS",0,3,MINT);
-        String header="GateCraft tracker";
-        label(header,w-font.width(header),3,GOLD);
-        label("Dungeon",6,23,MUTED);
-        label("World",w-172,23,MUTED);
-        String status="Community status";
-        label(status,w-6-font.width(status),23,MUTED);
-        if (tracker.isEmpty()) {
-            center("No community data yet.",53,LIGHT);
-            center("Join GateCraft and check sharing in Settings.",70,MUTED);
-        }
+        menuHeader("All worlds");
+        label("Dungeon",6,24,MUTED);
+        label("World",w/2-24,24,MUTED);
+        String status="Respawn estimate";
+        label(status,w-6-font.width(status),24,MUTED);
         if (pages>1) {
-            btn("<",0,h-18,19,()->{page--;init();}).active=page>0;
-            btn(">",64,h-18,19,()->{page++;init();}).active=page+1<pages;
+            btn("<",0,h-61,19,()->{page--;init();}).active=page>0;
+            btn(">",64,h-61,19,()->{page++;init();}).active=page+1<pages;
             String pg=(page+1)+"/"+pages;
-            label(pg,42-font.width(pg)/2,h-13,MUTED);
+            label(pg,42-font.width(pg)/2,h-56,MUTED);
         }
-        btn("Dungeon status",88,h-18,Math.min(w-172,118),()->minecraft.gui.setScreen(new DungeonScreen(mod,this)),Tone.GOLD);
-        btn("Back",w-79,h-18,79,this::playerHome);
+        int details=font.width("Dungeon status")+10;
+        label("Dungeon status",2,h-35,LIGHT);
+        int half=(w-details-4)/2;
+        btn("Wither Dungeon",details,h-40,half,()->minecraft.gui.setScreen(new DungeonScreen(mod,this,FieldNotes.WITHER)));
+        btn("Blazing Bridges",details+half+4,h-40,w-details-half-4,()->minecraft.gui.setScreen(new DungeonScreen(mod,this,FieldNotes.BRIDGES)));
+        int col=(w-12)/4;
+        btn("Routes",0,h-18,col,this::playerHome);
+        btn("History",col+4,h-18,col,this::openHistory);
+        btn("Advanced",2*col+8,h-18,col,this::advanced);
+        btn("Close",3*col+12,h-18,w-3*col-12,this::onClose);
     }
     private void drawTracker(GuiGraphicsExtractor g,int mx,int my) {
+        if (tracker.isEmpty()) {
+            CompassButton.slot(g,left,top+36,w,rows*15-2);
+            boolean connected=mod.trackerConnected();
+            boolean unavailable=connected && mod.trackerUnavailable();
+            String title=!connected?"Tracker offline":unavailable?"Tracker unavailable":"Waiting for GateCraft data…";
+            String hint=!connected?"Join GateCraft to see dungeon timers.":
+                    unavailable?"Retrying automatically.":"Timers appear when reports arrive.";
+            g.centeredText(font,title,width/2,top+51,LIGHT);
+            g.centeredText(font,hint,width/2,top+68,MUTED);
+            return;
+        }
         int i=0;
-        String hint="Reset times are estimates from player reports.";
+        String hint="Respawn times come from player reports.";
         for (var entry:tracker.entrySet()) {
             int row=i++-page*rows;
             if (row<0) continue;
             if (row>=rows) break;
             var state=entry.getValue();
-            int y=top+36+row*16;
-            boolean hover=mx>=left && mx<left+w && my>=y && my<y+16;
-            g.fill(left,y,left+w,y+15,hover?0xff30485e:row%2==0?0xff1d2b3b:0xff182433);
-            String status=fit(state.label(),110);
+            int y=top+36+row*15;
+            boolean hover=mx>=left && mx<left+w && my>=y && my<y+14;
+            CompassButton.slot(g,left,y,w,14);
+            if (hover) g.fill(left+1,y+1,left+w-1,y+13,0x33ffffff);
+            String status=fit(state.label(),104);
             int sx=left+w-6-font.width(status);
-            String world=state.world();
-            g.text(font,fit(entry.getKey(),w-184),left+6,y+4,hover?GOLD:LIGHT,false);
-            g.text(font,fit(world,sx-left+158-w),left+w-172,y+4,MUTED,false);
-            g.fill(sx-8,y+6,sx-4,y+10,state.color());
-            g.text(font,status,sx,y+4,state.color(),false);
+            int world=left+w/2-24;
+            g.text(font,fit(entry.getKey(),world-left-10),left+6,y+3,LIGHT,true);
+            g.text(font,fit(state.world(),sx-world-6),world,y+3,MUTED,true);
+            g.text(font,status,sx,y+3,state.color(),true);
             if (hover) {
                 hint=state.detail();
-                if (font.width(hint)>w) g.setTooltipForNextFrame(font.split(Component.literal(hint),w-40),mx,my);
+                if (font.width(hint)>w-(pages>1?92:0))
+                    g.setTooltipForNextFrame(font.split(Component.literal(hint),w-40),mx,my);
             }
         }
-        g.centeredText(font,fit(hint,w),width/2,top+h-32,MUTED);
+        int inset=pages>1?92:0;
+        g.centeredText(font,fit(hint,w-inset),(width+inset)/2,top+h-56,MUTED);
     }
     private void chooseRoute(int index) {
         if (index==zone.selected || mod.running!=null || mod.recording()) return;
@@ -411,24 +441,18 @@ final class RunScreen extends Screen {
             }
             int x=getX(),y=getY(),r=getRight(),b=getBottom();
             boolean hot=isHoveredOrFocused();
-            g.fill(x,y,r,b,hot?GOLD:selected?MINT:0xff35495e);
-            g.fillGradient(x+1,y+1,r-1,b-1,selected?0xff1d4849:0xff25394d,selected?0xff15343b:0xff192a3c);
-            if (hot) g.fill(x+1,y+1,r-1,b-1,0x12ffffff);
-            if (selected) g.fill(x+1,y+1,x+3,b-1,MINT);
-            // Chest with brass hasp, at native GUI pixel scale.
-            int cx=x+8,cy=y+7;
-            g.fill(cx,cy,cx+13,cy+11,0xff0d1620);
-            g.fill(cx+1,cy+1,cx+12,cy+4,selected?GOLD:0xffb8996f);
-            g.fill(cx+1,cy+5,cx+12,cy+10,selected?0xffad6427:0xff775742);
-            g.fill(cx+5,cy+3,cx+8,cy+7,0xff352619);
-            g.fill(cx+6,cy+3,cx+7,cy+6,LIGHT);
+            if (selected || hot) {
+                g.fill(x,y,r,b,hot?LIGHT:0xffaaaaaa);
+                g.fill(x+1,y+1,r-1,b-1,hot?0xff505050:0xff373737);
+            } else CompassButton.slot(g,x,y,r-x,b-y);
+            g.item(Items.CHEST.getDefaultInstance(),x+5,y+4);
             int textX=x+27;
             String state=fit(status.label(),104);
             int stateX=r-8-font.width(state);
-            g.text(font,fit(entry.name,stateX-textX-16),textX,y+3,selected?MINT:LIGHT,false);
-            g.text(font,fit(info,stateX-textX-16),textX,y+14,MUTED,false);
+            g.text(font,fit(entry.name,stateX-textX-16),textX,y+3,selected?GOLD:LIGHT,true);
+            g.text(font,fit(info,stateX-textX-16),textX,y+14,MUTED,true);
             g.fill(stateX-8,y+10,stateX-4,y+14,status.color());
-            g.text(font,state,stateX,y+8,status.color(),false);
+            g.text(font,state,stateX,y+8,status.color(),true);
             if (isHovered() || (isFocused() || selected) && hoverDetail==null) {
                 hoverDetail=locked?(mod.recording()?"Stop recording":"Pause your run")+" to switch routes.":status.detail();
                 hoverColor=locked?GOLD:status.color();
@@ -441,9 +465,9 @@ final class RunScreen extends Screen {
     private void cancelEnd() {if (fromShortcut) onClose(); else dismissPrompt();}
     private void endForm() {
         int y=h/2;
-        center("END RUN EARLY?",y-69,GOLD);
+        center("End run early?",y-69,GOLD);
         center(fit(route.name,w-12),y-51,LIGHT);
-        center(route.done()+" / "+route.total()+" visited    •    "+LootCompass.itemCount(route.loot),y-35,MINT);
+        center(route.done()+" / "+route.total()+" visited    •    "+LootCompass.itemCount(route.loot),y-35,GREEN);
         Evidence evidence=route.evidence;
         var partial=evidence==null?null:evidence.partial(route);
         if (partial!=null && partial.reason==null && mod.connected() && evidence.started) {
@@ -497,7 +521,7 @@ final class RunScreen extends Screen {
     }
     private void openHistory() {
         returnView=view;returnPage=page;
-        allRuns=route==null || (view==View.PLAYER && route.history.isEmpty());
+        allRuns=view==View.TRACKER || route==null || (view==View.PLAYER && route.history.isEmpty());
         view=View.HISTORY;page=0;init();
     }
     private Report latestReport() {
@@ -526,7 +550,7 @@ final class RunScreen extends Screen {
             btn("<",w-146,foot,19,()->{report--;page=0;init();}).active=report>0;
             btn(">",w-19,foot,19,()->{report++;page=0;init();}).active=report<route.history.size();
             String txt=report==0?"This run":DATE.format(Instant.ofEpochMilli(route.history.get(report-1).time()));
-            label(txt,w-73-font.width(txt)/2,foot+5,MINT);
+            label(txt,w-73-font.width(txt)/2,foot+5,LIGHT);
         }
     }
     private void runControls(int col,boolean five,boolean advanced) {
@@ -556,7 +580,7 @@ final class RunScreen extends Screen {
                     mod.pause();route.reset();mod.save();page=0;
                     if (advanced) home(); else playerHome();
                 })).active=!mod.recording();
-        if (advanced) btn("Back",reset+col+3,y,w-reset-col-3,this::playerHome);
+        if (advanced) btn("Back",reset+col+3,y,w-reset-col-3,this::menuBack);
         else btn("Close",reset+col+3,y,w-reset-col-3,this::onClose);
     }
     private void paginate(int n) { pages=Math.max(1,(n+rows-1)/rows);page=Math.clamp(page,0,pages-1); }
@@ -606,7 +630,7 @@ final class RunScreen extends Screen {
             if (allRuns) {
                 label(fit(row.route().name,routeWidth-9),5,y+5,LIGHT);
                 label(fit(DATE.format(Instant.ofEpochMilli(entry.time())),81),routeWidth,y+5,LIGHT);
-                label(fit(progress,46),routeWidth+85,y+5,entry.done()==entry.total() && !entry.partial() && !entry.alreadyLooted()?MINT:GOLD);
+                label(fit(progress,46),routeWidth+85,y+5,entry.done()==entry.total() && !entry.partial() && !entry.alreadyLooted()?GREEN:GOLD);
                 continue;
             }
             String savedAt=font.width(stamp)<=dateWidth-11?stamp:DATE.format(Instant.ofEpochMilli(entry.time()));
@@ -615,7 +639,7 @@ final class RunScreen extends Screen {
             if (entry.alreadyLooted()) {
                 label(fit(column>=46?"Already looted":"Looted",2*column-3),dateWidth+column,y+5,GOLD);
             } else {
-                label(fit(entry.partial()?"Partial":progress,column-3),dateWidth+column,y+5,entry.done()==entry.total() && !entry.partial()?MINT:GOLD);
+                label(fit(entry.partial()?"Partial":progress,column-3),dateWidth+column,y+5,entry.done()==entry.total() && !entry.partial()?GREEN:GOLD);
                 label(fit(""+LootCompass.count(entry.loot()),column-3),dateWidth+2*column,y+5,LIGHT);
             }
             if (route.canResume(entry)) {
@@ -666,7 +690,7 @@ final class RunScreen extends Screen {
             tip(check,s.unavailable?"Empty or bedrock • Skipped for navigation":quick?"Confirm the entire Quick room.":s.done?"Mark incomplete":"Mark complete");
             String mode=s.trigger==Trigger.ENTRY?"[Z] ":s.trigger==Trigger.CLICK?"[R] ":s.trigger==Trigger.OPEN?"[O] ":"";
             String group=s.owner==null?"":fit(s.owner.door.name,Math.min(61,(w-207)/3))+" / ";
-            label(fit((s==nearest?"> ":"")+group+mode+s.name,w-207),27,yy+5,checked?MINT:s==nearest?GOLD:LIGHT);
+            label(fit((s==nearest?"> ":"")+group+mode+s.name,w-207),27,yy+5,checked?GREEN:s==nearest?GOLD:LIGHT);
             label(""+s.x,w-176,yy+5,MUTED);
             label(""+s.y,w-117,yy+5,MUTED);
             label(""+s.z,w-86,yy+5,MUTED);
@@ -677,7 +701,7 @@ final class RunScreen extends Screen {
         Report old=report==0 ? null : route.history.get(report-1);
         var loot=old==null ? route.loot : old.loot();
         String title=old==null?(route.finished?"Finished run":"This run"):"History  "+report+"/"+route.history.size()+"   •   "+old.done()+"/"+old.total()+" spots";
-        label(title,3,67,MINT);
+        label(title,3,67,LIGHT);
         String sum=LootCompass.itemCount(loot);
         label(sum,w-4-font.width(sum),67,GOLD);
         var items=new ArrayList<>(loot.entrySet());
@@ -701,7 +725,7 @@ final class RunScreen extends Screen {
         for (int i=0;i<2;i++) {
             int row=i, yy=36+47*i, col=(w-106)/3;
             Spot point=i==0?route.startPoint:route.finishPoint;
-            label(i==0?"START   •   Always begin a fresh run":"END   •   Finish the run and save the report",0,yy,i==0?MINT:GOLD);
+            label(i==0?"START   •   Always begin a fresh run":"END   •   Finish the run and save the report",0,yy,i==0?GREEN:GOLD);
             for (int k=0;k<3;k++) {
                 String axis="XYZ".substring(k,k+1);
                 int xx=(col+2)*k;
@@ -836,7 +860,12 @@ final class RunScreen extends Screen {
         if(view==View.HISTORY && event.isEscape()){backFromHistory();return true;}
         if(view==View.CONFIRM && event.isEscape()){dismissPrompt();return true;}
         if(view==View.UPDATES && confirmDownload!=null && event.isEscape()){confirmDownload=null;init();return true;}
-        if((view==View.SPOTS || view==View.LOOT || view==View.BAG || view==View.TRACKER || view==View.UPDATES) && event.isEscape()){playerHome();return true;}
+        if (event.isEscape() && view==View.TRACKER) {
+            if (trackerRoot) onClose(); else playerHome();
+            return true;
+        }
+        if (event.isEscape() && view==View.BAG) {playerHome();return true;}
+        if (event.isEscape() && (view==View.SPOTS || view==View.LOOT || view==View.UPDATES)) {menuBack();return true;}
         if (view==View.GATES && event.isConfirmation()) {saveGates();return true;}
         if (view==View.SPOT || view==View.ROUTE) {
             if (event.isConfirmation()) {submit();return true;}
@@ -851,16 +880,18 @@ final class RunScreen extends Screen {
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
         CompassButton.panel(g,left,top,w,h);
+        g.item((view==View.TRACKER?Items.CLOCK:view==View.HISTORY?Items.BOOK:
+                view==View.BAG?Items.CHEST:Items.COMPASS).getDefaultInstance(),left+1,top+1);
         if (view==View.TRACKER) drawTracker(g,mx,my);
         if (view==View.HISTORY || route!=null && (view==View.SPOTS || view==View.LOOT || view==View.BAG)) {
             for (int i=0;i<rows;i++) {
                 if (view==View.HISTORY && page*rows+i>=historyRows.size()) break;
                 int row=top+81+i*21;
-                g.fill(left,row,left+w,row+18,i%2==0?0xff1d2b3b:0xff182433);
+                CompassButton.slot(g,left,row,w,18);
                 if (i<itemTips.size()) itemTips.get(i).draw(g,left+4,row+1,w-5,net.minecraft.util.Util.getMillis());
             }
         }
-        for (var l:labels) g.text(font,l.text(),left+l.x(),top+l.y(),l.color(),false);
+        for (var l:labels) g.text(font,l.text(),left+l.x(),top+l.y(),l.color(),true);
         if (view==View.SPOT && h>=210) g.centeredText(font,trigger.hint,width/2,top+157,MUTED);
         if (!error.isBlank()) g.centeredText(font,error,width/2,top+h-35,RED);
         if (mod.saveFailed()) g.centeredText(font,"Save failed!",width/2,top+3,RED);

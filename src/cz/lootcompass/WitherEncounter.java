@@ -58,7 +58,9 @@ final class WitherEncounter {
             lastClosed=now;
             opened=0;
         } else if ("open".equals(block)) {
-            if (lastClosed!=0 && now-lastClosed<=2500 && lastFurious!=0 && now-lastFurious<=15_000
+            // Two matching 40-tick samples confirm "open". Allow a second
+            // of jitter, but never bridge an explicitly unloaded sample.
+            if (lastClosed!=0 && now-lastClosed<=5000 && lastFurious!=0 && now-lastFurious<=15_000
                     && "furious".equals(notes.value("boss",now))) opened=now;
             lastClosed=0;
             if (opened!=0 && now-opened>8000) opened=0;

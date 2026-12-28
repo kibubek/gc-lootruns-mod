@@ -8,7 +8,6 @@ final class ContainerSharingChecks {
     static void run() throws Exception {
         var b=new Book();
         assert b.needsSharingChoice("Runner") && b.suggestsContents("Runner");
-        assert b.suggestsObservations("Runner") && !b.sharesObservations("Runner");
         assert !b.sharesContents("Runner") && !b.sharesDrops("Runner");
         var path=Files.createTempFile("chest-choices",".json");
         try {
@@ -22,22 +21,14 @@ final class ContainerSharingChecks {
             assert Book.read(path).needsSharingChoice("Runner");
             for (boolean choice:new boolean[]{true,false}) {
                 old.shareContents=choice;
-                old.shareObservations=null;
                 old.save(path);
-                // A 1.6.9 profile still needs a decision about passive sightings.
-                var previous=Book.read(path);
-                assert previous.needsSharingChoice("Runner") && previous.suggestsObservations("Runner");
-                assert !previous.sharesObservations("Runner") && previous.suggestsContents("Runner")==choice;
-                assert previous.sharesContents("Runner")==choice && previous.sharesDrops("Runner");
-                old.shareObservations=!choice;
-                old.save(path);
+                // Legacy scanner settings never override a player's loot preferences.
+                Files.writeString(path,Files.readString(path).replaceFirst("\\{","{\"shareObservations\":"+!choice+","));
                 var saved=Book.read(path);
                 assert !saved.needsSharingChoice("Runner");
-                assert saved.suggestsObservations("Runner")!=choice && saved.sharesObservations("Runner")!=choice;
-                assert !saved.sharesObservations("Other") && saved.suggestsObservations("Other");
-                saved.shareAlias="";
-                assert !saved.sharesObservations("");
-                saved.shareAlias="Runner";
+                saved.save(path);
+                assert !Files.readString(path).contains("shareObservations");
+                assert saved.sharesDrops("Runner");
                 assert saved.suggestsContents("Runner")==choice && saved.sharesContents("Runner")==choice;
                 assert saved.needsSharingChoice("Other") && saved.suggestsContents("Other");
                 assert !saved.sharesContents("Other") && !saved.publishAutomatically("Runner");

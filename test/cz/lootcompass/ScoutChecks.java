@@ -5,6 +5,7 @@ import static cz.lootcompass.FieldNotes.*;
 
 final class ScoutChecks {
     static void run() {
+        assert DungeonScout.SCAN_TICKS==40;
         assert DungeonScout.inferno("play.gatecraft.eu:25565","minecraft:world_inferno_2");
         assert !DungeonScout.inferno("other.example","minecraft:world_inferno_2");
         assert !DungeonScout.inferno("gatecraft.eu","minecraft:world_chaos");
@@ -96,6 +97,16 @@ final class ScoutChecks {
         e.lootGate("open",t);
         e.lootGate("open",t+5000);
         assert w.view(t+5000,null,0).bossReady()==null;
+        for(boolean lost:new boolean[]{false,true}) {
+            w.clear();
+            e.clear();
+            e.alive("furious",t);
+            e.lootGate("closed",t);
+            if(lost) e.lootGate(null,t+2000);
+            e.lootGate("open",t+4100);
+            e.lootGate("open",t+6200);
+            assert (w.view(t+6200,null,0).bossReady()!=null)==!lost;
+        }
         for (String phase:new String[]{"boss","enraged","furious"}) {
             w.clear();
             e.clear();

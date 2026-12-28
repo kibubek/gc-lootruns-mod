@@ -8,9 +8,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 final class RoomScreen extends Screen {
-    private static final int MINT=0xff62edc1,GOLD=0xffffc761,LIGHT=0xfff0f7ff,MUTED=0xffacbed2,RED=0xffff8880;
+    private static final int GREEN=0xff55ff55,GOLD=0xffffaa00,LIGHT=0xffffffff,MUTED=0xffc0c0c0,RED=0xffff6666;
+    private final ItemStack doorIcon=Items.OAK_DOOR.getDefaultInstance();
     private enum View { LIST, EDIT, ASSIGN, DELETE, MOVE }
     private final LootCompass mod;
     private final RunScreen parent;
@@ -70,8 +73,8 @@ final class RoomScreen extends Screen {
             case ASSIGN,MOVE -> "ASSIGN SPOTS";
             case DELETE -> "UNGROUP ROOM";
         };
-        label(head,0,4,MINT);
-        String subtitle=fit(view==View.ASSIGN?room.door.name:route.name,w-font.width(head)-14);
+        label(head,20,4,LIGHT);
+        String subtitle=fit(view==View.ASSIGN?room.door.name:route.name,w-font.width(head)-34);
         label(subtitle,w-font.width(subtitle),4,MUTED);
         switch(view){
             case LIST -> roomList();
@@ -108,7 +111,7 @@ final class RoomScreen extends Screen {
             String progress=r.quick?(r.confirmed?"done":"quick"):r.progress();
             String title=(current?(mod.recording()?"REC  ":"> "):"")+r.door.name;
             int edge=w-(mod.recording()?166:120);
-            label(fit(title,edge-12),6,yy+5,current?GOLD:r.pending()?LIGHT:MINT);
+            label(fit(title,edge-12),6,yy+5,current?GOLD:r.pending()?LIGHT:GREEN);
             label(fit(progress+"   •   "+r.door.coords(),edge-8),6,yy+18,MUTED);
             tip(btn("Spots "+r.members.size(),edge,yy+7,60,()->pick(r)),"Choose spots for "+r.door.name);
             btn("Edit",edge+63,yy+7,54,()->edit(r));
@@ -125,7 +128,7 @@ final class RoomScreen extends Screen {
         label("Name",0,21,MUTED);
         name=field(room==null?route.nextRoomName():room.door.name,0,33,w, "Room name",40);
         setInitialFocus(name);
-        label("Entrance   •   X / Y / Z",0,58,GOLD);
+        label("Entrance   •   X / Y / Z",0,58,MUTED);
         int s=(w-77)/3;
         x=field(""+(room==null?pos.getX():room.door.x),0,70,s,"X",10);
         y=field(""+(room==null?pos.getY():room.door.y),s+3,70,s,"Y",10);
@@ -206,9 +209,9 @@ final class RoomScreen extends Screen {
             String group=s.owner==null?"—":s.owner.door.name;
             String d=Math.round(Math.sqrt(s.distanceSq(room.door.x+.5,room.door.y,room.door.z+.5)))+" m";
             tip(btn(on?"✓":" ",0,yy,22,()->toggle(s)),s.name+" • "+s.coords());
-            label(fit(s.name,w-(coordinates?298:198)),29,yy+5,on?MINT:LIGHT);
+            label(fit(s.name,w-(coordinates?298:198)),29,yy+5,on?GREEN:LIGHT);
             if(coordinates) label(fit(s.coords(),96),w-265,yy+5,MUTED);
-            label(fit(group,89),w-165,yy+5,s.owner==null?MUTED:s.owner==room?MINT:GOLD);
+            label(fit(group,89),w-165,yy+5,s.owner==null?MUTED:s.owner==room?GREEN:GOLD);
             label(d,w-8-font.width(d),yy+5,MUTED);
         }
         btn("Cancel",w-165,h-18,64,this::list);
@@ -250,16 +253,20 @@ final class RoomScreen extends Screen {
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
         CompassButton.panel(g,l,t,w,h);
+        g.item(doorIcon,l,t);
         if(view==View.LIST || view==View.ASSIGN){
             boolean assign=view==View.ASSIGN;
             int n=assign?order.size():route.rooms.size();
             for(int i=0;i<rows && page*rows+i<n;i++){
                 int yy=t+(assign?58+i*21:46+i*35);
                 boolean on=assign && selected.contains(order.get(page*rows+i));
-                g.fill(l,yy,l+w,yy+(assign?18:32),on?0xff19463f:i%2==0?0xff1d2b3b:0xff182433);
+                CompassButton.slot(g,l,yy,w,assign?18:32);
+                if(assign && mx>=l && mx<l+w && my>=yy && my<yy+18)
+                    g.outline(l,yy,w,18,LIGHT);
+                if(on) g.fill(l+23,yy+2,l+25,yy+16,GREEN);
             }
         }
-        for(var a:labels)g.text(font,a.text(),l+a.x(),t+a.y(),a.color(),false);
+        for(var a:labels)g.text(font,a.text(),l+a.x(),t+a.y(),a.color(),true);
         if(view==View.EDIT) {
             String hint=quick?"Enter the room and confirm it with "+mod.doneKey()+".":"Check off each spot inside the room.";
             g.centeredText(font,fit(hint,w-8),width/2,t+120,MUTED);

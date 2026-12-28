@@ -189,13 +189,6 @@ public final class LootCompass {
     }
     boolean saveFailed() { return failed; }
     boolean verboseLogging() {return book!=null && book.verboseLogging;}
-    void toggleVerboseLogging() {
-        if (book==null) return;
-        book.verboseLogging=!book.verboseLogging;
-        save();
-        if (failed) book.verboseLogging=!book.verboseLogging;
-        scout.log.enable(book.verboseLogging);
-    }
     boolean autoUpdates() {return !book.disableUpdateChecks;}
     void toggleUpdates() {
         book.disableUpdateChecks=!book.disableUpdateChecks;
@@ -203,13 +196,13 @@ public final class LootCompass {
         if (failed) book.disableUpdateChecks=!book.disableUpdateChecks;
     }
     Component updateMessage(String version) {
-        var link=Component.literal(JarUpdate.SUPPORTED?"[View release]":"[CurseForge]").withStyle(s->s.withColor(0x71edcd)
+        var link=Component.literal(JarUpdate.SUPPORTED?"[View release]":"[CurseForge]").withStyle(s->s.withColor(0x55ff55)
                 .withBold(true).withUnderlined(true)
                 .withClickEvent(new ClickEvent.OpenUrl(UpdateChecker.releaseUrl(version)))
                 .withHoverEvent(new HoverEvent.ShowText(Component.literal(JarUpdate.SUPPORTED?
                         "Open Loot Compass "+version+" on GitHub":"View files on CurseForge"))));
-        var message=Component.literal("Loot Compass • ").withColor(0xffcd6b)
-                .append(Component.literal("Version "+version+(JarUpdate.SUPPORTED?" is available. ":" is on GitHub. ")).withColor(0xfff1d0));
+        var message=Component.literal("Loot Compass • ").withColor(0xffdd88)
+                .append(Component.literal("Version "+version+(JarUpdate.SUPPORTED?" is available. ":" is on GitHub. ")).withColor(0xffffff));
         if (updates.download()!=null && version.equals(updates.available()))
             message.append(ReportLinks.update(this,version)).append(" ");
         return message.append(link);
@@ -231,6 +224,7 @@ public final class LootCompass {
     boolean allPins() {return book.showAllPins;}
     void togglePins() {book.showAllPins=!book.showAllPins;save();}
     void pause() {
+        if (running!=null && !finishingAtGate) scout.log.progress("Saving checkpoint",running);
         closeStock();
         ground.clear(running);
         pickupSource=null;
@@ -263,9 +257,11 @@ public final class LootCompass {
         pendingReport=null;
         recording=zone.route();
         recorded=0;
+        scout.log.event("Recording started");
         tell("Recording • Open barrels or chests and right-click glowstone");
     }
     void stopRecording() {
+        scout.log.event("Recording stopped, spots added="+recorded);
         pause();
         tell("Recording stopped • Spots added "+recorded);
     }
@@ -333,6 +329,7 @@ public final class LootCompass {
         if (route==null) return;
         for (Spot s:route.spots) {
             if (!matches(s,p) && !matches(s,other)) continue;
+            scout.log.event("Opened "+kind+" at route spot "+(route.spots.indexOf(s)+1));
             if (recording!=null) {
                 if (recordingRoom!=null && s.owner==null) {
                     s.roomId=recordingRoom.id;
@@ -385,6 +382,7 @@ public final class LootCompass {
         boolean first=running.evidence.unavailable(s);
         if (!s.unavailable) return;
         if (first) {
+            scout.log.event("Spot unavailable, reason="+kind);
             player.sendSystemMessage(Component.literal("Loot Compass • "+s.name+
                 ("empty".equals(kind)?" is empty":" is bedrock")+" • Possibly already looted. Reset unknown."));
             if (connected()) community.warn(running.evidence,kind);
@@ -423,6 +421,7 @@ public final class LootCompass {
         if (activeRoom==next || !next.pending()) return;
         String warning=activeRoom!=null && activeRoom.pending()?missing(activeRoom)+"  •  ":"";
         activeRoom=next;
+        scout.log.event("Entered room "+next.id);
         running.visit(next.door.name);
         saveDelay=1;
         roomGrace=0;
@@ -433,6 +432,7 @@ public final class LootCompass {
         return r.door.name+" • Still missing "+(r.total()-r.done())+" of "+r.total();
     }
     private void leave(boolean warn) {
+        scout.log.event("Left room "+activeRoom.id+" progress="+activeRoom.progress());
         if (activeRoom==null) return;
         if (activeRoom.pending()) {
             if (warn) tell(missing(activeRoom));
@@ -461,6 +461,7 @@ public final class LootCompass {
         boolean keepSession=resume && !route.finished && route.evidence!=null;
         route.begin(resume,hasGateCraftRoutes()?dimension:null);
         running = route;
+        scout.log.progress(resume?"Resumed":"Started",route);
         previous = inventory();
         if (route.readyToFinish() && route.finishPoint==null) ending=60;
         save();
@@ -484,6 +485,7 @@ public final class LootCompass {
     private void finishRun(Route r,boolean early) {
         pause();
         r.finish(early);
+        scout.log.progress(early?"Ended early":"Finished",r);
         Report result=r.history.getFirst();
         pendingReport=manualReports()?null:result;
         pendingName=r.name;
@@ -503,6 +505,7 @@ public final class LootCompass {
     void showReport(String name,Report report,RunScreen parent) {
         if (report==pendingReport) pendingReport=null;
         Minecraft.getInstance().gui.setScreen(new ReportScreen(name,report,parent,this));
+        scout.log.event("Report opened manually");
     }
     private boolean updateReport(Minecraft mc) {
         if (automaticScreen!=null) {
@@ -525,6 +528,7 @@ public final class LootCompass {
         pendingReport=null;
         automaticScreen=new ReportScreen(pendingName,result,null,this);
         mc.gui.setScreen(automaticScreen);
+        scout.log.event("Report opened after safety checks");
         if (!muteFanfare() && !result.alreadyLooted() && !result.partial() && result.done()==result.total()) {
             fanfare=SimpleSoundInstance.forUI(FANFARE,1f,.85f);
             mc.getSoundManager().play(fanfare);
@@ -532,14 +536,17 @@ public final class LootCompass {
         return true;
     }
     // Saving or sharing an existing report also works in the lobby after a world transfer.
-    boolean connected() {return GateCraftRoutes.isServer(routeServer) && community.enabled() && book.choseSharing(publicAlias());}
+    boolean overworldTracker() {return GateCraftRoutes.isServer(routeServer) && "minecraft:overworld".equals(dimension);}
+    boolean trackerConnected() {return GateCraftRoutes.isServer(routeServer) && community!=null && community.enabled();}
+    boolean trackerUnavailable() {return community!=null && community.unavailable();}
+    boolean connected() {return trackerConnected() && book!=null && book.choseSharing(publicAlias());}
     Map<String,Community.Availability> allRouteStatuses() {
-        return connected()?community.allRouteStatuses():Map.of();
+        return trackerConnected()?community.allRouteStatuses():Map.of();
     }
     Community.Availability routeStatus(Route route) {
         String id=hasGateCraftRoutes()?GateCraftRoutes.identify(route,dimension):null;
-        if (id==null) return new Community.Availability("Local route","Only matching GateCraft routes have shared timers.",0xffb7c8db);
-        if (!connected()) return new Community.Availability("Offline","Save a sharing choice in Settings to enable timers.",0xffb7c8db);
+        if (id==null) return new Community.Availability("Local route","Only matching GateCraft routes have shared timers.",0xffbbbbbb);
+        if (!trackerConnected()) return new Community.Availability("Offline","Connect to GateCraft to see shared timers.",0xffbbbbbb);
         return community.availability(id);
     }
     String publicAlias() {return community.alias();}
@@ -549,10 +556,8 @@ public final class LootCompass {
     boolean anonymousSharing() {return book.anonymousShare;}
     boolean shareDrops() {return book.sharesDrops(publicAlias());}
     boolean suggestedContents() {return book.suggestsContents(publicAlias());}
-    boolean suggestedObservations() {return book.suggestsObservations(publicAlias());}
-    boolean shareObservations() {return book!=null && book.sharesObservations(publicAlias());}
-    FieldNotes.View dungeonStatus(String id) {return scout.view(id,connected()?community:null);}
-    boolean liveObservations() {return connected() && community.supportsObservations();}
+    FieldNotes.View dungeonStatus(String id) {return scout.view(id,trackerConnected()?community:null);}
+    boolean liveObservations() {return trackerConnected() && community.supportsObservations();}
     boolean shareContents() {return book!=null && book.sharesContents(publicAlias());}
     String sharingName(Evidence.Result result) {
         return result.anonymous || (!result.shared && anonymousSharing()) ? "Anonymous" : publicAlias();
@@ -570,21 +575,21 @@ public final class LootCompass {
         return chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents());
     }
     boolean chooseSharing(boolean automatic,boolean manual,boolean muted,boolean anonymous,boolean shareDrops,boolean shareContents) {
-        return chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents,shareObservations());
+        return chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents,verboseLogging());
     }
-    boolean chooseSharing(boolean automatic,boolean manual,boolean muted,boolean anonymous,boolean shareDrops,boolean shareContents,boolean observations) {
+    boolean chooseSharing(boolean automatic,boolean manual,boolean muted,boolean anonymous,boolean shareDrops,boolean shareContents,boolean verbose) {
         Boolean old=book.autoShare;
         String oldAlias=book.shareAlias;
         boolean oldDrops=book.shareDrops;
         Boolean oldContents=book.shareContents;
-        Boolean oldObservations=book.shareObservations;
+        boolean oldVerbose=book.verboseLogging;
         boolean oldManual=manualReports(),oldMuted=muteFanfare(),oldAnonymous=anonymousSharing();
         book.autoShare=automatic;
         book.shareAlias=publicAlias();
         book.anonymousShare=anonymous;
         book.shareDrops=shareDrops;
         book.shareContents=shareContents;
-        book.shareObservations=observations;
+        book.verboseLogging=verbose;
         book.manualReports=manual;
         book.muteFanfare=muted;
         save();
@@ -593,13 +598,10 @@ public final class LootCompass {
             book.anonymousShare=oldAnonymous;
             book.shareDrops=oldDrops;
             book.shareContents=oldContents;
-            book.shareObservations=oldObservations;
+            book.verboseLogging=oldVerbose;
             book.manualReports=oldManual;book.muteFanfare=oldMuted;
         } else {
-            if (!Objects.equals(oldObservations,observations) || !Objects.equals(oldAlias,book.shareAlias)) {
-                community.cancelObservations();
-                scout.reset();
-            }
+            scout.log.enable(verbose);
             if (manual) pendingReport=null;
             if (!shareContents && running!=null && running.evidence!=null) running.evidence.clearContents();
         }
@@ -659,6 +661,7 @@ public final class LootCompass {
         String world = local != null ? "local:"+local.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName()
             : server != null ? "server:"+server.ip.toLowerCase(Locale.ROOT) : "remote:"+player.getUUID();
         dimension = destination;
+        scout.log.event(GateCraftRoutes.isServer(server==null?null:server.ip)?"Entered GateCraft dimension":"Entered local or other world");
         zone = book.zones.computeIfAbsent(world+"|"+dimension,_ -> new Zone());
         routeServer=local==null && server!=null ? server.ip : null;
         if (hasGateCraftRoutes()) importGateCraftRoutes(false);
@@ -684,7 +687,7 @@ public final class LootCompass {
         guard.tick(mc);
         if (community==null) community=Community.create(mc);
         sync(mc);
-        if (scouting()) scout.tick(mc,community,shareObservations());
+        if (scouting()) scout.tick(mc,community);
         else scout.log.idle();
         if (!prompted && book!=null && book.needsSharingChoice(publicAlias()) && mc.gui.overlay()==null &&
                 (mc.gui.screen() instanceof TitleScreen || (mc.gui.screen()==null && GateCraftRoutes.isServer(routeServer)))) {
@@ -692,7 +695,7 @@ public final class LootCompass {
             mc.gui.setScreen(new SharingScreen(this,mc.gui.screen(),true));
             return;
         }
-        if (book!=null && book.choseSharing(publicAlias()) && GateCraftRoutes.isServer(routeServer)) {
+        if (trackerConnected()) {
             community.poll(scout.log,msg->{
                 if (GateCraftRoutes.isServer(routeServer) && player!=null) player.sendSystemMessage(Component.literal("Loot Compass • "+msg));
             });
@@ -862,6 +865,7 @@ public final class LootCompass {
         s.kind=kind;
         if (recordingRoom!=null) s.roomId=recordingRoom.id;
         r.spots.add(s);
+        scout.log.event("Spot added, type="+kind+" automatic="+automatic);
         if (r==recording) recorded++;
         edited();
         if (!failed) tell(r.name+" • + "+s.name+"  ("+s.coords()+") • "+s.trigger.title);
@@ -882,6 +886,7 @@ public final class LootCompass {
     }
     void toggle(Spot s) {
         s.done = !s.done;
+        if (running!=null) scout.log.progress(s.done?"Spot complete":"Spot unchecked",running);
         if (running!=null && s.done) running.visit(s.name);
         edited();
         if (s.done) tell("Checked • "+s.name);
@@ -947,6 +952,7 @@ public final class LootCompass {
         if (now == null) return;
         if (previous != null && Book.gain(previous,now,running.loot,activeRoom!=null?activeRoom:roomGrace>0?lastRoom:null)>0) {
             items.capture(running);
+            scout.log.progress("Inventory gain",running);
             recordDrops(now);
             if (saveDelay == 0) saveDelay = 20;
             if (running.auto && activeRoom==null && ending == 0 && suppressAuto==0) {
@@ -970,26 +976,26 @@ public final class LootCompass {
         int hudHeight=rows.isEmpty()?44:62+11*rows.size();
         int cx=x+78, y=book.hud==3 ? g.guiHeight()-60-hudHeight : 8;
         if (recording!=null) {
-            g.fill(x,y,x+156,y+46,0xe9121923);
+            g.fill(x,y,x+156,y+46,0xb3000000);
             g.fill(x,y,x+2,y+46,0xffff6767);
             g.fill(x+8,y+7,x+14,y+13,0xffff6767);
             g.text(f,failed?"Save failed":"RECORDING  +"+recorded,x+19,y+6,0xffff8787);
             String hint="["+menu.getTranslatedKeyMessage().getString()+"]";
-            g.text(f,f.plainSubstrByWidth(hint,42),x+150-Math.min(42,f.width(hint)),y+6,0xffd0dbe4);
+            g.text(f,f.plainSubstrByWidth(hint,42),x+150-Math.min(42,f.width(hint)),y+6,0xffbbbbbb);
             int size=recording.spots.size();
             String total=size+(size==1?" spot":" spots");
             g.text(f,f.plainSubstrByWidth(recording.name,136-f.width(total)),x+8,y+19,0xffffffff);
-            g.text(f,total,x+150-f.width(total),y+19,0xff66f2c4);
+            g.text(f,total,x+150-f.width(total),y+19,0xffaaff88);
             String roomText=roomButton()+" "+(recordingRoom==null?"Start room":"End • "+recordingRoom.door.name+" ("+recordingRoom.members.size()+")");
-            g.text(f,f.plainSubstrByWidth(roomText,142),x+8,y+32,0xffffce72);
+            g.text(f,f.plainSubstrByWidth(roomText,142),x+8,y+32,0xffffffff);
             return;
         }
         if (activeRoom!=null && activeRoom.quick) {
-            g.fill(x,y,x+156,y+43,0xe9121923);
-            g.fill(x,y,x+2,y+43,0xffffc35a);
-            g.centeredText(f,f.plainSubstrByWidth(activeRoom.door.name,143),cx,y+5,0xff66f2c4);
-            g.centeredText(f,"["+doneKey()+"] Confirm room",cx,y+17,0xffffce72);
-            g.centeredText(f,roomButton()+" Leave without marking",cx,y+29,0xffc1d0df);
+            g.fill(x,y,x+156,y+43,0xb3000000);
+            g.fill(x,y,x+2,y+43,0xffaaaaaa);
+            g.centeredText(f,f.plainSubstrByWidth(activeRoom.door.name,143),cx,y+5,0xffaaff88);
+            g.centeredText(f,"["+doneKey()+"] Confirm room",cx,y+17,0xffffffff);
+            g.centeredText(f,roomButton()+" Leave without marking",cx,y+29,0xffcccccc);
             return;
         }
         Spot s=nearest(running);
@@ -997,30 +1003,30 @@ public final class LootCompass {
         if (s!=null) Markers.draw(mc,g,running,activeRoom,s,x,y,hudHeight,doneKey(),allPins());
         int n=running.done(), total=running.total();
         if (!rows.isEmpty()) {
-            g.fill(x,y+44,x+156,y+hudHeight,0xe9121923);
+            g.fill(x,y+44,x+156,y+hudHeight,0xb3000000);
             String roomProgress=activeRoom.progress();
             int right=x+150-f.width(roomProgress);
-            g.text(f,f.plainSubstrByWidth(activeRoom.door.name,right-x-9),x+6,y+48,0xffffce72);
-            g.text(f,roomProgress,right,y+48,0xff66f2c4);
+            g.text(f,f.plainSubstrByWidth(activeRoom.door.name,right-x-9),x+6,y+48,0xffffffff);
+            g.text(f,roomProgress,right,y+48,0xffaaff88);
             int rowY=y+60;
             for(var row:rows) {
-                int fg=row.taken()==row.total()?0xff66f2c4:0xffc1d0df;
+                int fg=row.taken()==row.total()?0xffaaff88:0xffcccccc;
                 String count=row.taken()+"/"+row.total();
                 g.text(f,row.kind().category,x+6,rowY,fg);
                 g.text(f,count,x+150-f.width(count),rowY,fg);
                 int bar=77-f.width(count);
                 if(bar>0) {
-                    g.fill(x+66,rowY+3,x+66+bar,rowY+5,0xff435460);
-                    if(row.taken()>0) g.fill(x+66,rowY+3,x+66+bar*row.taken()/row.total(),rowY+5,0xff57ebc2);
+                    g.fill(x+66,rowY+3,x+66+bar,rowY+5,0xff555555);
+                    if(row.taken()>0) g.fill(x+66,rowY+3,x+66+bar*row.taken()/row.total(),rowY+5,0xff80ff20);
                 }
                 rowY+=11;
             }
         }
-        g.fill(x,y,x+156,y+44,0xe9121923);
-        g.fill(x,y+42,x+156,y+44,0xff435460);
-        if (n>0) g.fill(x,y+42,x+156*n/total,y+44,0xff57ebc2);
+        g.fill(x,y,x+156,y+44,0xb3000000);
+        g.fill(x,y+42,x+156,y+44,0xff555555);
+        if (n>0) g.fill(x,y+42,x+156*n/total,y+44,0xff80ff20);
         if (s==null) {
-            g.centeredText(f,"Route complete",cx,y+10,0xff66f2c4);
+            g.centeredText(f,"Route complete",cx,y+10,0xffaaff88);
             g.centeredText(f,"Loot  +"+itemCount(running.loot),cx,y+23,0xffffffff);
             return;
         }
@@ -1029,20 +1035,20 @@ public final class LootCompass {
         double d=Math.sqrt(distanceSq(s));
         int dy=s.y-player.blockPosition().getY();
         boolean finish=s==running.finishPoint;
-        int color=d<=6 || finish ? 0xff63f7c4 : 0xffffca65;
-        g.fill(x+41,y+5,x+42,y+37,0xff354254);
+        int color=d<=6 || finish ? 0xffaaff88 : 0xffffdd88;
+        g.fill(x+41,y+5,x+42,y+37,0xff777777);
         boolean behind=arrow.draw(g,x+21,y+21,s.x+.5-pos.x,s.y-pos.y,s.z+.5-pos.z,
                 camera.yRot(),camera.xRot(),d<=6 || finish);
         String progress=total==0?"":n+"/"+total;
         int right=x+150-f.width(progress);
         g.text(f,f.plainSubstrByWidth(finish?"Finish":s.name,Math.max(1,right-x-52)),x+47,y+5,0xffffffff);
-        g.text(f,progress,right,y+5,0xff63f7c4);
+        g.text(f,progress,right,y+5,0xffaaff88);
         String dist=Math.round(d)+" m  Y "+(dy>0?"+":"")+dy;
         g.text(f,f.plainSubstrByWidth(dist,103),x+47,y+17,color);
         Room entrance=running.entrance(s);
         String hint=entrance!=null?"Entrance":!finish && d<=6 ? "["+doneKey()+"]" : "+"+itemCount(running.loot);
         String heading=d<.7?"Here":behind?"Behind":"Ahead";
-        g.text(f,heading,x+47,y+29,behind?0xffffa887:0xffc1d0df);
-        if (f.width(heading)+f.width(hint)<100) g.text(f,hint,x+150-f.width(hint),y+29,0xffc1d0df);
+        g.text(f,heading,x+47,y+29,behind?0xffff7777:0xffcccccc);
+        if (f.width(heading)+f.width(hint)<100) g.text(f,hint,x+150-f.width(hint),y+29,0xffcccccc);
     }
 }

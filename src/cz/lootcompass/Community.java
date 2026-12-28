@@ -101,8 +101,10 @@ final class Community {
     private Status snapshot;
     private long receivedNanos;
     private boolean polling, pollFailed;
+    private TrackerLog diagnostics;
     String releaseHint() {return snapshot==null || pollFailed?null:snapshot.latestRelease;}
     boolean supportsContents() {return snapshot!=null && snapshot.containerStats;}
+    boolean unavailable() {return pollFailed;}
     private volatile long observationGeneration;
     private long lastReturn;
     Executor gameThread() {return game;}
@@ -137,7 +139,7 @@ final class Community {
     }
 
     Availability availability(String id) {
-        int mint=0xff72f1c8, gold=0xffffd177, muted=0xffb7c8db, red=0xffff9783;
+        int mint=0xff88dd88, gold=0xffffdd88, muted=0xffbbbbbb, red=0xffff7777;
         if (pollFailed || snapshot!=null && System.nanoTime()-receivedNanos>TimeUnit.SECONDS.toNanos(65))
             return new Availability("No live data","Tracker unavailable. Retrying automatically.",muted);
         if (snapshot==null) return new Availability("Checking…","Waiting for the community tracker.",muted);
@@ -156,7 +158,7 @@ final class Community {
                     if ("bedrock".equals(r.value())) rock++;
                 }
                 if (glow+rock>0) return new Availability(glow+"/20 glowstone",
-                        rock+" bedrock, "+(20-glow-rock)+" unknown. Open Dungeon status for details.",glow>0?mint:rock==20?red:gold);
+                        rock+" bedrock, "+(20-glow-rock)+" unknown. Open Blazing Bridges for details.",glow>0?mint:rock==20?red:gold);
             }
             return switch (d.state) {
                 case "pending" -> new Availability("Tracking pending","This dungeon has no supported preset yet.",muted);
@@ -251,6 +253,10 @@ final class Community {
         long generation=observationGeneration;
         var future=queue.thenApplyAsync(_->deliver(event,generation));
         queue=future.handle((_,_)->null);
+        if (diagnostics!=null && diagnostics.enabled() && event instanceof Event e) {
+            diagnostics.event("Run upload queued "+e.kind);
+            future.whenCompleteAsync((state,error)->diagnostics.result(e.kind,error==null?state:"failed"),game);
+        }
         return future;
     }
     static String resetLabel(long seconds) {
@@ -314,6 +320,7 @@ final class Community {
         },game);
     }
     void poll(TrackerLog log,Consumer<String> announce) {
+        diagnostics=log;
         if (!enabled() || polling || System.currentTimeMillis()<nextPoll) return;
         polling=true;
         nextPoll=System.currentTimeMillis()+30000;

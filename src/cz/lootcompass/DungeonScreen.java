@@ -1,121 +1,157 @@
 package cz.lootcompass;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
-/** Combines fresh local and tracker sightings without changing run selection. */
+/** Read-only detail tabs. Switching tabs never changes the active run. */
 final class DungeonScreen extends Screen {
-    private static final int GOLD=0xffffd177,MINT=0xff72f1c8,INK=0xffeef4ff,MUTED=0xffa3b7d0,RED=0xffff9783;
+    private static final int WHITE=0xffffffff,GRAY=0xffbbbbbb,GOLD=0xffffcc66,GREEN=0xff55ff55,RED=0xffff5555;
+    private static final int HEIGHT=212;
     private final LootCompass mod;
     private final Screen parent;
+    private final ItemStack glowstone=new ItemStack(Items.GLOWSTONE),bedrock=new ItemStack(Items.BEDROCK);
+    private final ItemStack chest=new ItemStack(Items.CHEST),skull=new ItemStack(Items.WITHER_SKELETON_SKULL);
     private int x,y,w;
-    private CompassButton verbose;
+    private boolean bridges;
+    private CompassButton witherTab,bridgesTab;
+    private Community.Availability status;
+    private int refreshTicks;
 
     DungeonScreen(LootCompass mod,Screen parent) {
+        this(mod,parent,FieldNotes.WITHER);
+    }
+    DungeonScreen(LootCompass mod,Screen parent,String routeId) {
         super(Component.literal("Dungeon status"));
         this.mod=mod;
         this.parent=parent;
+        bridges=FieldNotes.BRIDGES.equals(routeId);
     }
     @Override public boolean isPauseScreen() {return false;}
     @Override public void onClose() {minecraft.gui.setScreen(parent);}
     @Override protected void init() {
-        w=Math.min(width-26,346);
+        w=Math.min(width-32,356);
         x=(width-w)/2;
-        y=(height-212)/2;
-        verbose=addRenderableWidget(new CompassButton("Verbose logging",x,y+193,112,19,()->{
-            mod.toggleVerboseLogging();
-            verbose.choose(mod.verboseLogging());
-        }));
-        verbose.choose(mod.verboseLogging());
-        verbose.setTooltip(Tooltip.create(Component.literal(
-                "Write each Inferno scan, tracker check and upload result to the Minecraft console and logs/latest.log. Local only.")));
-        addRenderableWidget(new CompassButton("Back",x+w-50,y+193,50,19,this::onClose,CompassButton.Tone.GOLD));
+        y=(height-HEIGHT)/2;
+        witherTab=addRenderableWidget(new CompassButton("Wither Dungeon",x,y,w/2-2,20,()->select(false)));
+        bridgesTab=addRenderableWidget(new CompassButton("Blazing Bridges",x+w/2+2,y,w-w/2-2,20,()->select(true)));
+        select(bridges);
+        addRenderableWidget(new CompassButton("Back",x+w-64,y+192,64,20,this::onClose));
+    }
+    private void select(boolean showBridges) {
+        bridges=showBridges;
+        witherTab.active=bridges;
+        bridgesTab.active=!bridges;
+        refreshStatus();
+    }
+    private void refreshStatus() {
+        status=mod.allRouteStatuses().get(bridges?"Blazing Bridges":"Wither Dungeon");
+        refreshTicks=20;
+    }
+    @Override public void tick() {
+        super.tick();
+        if (--refreshTicks<=0) refreshStatus();
     }
     private void label(GuiGraphicsExtractor g,int dx,int dy,String text,int color) {
-        g.text(font,text,x+dx,y+dy,color,false);
+        g.text(font,text,x+dx,y+dy,color,true);
     }
     private void right(GuiGraphicsExtractor g,int edge,int dy,String text,int color) {
         label(g,edge-font.width(text),dy,text,color);
     }
-    private void tile(GuiGraphicsExtractor g,int left,int top,int size,String name,String value) {
-        int color=stateColor(value);
-        int start=x+left,end=start+size-1;
-        g.fill(start,y+top,end,y+top+15,value==null?0xff26364a:color==MINT?0xff164940:0xff4b3036);
-        g.fill(start,y+top+14,end,y+top+15,color);
-        label(g,left+(size-font.width(name))/2,top+3,name,color);
+    private boolean hovered(int mx,int my,int left,int top,int width,int height) {
+        return mx>=x+left && mx<x+left+width && my>=y+top && my<y+top+height;
     }
     private static int stateColor(String value) {
-        if (value==null) return MUTED;
+        if (value==null) return GRAY;
         return switch (value) {
             case "off","bedrock","closed","dead" -> RED;
-            default -> MINT;
+            case "on","glowstone","open","alive","enraged","furious" -> GREEN;
+            default -> GRAY;
         };
     }
     private static String display(String value) {
         return value==null?"Unknown":Character.toUpperCase(value.charAt(0))+value.substring(1);
     }
-    private void mob(GuiGraphicsExtractor g,int left,int edge,String name,String value) {
-        label(g,left,89,name,INK);
-        right(g,edge,89,display(value),stateColor(value));
+    private void pair(GuiGraphicsExtractor g,int top,String left,String a,String right,String b) {
+        label(g,2,top,left,WHITE);
+        right(g,w/2-8,top,display(a),stateColor(a));
+        label(g,w/2+8,top,right,WHITE);
+        right(g,w-2,top,display(b),stateColor(b));
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
-        CompassButton.panel(g,x,y,w,212);
-        label(g,2,2,"DUNGEON STATUS",GOLD);
-        right(g,w-2,2,mod.liveObservations()?"Local + community":"Local sightings",MUTED);
-        var b=mod.dungeonStatus(FieldNotes.BRIDGES);
-        int available=b.count("glowstone"),taken=b.count("bedrock");
-        label(g,2,21,"Blazing Bridges",GOLD);
-        right(g,w-2,21,available+taken==0?"No recent scan":available+"/20 glowstone ("+(available*5)+"%)",available>0?MINT:MUTED);
-        int step=w/20;
-        for (int i=1;i<=20;i++) tile(g,(w-step*20)/2+(i-1)*step,35,step,String.valueOf(i),b.value("g"+i));
-        label(g,2,55,available+" glowstone",MINT);
-        label(g,w/2-29,55,taken+" bedrock",RED);
-        right(g,w-2,55,(20-taken-available)+" unknown",MUTED);
-        g.fill(x,y+68,x+w,y+69,0xff435972);
+    private void wither(GuiGraphicsExtractor g,FieldNotes.View d,int mx,int my) {
+        String entry=d.value("entryCount"),gate=d.value("gate");
+        label(g,2,44,"1. Defeat both entry bosses",WHITE);
+        right(g,w-2,44,(entry==null?"?":entry)+"/2   Gate: "+display(gate),stateColor(gate));
+        pair(g,58,"Witherflame",d.value("witherflame"),"Lavafang",d.value("lavafang"));
 
-        var d=mod.dungeonStatus(FieldNotes.WITHER);
-        label(g,2,74,"Wither Dungeon",GOLD);
-        String entry=d.value("entryCount");
-        right(g,w-2,74,entry==null?"Entry bosses":entry+"/2 entry bosses defeated",MUTED);
-        mob(g,2,w/2-10,"Witherflame",d.value("witherflame"));
-        mob(g,w/2+10,w-2,"Lavafang",d.value("lavafang"));
-        label(g,2,103,"First gate",INK);
-        right(g,w/2-10,103,display(d.value("gate")),stateColor(d.value("gate")));
-        label(g,w/2+10,103,"Levers",INK);
-        right(g,w-2,103,d.levers(),GOLD);
-        String leverHint=null;
+        label(g,2,74,"2. Activate all four levers",WHITE);
+        right(g,w-2,74,d.levers(),GRAY);
+        String hint="Hover over a lever for its coordinates.";
         for (int i=1;i<=4;i++) {
-            var v=d.value("lever"+i);
-            int dx=(i-1)*(w/4);
-            tile(g,dx,116,w/4,i+"  "+(v==null?"?":display(v)),v);
-            if (mx>=x+dx && mx<x+dx+w/4 && my>=y+116 && my<y+131) {
+            int left=(i-1)*w/4,size=i*w/4-left-1;
+            String value=d.value("lever"+i);
+            String text=i+"  "+(value==null?"?":display(value));
+            CompassButton.slot(g,x+left,y+86,size,19);
+            label(g,left+(size-font.width(text))/2,92,text,stateColor(value));
+            if (hovered(mx,my,left,86,size,19)) {
                 var pos=mod.scout.leverPosition(i);
-                leverHint=pos==null?"Lever "+i+"  •  Search near 268, 38, 287":"Lever "+i+"  •  "+pos.toShortString();
+                hint="Lever "+i+"  "+(pos==null?"Search near 268, 38, 287":pos.toShortString());
             }
         }
-        label(g,2,137,"Arena barrier",INK);
-        right(g,w/2-10,137,display(d.value("arenaGate")),stateColor(d.value("arenaGate")));
-        label(g,w/2+10,137,"Loot gate",INK);
-        right(g,w-2,137,display(d.value("finalGate")),stateColor(d.value("finalGate")));
+        label(g,2,109,hint,GRAY);
+
+        g.item(skull,x+1,y+122);
+        label(g,21,126,"3. Wither Boss",WHITE);
         String boss=d.value("boss");
-        label(g,2,153,"Wither Boss",GOLD);
         long seconds=d.bossReady()==null?0:(d.bossReady()-System.currentTimeMillis()+999)/1000;
-        right(g,w-2,153,seconds>0?"Est. "+Community.resetLabel(seconds):display(boss),seconds>0?GOLD:stateColor(boss));
-        String hint=seconds>0?"Four hours from the observed kill. Chest timers differ.":
-                FieldNotes.living(boss)?"A player recently saw the boss.":
-                "open".equals(d.value("finalGate"))?"Loot gate open. Time of defeat unknown.":
-                "4/4".equals(d.levers())?"Four levers active. Boss sighting unconfirmed.":
-                "open".equals(d.value("gate"))?"Gate open. Check the levers before entering.":
-                "closed".equals(d.value("gate"))?"Defeat both entry bosses to open the gate.":
-                "Missing sightings stay unknown.";
-        label(g,2,171,font.plainSubstrByWidth(leverHint==null?hint:leverHint,w-4),leverHint==null?MUTED:GOLD);
-        g.fill(x,y+187,x+w,y+188,0xff435972);
+        right(g,w-2,126,seconds>0?"Est. "+Community.resetLabel(seconds):display(boss),seconds>0?GOLD:stateColor(boss));
+        String phase=seconds>0?"4h from defeat. Chests reset separately.":
+                "dead".equals(boss)?"Defeated. Reset time unknown.":
+                "open".equals(d.value("finalGate")) && boss==null?"Loot gate open. Defeat time unknown.":
+                "Phases:  Wither Boss  >  Enraged  >  Furious";
+        label(g,2,141,phase,GRAY);
+        pair(g,155,"Arena barrier",d.value("arenaGate"),"Loot gate",d.value("finalGate"));
         var reward=mod.scout.bossChest();
-        String info=reward==null?"Blocks 5m • Mobs 45s":"Boss chest "+reward.toShortString();
-        if (font.width(info)>w-170) info=reward==null?"5m • 45s":"Chest "+reward.toShortString();
-        label(g,112+(w-162-font.width(info))/2,198,info,reward==null?MUTED:GOLD);
+        g.item(chest,x+1,y+169);
+        label(g,21,173,reward==null?"Boss chest: gold pedestal past the loot gate":"Boss chest: "+reward.toShortString(),WHITE);
+    }
+    private void bridges(GuiGraphicsExtractor g,FieldNotes.View d,int mx,int my) {
+        int available=d.count("glowstone"),taken=d.count("bedrock");
+        label(g,2,46,"Glowstone spots",WHITE);
+        right(g,w-2,46,available+taken==0?"No recent scan":available+"/20 glowstone ("+(available*5)+"%)",WHITE);
+        String hint="Hover over a numbered spot for its status.";
+        for (int i=0;i<20;i++) {
+            int col=i%10,left=col*w/10,size=(col+1)*w/10-left-1,top=61+i/10*39;
+            String value=d.value("g"+(i+1)),number=String.valueOf(i+1);
+            CompassButton.slot(g,x+left,y+top,size,36);
+            label(g,left+(size-font.width(number))/2,top+4,number,WHITE);
+            if (value==null) label(g,left+(size-font.width("?"))/2,top+18,"?",GRAY);
+            else {
+                g.item("glowstone".equals(value)?glowstone:bedrock,x+left+(size-16)/2,y+top+14);
+                g.fill(x+left+3,y+top+31,x+left+size-3,y+top+33,stateColor(value));
+            }
+            if (hovered(mx,my,left,top,size,36)) hint="Spot "+number+": "+display(value);
+        }
+        label(g,2,145,available+" glowstone",GREEN);
+        String rock=taken+" bedrock";
+        label(g,(w-font.width(rock))/2,145,rock,RED);
+        right(g,w-2,145,(20-taken-available)+" unknown",GRAY);
+        label(g,2,163,hint,WHITE);
+        label(g,2,176,"Unknown spots have no recent sighting.",GRAY);
+    }
+    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
+        CompassButton.panel(g,x,y,w,HEIGHT);
+        CompassButton tab=bridges?bridgesTab:witherTab;
+        g.fill(tab.getX()+1,y+19,tab.getRight()-1,y+21,GOLD);
+        label(g,2,27,mod.liveObservations()?"Local + community":"Local sightings",GRAY);
+        right(g,w-2,27,status==null?"No shared timer":status.label(),status!=null && status.label().startsWith("Reset ")?GOLD:GRAY);
+        g.fill(x,y+39,x+w,y+40,0xff666666);
+        if (bridges) bridges(g,mod.dungeonStatus(FieldNotes.BRIDGES),mx,my);
+        else wither(g,mod.dungeonStatus(FieldNotes.WITHER),mx,my);
+        g.fill(x,y+188,x+w,y+189,0xff666666);
+        label(g,2,198,bridges?"Block sightings last 5 min":"Sightings: blocks 5 min, mobs 45 sec",GRAY);
         super.extractRenderState(g,mx,my,delta);
     }
 }

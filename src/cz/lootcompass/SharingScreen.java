@@ -4,16 +4,16 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import cz.lootcompass.CompassButton.Tone;
+import net.minecraft.world.item.Items;
 
 final class SharingScreen extends Screen {
-    private static final int MINT=0xff72f1c8,GOLD=0xffffd177,WHITE=0xffeef4ff,MUTED=0xffb7c8db;
+    private static final int WHITE=0xffffffff,MUTED=0xffbbbbbb,OK=0xff88dd88,ERROR=0xffff7777;
     private final LootCompass mod;
     private final Screen previous;
     private final boolean first;
-    private boolean automatic,failed,manual,muted,anonymous,shareDrops,shareContents,shareObservations;
+    private boolean automatic,failed,manual,muted,anonymous,shareDrops,shareContents,verbose;
     private int x,y,w;
-    private CompassButton auto,ask,reports,fanfare,privacy,details,containers,observations;
+    private CompassButton auto,ask,reports,fanfare,privacy,details,containers,logging;
 
     SharingScreen(LootCompass mod,Screen previous,boolean first) {
         super(Component.literal(first?"Loot Compass • GateCraft sharing":"Loot Compass • Settings"));
@@ -24,7 +24,7 @@ final class SharingScreen extends Screen {
         anonymous=mod.anonymousSharing();
         shareDrops=mod.shareDrops();
         shareContents=mod.suggestedContents();
-        shareObservations=mod.suggestedObservations();
+        verbose=mod.verboseLogging();
         manual=mod.manualReports();
         muted=mod.muteFanfare();
     }
@@ -44,125 +44,91 @@ final class SharingScreen extends Screen {
     }
     @Override protected void init() {
         clearWidgets();
-        w=Math.min(width-24,342);
+        w=Math.min(width-32,342);
         x=(width-w)/2;
-        y=(height-224)/2;
+        y=(height-216)/2;
         if (!first) {
-            reports=addRenderableWidget(new CompassButton("",x+w-188,y+7,96,22,()->{
+            reports=addRenderableWidget(new CompassButton("",x+w-184,y+4,96,20,()->{
                 manual=!manual;
                 updateReportOptions();
-            },Tone.MINT));
-            fanfare=addRenderableWidget(new CompassButton("",x+w-88,y+7,78,22,()->{
+            }));
+            fanfare=addRenderableWidget(new CompassButton("",x+w-84,y+4,80,20,()->{
                 muted=!muted;
                 updateReportOptions();
-            },Tone.GOLD));
+            }));
             updateReportOptions();
         }
-        int half=(w-30)/2;
-        auto=addRenderableWidget(new CompassButton("Automatic",x+12,y+64,half,20,()->select(true)));
-        ask=addRenderableWidget(new CompassButton("Ask each run",x+w-12-half,y+64,half,20,()->select(false)));
+        int half=(w-12)/2;
+        auto=addRenderableWidget(new CompassButton("Automatic",x+4,y+108,half,20,()->select(true)));
+        ask=addRenderableWidget(new CompassButton("Ask each run",x+w-4-half,y+108,half,20,()->select(false)));
+        var runInfo=Tooltip.create(Component.literal("Public runs include a run ID, dungeon, start and end times, item count and warnings. Timers use spot numbers, pickup times and misses."));
+        auto.setTooltip(runInfo);
+        ask.setTooltip(runInfo);
         select(automatic);
-        privacy=addRenderableWidget(new CompassButton("Share anonymously",x+12,y+88,half,21,()->{
+        privacy=addRenderableWidget(new CompassButton("Share anonymously",x+4,y+131,half,20,()->{
             anonymous=!anonymous;
             privacy.choose(anonymous);
         }));
         privacy.choose(anonymous);
         privacy.setTooltip(Tooltip.create(Component.literal(
                 "The tracker still verifies your account. Your public name becomes Anonymous and you skip the player leaderboard. Earlier shares stay unchanged.")));
-        details=addRenderableWidget(new CompassButton("Share loot details",x+w-12-half,y+88,half,21,()->{
+        details=addRenderableWidget(new CompassButton("Share loot details",x+w-4-half,y+131,half,20,()->{
             shareDrops=!shareDrops;
             details.choose(shareDrops);
         }));
         details.choose(shareDrops);
         details.setTooltip(Tooltip.create(Component.literal(
                 "Publish item names, colors, quantities and spot numbers with named or anonymous runs. Custom names may identify you. Your inventory, item models and coordinates stay local.")));
-        containers=addRenderableWidget(new CompassButton("Share chest stats",x+12,y+112,half,20,()->{
+        containers=addRenderableWidget(new CompassButton("Share chest stats",x+4,y+154,first?w-8:half,20,()->{
             shareContents=!shareContents;
             containers.choose(shareContents);
         }));
         containers.choose(shareContents);
         containers.setTooltip(Tooltip.create(Component.literal(
                 "Contribute item names, colors, opening and remaining counts and preset spot numbers for chests and barrels. Sent with shared runs and automatically with partial timers. Public totals omit your nickname. Custom names may identify you.")));
-        observations=addRenderableWidget(new CompassButton("Share observations",x+w-12-half,y+112,half,20,()->{
-            shareObservations=!shareObservations;
-            observations.choose(shareObservations);
-        }));
-        observations.choose(shareObservations);
-        observations.setTooltip(Tooltip.create(Component.literal(
-                "Automatically share Blazing Bridges block states and Wither Dungeon gate, lever and boss status, even outside runs. The tracker verifies your account and publishes the dungeon, marker, status and time without your name. Coordinates and chat stay local.")));
-        var cancel=addRenderableWidget(new CompassButton(first?"Decide later":"Cancel",x+12,y+192,half,21,this::onClose));
-        if (first) cancel.setTooltip(Tooltip.create(Component.literal("Keep existing choices. New sharing options stay off until you save. Review later in J > Settings.")));
-        addRenderableWidget(new CompassButton("Save choice",x+w-12-half,y+192,half,21,()->{
-            if (mod.chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents,shareObservations)) onClose();
+        if (!first) {
+            logging=addRenderableWidget(new CompassButton("Verbose logging",x+w-4-half,y+154,half,20,()->{
+                verbose=!verbose;
+                logging.choose(verbose);
+            }));
+            logging.choose(verbose);
+            logging.setTooltip(Tooltip.create(Component.literal(
+                    "Log scans, boss bars, runs, rooms, pickups and uploads to the console and logs/latest.log. Stays on this computer.")));
+        }
+        var cancel=addRenderableWidget(new CompassButton(first?"Decide later":"Cancel",x+4,y+192,half,20,this::onClose));
+        if (first) cancel.setTooltip(Tooltip.create(Component.literal(
+                "Keep current run and loot choices. GateCraft block and boss signals continue. Review choices in J > Settings.")));
+        addRenderableWidget(new CompassButton("Save choice",x+w-4-half,y+192,half,20,()->{
+            if (mod.chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents,verbose)) onClose();
             else failed=true;
-        },Tone.GOLD));
+        }));
     }
     @Override public boolean isPauseScreen() {return false;}
     @Override public void onClose() {minecraft.gui.setScreen(previous);}
     private void row(GuiGraphicsExtractor g,int offset,String text,int color) {
-        g.text(font,text,x+14,y+offset,color,false);
-    }
-    // A brass compass with a split needle, drawn on the same pixel grid as the frame.
-    private void compass(GuiGraphicsExtractor g,int cx,int cy) {
-        for (int d=-10;d<=10;d++) {
-            int r=Math.min(10,15-Math.abs(d));
-            g.fill(cx-r,cy+d,cx+r+1,cy+d+1,d<0?GOLD:0xffb57937);
-            if (Math.abs(d)<9) g.fill(cx-r+2,cy+d,cx+r-1,cy+d+1,0xff0a1726);
-        }
-        for (int d=0;d<6;d++) {
-            int r=(5-d)/2;
-            g.fill(cx+d-r,cy-d-r,cx+d+r+1,cy-d+r+1,MINT);
-            g.fill(cx-d-r,cy+d-r,cx-d+r+1,cy+d+r+1,0xffdf8d53);
-        }
-        g.fill(cx-1,cy-1,cx+2,cy+2,0xfffff1c4);
-    }
-    private void heading(GuiGraphicsExtractor g,int offset,String title,int color) {
-        row(g,offset,title,color);
-        int end=x+w-16,mid=y+offset+4;
-        g.fill(x+font.width(title)+21,mid,end,mid+1,0xff3d5369);
-        g.fill(end-1,mid-1,end+2,mid+2,color);
-    }
-    private static void corner(GuiGraphicsExtractor g,int x,int y) {
-        g.fill(x,y,x+7,y+5,GOLD);
-        g.fill(x+2,y+1,x+5,y+4,0xff764425);
+        g.text(font,text,x+9,y+offset,color,true);
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
-        g.fill(0,0,width,height,0x99050d18);
-        g.fill(x-4,y-4,x+w+4,y+228,0xff080e16);
-        g.fill(x-2,y-2,x+w+2,y+226,0xff916338);
-        g.fillGradient(x,y,x+w,y+224,0xff172638,0xff101c2c);
-        g.fillGradient(x,y,x+w,y+36,0xff263d50,0xff1a3043);
-        g.fill(x,y+36,x+w,y+37,0xff475e6c);
-        g.fill(x,y+182,x+w,y+224,0xff0d1826);
-        corner(g,x-2,y-2);
-        corner(g,x+w-5,y-2);
-        corner(g,x-2,y+221);
-        corner(g,x+w-5,y+221);
-        compass(g,x+21,y+18);
+        g.fill(0,0,width,height,0x99000000);
+        CompassButton.panel(g,x,y,w,216);
+        // Item components are not bound yet when setup opens on the title screen.
+        int titleX=minecraft.level==null?x+6:x+26;
+        if (minecraft.level!=null) g.item(Items.COMPASS.getDefaultInstance(),x+5,y+6);
+        g.text(font,first?"GateCraft sharing":"Settings",titleX,y+4,WHITE,true);
         String alias=mod.publicAlias();
+        int space=first?w-32:w-214;
         String identity=alias.isEmpty()?"Offline":alias;
-        if (first) {
-            g.text(font,"GateCraft sharing",x+40,y+8,GOLD,false);
-            g.text(font,"gatecraft.chillenzie.cz",x+40,y+21,MUTED,false);
-            g.text(font,identity,x+w-14-font.width(identity),y+8,alias.isEmpty()?MUTED:MINT,false);
-            String shortcut="J > Settings";
-            g.text(font,shortcut,x+w-14-font.width(shortcut),y+21,MUTED,false);
-        } else {
-            g.text(font,"Settings",x+40,y+8,GOLD,false);
-            int space=w-234;
-            if (font.width(identity)>space) identity=font.plainSubstrByWidth(identity,space-font.width("..."))+"...";
-            g.text(font,identity,x+40,y+21,alias.isEmpty()?MUTED:MINT,false);
-        }
-        heading(g,42,"Public runs",MINT);
-        String what=anonymous?" as Anonymous.":" with your name.";
-        row(g,53,failed?"Save failed. Try again.":(automatic?"Auto-share":"Confirm")+" time and item count"+what,
-                failed?0xffff887a:WHITE);
-        row(g,137,shareObservations?"Auto-share unnamed block & boss data outside runs."
-                :"Block and boss observations stay local.",shareObservations?MINT:MUTED);
-        row(g,148,"Runs send ID, dungeon, start, end and warnings.",WHITE);
-        row(g,159,"Timers use spot numbers, pickup times and misses.",WHITE);
-        row(g,170,"Inferno and Mining starts are public and unnamed.",GOLD);
-        row(g,181,alias.isEmpty()?"Sign in to Minecraft to share runs.":"Minecraft name and UUID verify your account.",MUTED);
+        if (font.width(identity)>space) identity=font.plainSubstrByWidth(identity,space-font.width("..."))+"...";
+        g.text(font,identity,titleX,y+16,alias.isEmpty()?MUTED:OK,true);
+        CompassButton.slot(g,x+4,y+29,w-8,62);
+        row(g,34,"On GateCraft, Loot Compass always sends",WHITE);
+        row(g,45,"block and boss sightings, even outside runs.",WHITE);
+        row(g,56,"The tracker verifies your Minecraft account.",WHITE);
+        row(g,67,"Sightings and Inferno or Mining starts are",MUTED);
+        row(g,78,"public without your name.",MUTED);
+        String who=anonymous?"Anonymous": "Your name";
+        row(g,96,"Public runs • "+who+(automatic?" • Automatic":" • Ask each run"),WHITE);
+        row(g,179,failed?"Save failed. Try again.":"Runs include dungeon, times, counts and warnings.",failed?ERROR:MUTED);
         super.extractRenderState(g,mx,my,delta);
     }
 }

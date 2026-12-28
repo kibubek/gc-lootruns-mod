@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Passive observations never call run, inventory or recording code. Client thread only. */
 final class DungeonScout implements ClientboundBossEventPacket.Handler {
+    static final int SCAN_TICKS=40;
     final TrackerLog log=new TrackerLog();
     private static final BlockPos GATE=new BlockPos(286,15,254);
     private static final BlockPos ARENA_GATE=new BlockPos(215,28,283);
@@ -50,8 +51,12 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
         return route(id).view(System.currentTimeMillis(),community==null?null:community.readings(id),
                 community==null?0:community.trackerNow());
     }
-    private static BlockState loaded(ClientLevel level,BlockPos pos) {
-        return pos!=null && level.hasChunkAt(pos)?level.getBlockState(pos):null;
+    static BlockState loaded(ClientLevel level,BlockPos pos) {
+        if (pos==null || level.isOutsideBuildHeight(pos)) return null;
+        // ClientLevel.hasChunk always returns true in 26.3. Never ask Minecraft
+        // for its fallback EmptyLevelChunk, whose void air looks like an open gate.
+        var chunk=level.getChunkSource().getChunk(pos.getX()>>4,pos.getZ()>>4,false);
+        return chunk==null?null:chunk.getBlockState(pos);
     }
     BlockPos bossChest() {return chest;}
     BlockPos leverPosition(int number) {return levers[number-1];}
@@ -89,8 +94,8 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
         }
         return found;
     }
-    void tick(Minecraft mc,Community community,boolean share) {
-        if (ticks++%10!=0) return;
+    void tick(Minecraft mc,Community community) {
+        if (ticks++%SCAN_TICKS!=0) return;
         long now=System.currentTimeMillis();
         var level=mc.level;
         boolean verbose=log.enabled();
@@ -149,13 +154,13 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
             bars.clear();
             encounter.lootGate(null,now);
         }
-        boolean upload=share && community.supportsObservations();
+        boolean upload=community.supportsObservations();
         if (verbose) {
             log.scan("Blazing Bridges loaded="+loadedLights+"/"+lights.size()+" glowstone="+glow+" bedrock="+rock
                     +" | Wither Dungeon blocks="+new TreeMap<>(blocks)
                     +(inside?" mobs="+recognized+" unmatchedNames="+unmatched:" mobs=outside")
                     +" recentBoss="+Objects.toString(wither.value("boss",now),"unknown")
-                    +" | sharing="+(!share?"off":upload?"enabled":"tracker unavailable"));
+                    +" | sharing="+(upload?"enabled":"tracker unavailable"));
         }
         if (upload) {
             bridges.flush(community,FieldNotes.BRIDGES,now,log);

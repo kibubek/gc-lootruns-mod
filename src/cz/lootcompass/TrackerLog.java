@@ -16,11 +16,20 @@ final class TrackerLog {
     TrackerLog(Consumer<String> output) {this.output=output;}
 
     boolean enabled() {return enabled;}
+    void event(String message) {
+        if (enabled) output.accept(message);
+    }
+    void progress(String action,Book.Route run) {
+        if (!enabled) return;
+        String preset=run.evidence==null?null:run.evidence.route;
+        output.accept(action+" "+(preset==null?"local route":preset)+" spots="+run.done()+"/"+run.total()
+                +" items="+LootCompass.count(run.loot));
+    }
     void enable(boolean on) {
         if (enabled==on) return;
         enabled=on;
         waiting=false;
-        output.accept(on?"Verbose logging on. Scanning every 10 client ticks in Inferno.":"Verbose logging off.");
+        output.accept(on?"Verbose logging on. Scanning every "+DungeonScout.SCAN_TICKS+" client ticks in Inferno.":"Verbose logging off.");
     }
     void idle() {
         if (enabled && !waiting) {
@@ -45,7 +54,8 @@ final class TrackerLog {
     void result(String route,String state) {
         if (!enabled) return;
         String safe=switch (state) {
-            case "observed","cancelled","failed","offline","auth","unsupported","conflict" -> state;
+            case "observed","cancelled","failed","offline","auth","unsupported","conflict",
+                 "start","clear","partial","shared","cooldown","empty","bedrock" -> state;
             case null,default -> "unexpected response";
         };
         output.accept("Upload result "+route+" "+safe);

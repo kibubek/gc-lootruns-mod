@@ -9,7 +9,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 final class Markers {
-    private static final int GOLD=0xffffc34f, MINT=0xff66f8d3, INK=0xec101924;
+    private static final int GOLD=0xffffdd88, MINT=0xffaaff88, INK=0xb3000000;
 
     // Project the saved block centers once per frame. HUD geometry deliberately has no world depth test.
     static void draw(Minecraft mc, GuiGraphicsExtractor g, Route route,Room active, Spot nearest,int hudX,int hudY,int hudHeight,String doneKey,boolean showAll) {

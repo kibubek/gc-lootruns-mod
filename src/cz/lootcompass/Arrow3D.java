@@ -87,7 +87,7 @@ final class Arrow3D {
         float t=Math.clamp(.38f+.62f*light,0f,1f);
         int r=near?(int)(15+130*t):(int)(159+96*Math.min(1,t*1.7f));
         int g=near?(int)(107+148*t):(int)(69+168*t);
-        int b=near?(int)(99+125*t):(int)(14+130*t*t);
+        int b=near?(int)(34+72*t):(int)(14+130*t*t);
         return 0xff000000|(r<<16)|(g<<8)|b;
     }
     private void triangle(Vector3f a,Vector3f b,Vector3f c,int color) {

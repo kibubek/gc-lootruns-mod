@@ -21,6 +21,8 @@ final class ReportScreen extends Screen {
     }
     private static final Identifier PAPER=texture("vellum"),ROLL=texture("roller"),
             SEAL=texture("seal"),BANNER=texture("banner");
+    private static final Identifier BUTTON=Identifier.fromNamespaceAndPath("minecraft","widget/button"),
+            HOVER=Identifier.fromNamespaceAndPath("minecraft","widget/button_highlighted");
     private static final int INK=0xff412318, WINE=0xff7c241d, CREAM=0xffffe7a5, LINE=0x90764623;
     private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("dd MMM HH:mm",java.util.Locale.ENGLISH).withZone(ZoneId.systemDefault());
     record Row(String name,int count,LootItems.Display item,LootRarity rarity) {
@@ -157,10 +159,8 @@ final class ReportScreen extends Screen {
     }
     private void button(GuiGraphicsExtractor g,int x,int y,int width,String label,int mx,int my) {
         boolean hover=mx>=x && mx<x+width && my>=y && my<y+18;
-        g.fill(x,y,x+width,y+18,0xff59251c);
-        g.fill(x+1,y+1,x+width-1,y+17,hover?0xffb03f25:WINE);
-        g.outline(x+2,y+2,width-4,14,0xb0da9951);
-        center(g,label,x+width/2,y+5,CREAM);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED,hover?HOVER:BUTTON,x,y,width,18);
+        g.text(font,label,x+(width-font.width(label))/2,y+5,0xffffffff,true);
     }
     private void sparkle(GuiGraphicsExtractor g,int x,int y,int r) {
         if (r<1) return;
@@ -252,8 +252,8 @@ final class ReportScreen extends Screen {
         float open=1-(float)Math.pow(1-Math.clamp(time/.58,0,1),3);
         int cut=Math.round((h/2-9)*(1-open));
         int top=t+cut, bottom=t+h-cut;
-        g.fill(0,0,width,height,0x510e1119);
-        g.fill(l+3,top+6,l+w+1,bottom+7,0x700e0811);
+        g.fill(0,0,width,height,0x51000000);
+        g.fill(l+3,top+6,l+w+1,bottom+7,0x70000000);
         g.enableScissor(l-3,top,l+w+3,bottom);
         image(g,PAPER,l,t,w,h);
         image(g,BANNER,cx-90,t+5,180,26);
@@ -310,8 +310,8 @@ final class ReportScreen extends Screen {
         }
         var state=result.status();
         if (state==null && result.checkpoint()==null) {
-            g.fill(l-4,bar-3,l+w+4,bar+21,0xf00f1520);
-            g.text(font,fit("Local only • No verified online run",w),l+1,bar+5,CREAM);
+            CompassButton.slot(g,l-4,bar-3,w+8,24);
+            g.text(font,fit("Local only • No verified online run",w),l+1,bar+5,0xffc0c0c0,true);
         } else if (state!=null) {
             boolean actionable=mod.connected() && !state.busy && !state.shared && state.reason==null && !(state.partial && state.accepted);
             boolean overShare=mx>=l+w-82 && mx<l+w && my>=bar && my<bar+18;
@@ -328,14 +328,14 @@ final class ReportScreen extends Screen {
                     !mod.connected()?"Local only • J > Settings":state.busy?"Sending…":
                     confirming?"Publish "+tracked+" items as "+mod.sharingName(state)+"?":state.error!=null?state.error:
                     !state.accepted?"Status not sent":"Private • Timer updated"+coverage;
-            g.fill(l-4,bar-3,l+w+4,bar+21,0xf00f1520);
+            CompassButton.slot(g,l-4,bar-3,w+8,24);
             boolean reviewing=confirming && preview;
-            g.text(font,fit(note,actionable?w-88:w),l+1,bar+(reviewing?0:5),CREAM);
+            g.text(font,fit(note,actionable?w-88:w),l+1,bar+(reviewing?0:5),state.shared?0xff55ff55:0xffffffff,true);
             if (reviewing) {
                 boolean stats=mod.shareContents() && state.contents!=null && !Boolean.FALSE.equals(state.includeContents);
                 String scope=stats?(withDrops?"Loot details + chest stats":"Totals + chest stats"):
                         withDrops?"Item names, counts and spot numbers":wantsDrops?"Totals only • Details unavailable":"Time and item count only";
-                g.text(font,fit(scope,w-88),l+1,bar+10,withDrops?0xff72f1c8:0xffb7c8db);
+                g.text(font,fit(scope,w-88),l+1,bar+10,0xffc0c0c0,true);
             }
             if (actionable) button(g,l+w-82,bar,82,!state.accepted?"Retry timer":confirming?"Publish":"Share run",mx,my);
             if (preview && overShare) {
