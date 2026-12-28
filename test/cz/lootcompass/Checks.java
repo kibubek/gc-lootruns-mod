@@ -22,10 +22,10 @@ public class Checks {
         assert zone.route().spots.stream().allMatch(s->s.type()==Kind.GLOW && s.trigger==Trigger.ENTRY);
         var dungeon=zone.routes.getLast();
         assert dungeon.name.equals("Wither dungeon") && dungeon.finishPoint!=null && dungeon.startPoint==null;
-        assert dungeon.total()==108 && dungeon.rooms.size()==9 && dungeon.spots.stream().allMatch(s->s.trigger==Trigger.OPEN);
+        assert dungeon.total()==107 && dungeon.rooms.size()==9 && dungeon.spots.stream().allMatch(s->s.trigger==Trigger.OPEN);
         assert dungeon.spots.stream().filter(s->s.type()==Kind.BARREL).count()==64;
-        assert dungeon.spots.stream().filter(s->s.type()==Kind.CHEST).count()==44;
-        assert dungeon.spots.stream().filter(s->s.owner==null).count()==12;
+        assert dungeon.spots.stream().filter(s->s.type()==Kind.CHEST).count()==43;
+        assert dungeon.spots.stream().filter(s->s.owner==null).count()==11;
         assert dungeon.rooms.get(1).members.size()==38;
         for(var r:zone.routes) {
             assert r.done()==0 && r.loot.isEmpty() && r.images.isEmpty() && r.history.isEmpty() && !r.finished && r.ticks==0;
@@ -52,7 +52,7 @@ public class Checks {
         assert GateCraftRoutes.install(existing,server,dimension,false)==1;
         assert existing.route()==personal && existing.routes.size()==3 && personal.history.size()==1;
         assert personal.spots.size()==1 && personal.loot.get("My items")==5;
-        System.out.println("OK: 130 GateCraft spots, 9 rooms, first join, restore, duplicate and existing-save checks");
+        System.out.println("OK: 127 Inferno spots, 9 rooms, first join, restore, duplicate and existing-save checks");
     }
     static void bearing(double dx,double dz,double yaw,double expected) {
         var v=Arrow3D.direction(dx,0,dz,(float)yaw,0,new org.joml.Vector3f());
@@ -273,7 +273,7 @@ public class Checks {
         Spot end=w.finishPoint;
         assert g.update(w,end.x,end.y,end.z,true,true)==Gates.Action.FINISH;
         assert w.evidence.result(w).reason.equals("Partial route");
-        System.out.println("OK: Wither 9 rooms + 12 standalone chests in order, active gate restart, room restore, partial finish");
+        System.out.println("OK: Wither 9 rooms + 11 standalone chests in order, active gate restart, room restore, partial finish");
     }
     static void earlyEnd() throws Exception {
         String world="minecraft:world_chaos";
@@ -333,6 +333,7 @@ public class Checks {
         StartNoticeChecks.run();
         ChestSnapshotChecks.run();
         ContainerSharingChecks.run();
+        RarityChecks.run();
         ChaosChecks.run();
         presets();
         evidence();

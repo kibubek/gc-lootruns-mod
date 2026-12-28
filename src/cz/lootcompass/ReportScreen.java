@@ -23,7 +23,10 @@ final class ReportScreen extends Screen {
             SEAL=texture("seal"),BANNER=texture("banner");
     private static final int INK=0xff412318, WINE=0xff7c241d, CREAM=0xffffe7a5, LINE=0x90764623;
     private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("dd MMM HH:mm",java.util.Locale.ENGLISH).withZone(ZoneId.systemDefault());
-    private record Row(String name,int count,LootItems.Display item) {}
+    record Row(String name,int count,LootItems.Display item,LootRarity rarity) {
+        static final Comparator<Row> ORDER=Comparator.comparing(Row::rarity)
+                .thenComparing(Comparator.comparingInt(Row::count).reversed()).thenComparing(Row::name);
+    }
     private final String route;
     private final Report result;
     private final Screen parent;
@@ -52,9 +55,9 @@ final class ReportScreen extends Screen {
         total=LootCompass.count(loot);
         for (var entry:loot.entrySet()) {
             var item=LootItems.display(entry.getKey(),result.images());
-            rows.add(new Row(item.name(),entry.getValue(),item));
+            rows.add(new Row(item.name(),entry.getValue(),item,item.rarity()));
         }
-        rows.sort(Comparator.comparingInt(Row::count).reversed().thenComparing(Row::name));
+        rows.sort(Row.ORDER);
     }
     private RoomResult selectedRoom() {return trail || section==0?null:result.rooms().get(section-1);}
     private boolean hasTrail() {return !result.legs().isEmpty();}

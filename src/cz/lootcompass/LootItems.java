@@ -119,6 +119,20 @@ final class LootItems {
         return name;
     }
     record Display(String name,String id,ItemStack icon,int glow,boolean restored) {
+        LootRarity rarity() {
+            ItemLore lore=restored?icon.get(DataComponents.LORE):null;
+            if (lore!=null) for (Component line:lore.lines()) {
+                LootRarity tier=LootRarity.label(line.getString());
+                if (tier!=null) return tier;
+            }
+            LootRarity fallback=icon.isEmpty()?LootRarity.COMMON:switch (icon.getRarity()) {
+                case EPIC -> LootRarity.EPIC;
+                case RARE -> LootRarity.RARE;
+                case UNCOMMON -> LootRarity.UNCOMMON;
+                default -> LootRarity.COMMON;
+            };
+            return LootRarity.fromGlow(glow,fallback);
+        }
         void draw(GuiGraphicsExtractor g,int x,int y,int width,long now) {
             if (glow!=NONE) {
                 int alpha=206+(int)(32*Math.sin(now*.004+x*.08+y*.17));

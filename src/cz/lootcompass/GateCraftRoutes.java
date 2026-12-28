@@ -178,17 +178,21 @@ final class GateCraftRoutes {
         route.linkRooms();
     }
 
-    private static void upgradeWither(Route route,Definition preset,boolean before110) {
+    private static void upgradeWither(Route route,Definition preset,boolean before110,boolean before108) {
         Route template=JSON.fromJson(preset.template,Route.class);
         restoreSuspended(route,template.spots);
-        if (route.spots.size()<=preset.index.size() || route.rooms.stream().anyMatch(r->r.quick)) return;
+        if (route.spots.size()<preset.index.size() || route.rooms.stream().anyMatch(r->r.quick)) return;
         // Match by position and trigger. A renamed or regrouped chest keeps its identity.
         Set<Point> retired=new HashSet<>();
         if (before110) retired.add(new Point(-47,14,253,Kind.CHEST,Trigger.OPEN)); // Chest 8
-        retired.add(new Point(-45,17,254,Kind.CHEST,Trigger.OPEN)); // Chest 12
+        if (before108) retired.add(new Point(-45,17,254,Kind.CHEST,Trigger.OPEN)); // Chest 12
+        retired.add(new Point(122,14,296,Kind.CHEST,Trigger.OPEN)); // Chest 81 is an Ender chest.
         Set<Point> suspended=new HashSet<>();
-        if (template.suspendedSpots!=null)
+        if (before108 && template.suspendedSpots!=null)
             for (Spot spot:template.suspendedSpots) suspended.add(new Point(spot));
+        Point before=new Point(176,15,200,Kind.CHEST,Trigger.OPEN); // Chest 82
+        Point move=new Point(173,16,323,Kind.CHEST,Trigger.OPEN); // Chest 99
+        Spot chest82=null,chest99=null;
         Set<Point> remaining=new HashSet<>(preset.index.keySet());
         Set<Point> found=new HashSet<>();
         for (Spot spot:route.spots) {
@@ -196,8 +200,10 @@ final class GateCraftRoutes {
             if (retired.contains(point) || suspended.contains(point)) {
                 if (!found.add(point)) return;
             } else if (preset.index.containsKey(point) && !remaining.remove(point)) return;
+            if (point.equals(before)) chest82=spot;
+            if (point.equals(move)) chest99=spot;
         }
-        if (!remaining.isEmpty() || found.isEmpty()) return;
+        if (!remaining.isEmpty()) return;
         for (var it=route.spots.iterator();it.hasNext();) {
             Spot spot=it.next();
             Point point=new Point(spot);
@@ -207,6 +213,11 @@ final class GateCraftRoutes {
                 route.suspendedSpots.add(spot);
             }
             it.remove();
+        }
+        // Move the existing object so custom names, assignments and visits survive the upgrade.
+        if (chest99!=null && chest82!=null) {
+            route.spots.remove(chest99);
+            route.spots.add(route.spots.indexOf(chest82),chest99);
         }
         route.linkRooms();
     }
@@ -222,7 +233,8 @@ final class GateCraftRoutes {
                 for (Route route:zone.routes) upgradeMaze(route,preset);
             if (preset.id.equals("wither-dungeon") && zone.importedPresets.add("wither-dungeon@"+preset.index.size())) {
                 boolean before110=zone.importedPresets.add("wither-dungeon@110");
-                if (!fresh) for (Route route:zone.routes) upgradeWither(route,preset,before110);
+                boolean before108=zone.importedPresets.add("wither-dungeon@108");
+                if (!fresh) for (Route route:zone.routes) upgradeWither(route,preset,before110,before108);
             }
             if (!fresh && !restore) continue;
             if (zone.routes.stream().anyMatch(r->r.name.equalsIgnoreCase(preset.name) ||
