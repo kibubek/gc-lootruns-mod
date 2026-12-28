@@ -35,8 +35,12 @@ public class Checks {
         zone.routes.remove(dungeon);
         var path=Files.createTempFile("presets", ".json");
         try {
+            assert !book.verboseLogging;
+            book.verboseLogging=true;
             book.save(path);
-            var loaded=Book.read(path).zones.get("example");
+            var restored=Book.read(path);
+            assert restored.verboseLogging && restored.shareObservations==null;
+            var loaded=restored.zones.get("example");
             assert GateCraftRoutes.install(loaded,server,dimension,false)==0;
             assert loaded.routes.size()==1 && loaded.route().name.equals("Renamed");
             assert GateCraftRoutes.install(loaded,server,dimension,true)==2;

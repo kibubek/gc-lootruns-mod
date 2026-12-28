@@ -1,6 +1,7 @@
 package cz.lootcompass;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -10,6 +11,7 @@ final class DungeonScreen extends Screen {
     private final LootCompass mod;
     private final Screen parent;
     private int x,y,w;
+    private CompassButton verbose;
 
     DungeonScreen(LootCompass mod,Screen parent) {
         super(Component.literal("Dungeon status"));
@@ -22,7 +24,14 @@ final class DungeonScreen extends Screen {
         w=Math.min(width-26,346);
         x=(width-w)/2;
         y=(height-212)/2;
-        addRenderableWidget(new CompassButton("Back",x+w-70,y+193,70,19,this::onClose,CompassButton.Tone.GOLD));
+        verbose=addRenderableWidget(new CompassButton("Verbose logging",x,y+193,112,19,()->{
+            mod.toggleVerboseLogging();
+            verbose.choose(mod.verboseLogging());
+        }));
+        verbose.choose(mod.verboseLogging());
+        verbose.setTooltip(Tooltip.create(Component.literal(
+                "Write each Inferno scan, tracker check and upload result to the Minecraft console and logs/latest.log. Local only.")));
+        addRenderableWidget(new CompassButton("Back",x+w-50,y+193,50,19,this::onClose,CompassButton.Tone.GOLD));
     }
     private void label(GuiGraphicsExtractor g,int dx,int dy,String text,int color) {
         g.text(font,text,x+dx,y+dy,color,false);
@@ -104,7 +113,9 @@ final class DungeonScreen extends Screen {
         label(g,2,171,font.plainSubstrByWidth(leverHint==null?hint:leverHint,w-4),leverHint==null?MUTED:GOLD);
         g.fill(x,y+187,x+w,y+188,0xff435972);
         var reward=mod.scout.bossChest();
-        label(g,2,198,reward==null?"Blocks 5 min  •  Live mobs 45 sec":"Boss chest  •  "+reward.toShortString(),reward==null?MUTED:GOLD);
+        String info=reward==null?"Blocks 5m • Mobs 45s":"Boss chest "+reward.toShortString();
+        if (font.width(info)>w-170) info=reward==null?"5m • 45s":"Chest "+reward.toShortString();
+        label(g,112+(w-162-font.width(info))/2,198,info,reward==null?MUTED:GOLD);
         super.extractRenderState(g,mx,my,delta);
     }
 }

@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Passive observations never call run, inventory or recording code. Client thread only. */
 final class DungeonScout implements ClientboundBossEventPacket.Handler {
+    final TrackerLog log=new TrackerLog();
     private static final BlockPos GATE=new BlockPos(286,15,254);
     private static final BlockPos ARENA_GATE=new BlockPos(215,28,283);
     private static final BlockPos LOOT_GATE=new BlockPos(209,28,311);
@@ -92,14 +93,19 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
         if (ticks++%10!=0) return;
         long now=System.currentTimeMillis();
         var level=mc.level;
+        boolean verbose=log.enabled();
         var blocks=new HashMap<String,String>();
+        int loadedLights=0;
         for (int i=0;i<lights.size();i++) {
             var state=loaded(level,lights.get(i));
             if (state==null) continue;
+            loadedLights++;
             if (state.is(Blocks.GLOWSTONE)) blocks.put("g"+(i+1),"glowstone");
             else if (state.is(Blocks.BEDROCK)) blocks.put("g"+(i+1),"bedrock");
         }
         bridges.sample(blocks,now);
+        int glow=verbose?Collections.frequency(blocks.values(),"glowstone"):0;
+        int rock=verbose?blocks.size()-glow:0;
         blocks.clear();
         gate(blocks,"gate",loaded(level,GATE));
         gate(blocks,"arenaGate",loaded(level,ARENA_GATE));
@@ -118,12 +124,21 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
                 blocks.put("lever"+(i+1),lever.getValue(LeverBlock.POWERED)?"on":"off");
         }
         wither.sample(blocks,now);
-        if (inDungeon(mc.player.blockPosition())) {
+        boolean inside=inDungeon(mc.player.blockPosition());
+        var recognized=verbose?new TreeSet<>(bars.values()):null;
+        int unmatched=0;
+        if (inside) {
             for (String key:bars.values()) encounter.alive(key,now);
             for (Mob mob:level.getEntitiesOfClass(Mob.class,mc.player.getBoundingBox().inflate(48))) {
                 Component label=mob.getCustomName();
-                if (label!=null && mob.isAlive() && !mob.isDeadOrDying() && inDungeon(mob.blockPosition()))
-                    encounter.alive(WitherEncounter.named(label.getString()),now);
+                if (label!=null && mob.isAlive() && !mob.isDeadOrDying() && inDungeon(mob.blockPosition())) {
+                    var key=WitherEncounter.named(label.getString());
+                    encounter.alive(key,now);
+                    if (verbose) {
+                        if (key==null) unmatched++;
+                        else recognized.add(key);
+                    }
+                }
             }
             String lootDoor=blocks.get("finalGate");
             // Ignore an unstable reading, but break continuity if the chunk
@@ -134,9 +149,17 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
             bars.clear();
             encounter.lootGate(null,now);
         }
-        if (share && community.supportsObservations()) {
-            bridges.flush(community,FieldNotes.BRIDGES,now);
-            wither.flush(community,FieldNotes.WITHER,now);
+        boolean upload=share && community.supportsObservations();
+        if (verbose) {
+            log.scan("Blazing Bridges loaded="+loadedLights+"/"+lights.size()+" glowstone="+glow+" bedrock="+rock
+                    +" | Wither Dungeon blocks="+new TreeMap<>(blocks)
+                    +(inside?" mobs="+recognized+" unmatchedNames="+unmatched:" mobs=outside")
+                    +" recentBoss="+Objects.toString(wither.value("boss",now),"unknown")
+                    +" | sharing="+(!share?"off":upload?"enabled":"tracker unavailable"));
+        }
+        if (upload) {
+            bridges.flush(community,FieldNotes.BRIDGES,now,log);
+            wither.flush(community,FieldNotes.WITHER,now,log);
         }
     }
     void system(String line) {
@@ -150,6 +173,7 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
     }
     @Override public void updateName(UUID id,Component name) {
         String key=WitherEncounter.named(name.getString());
+        log.bossBar(key);
         if (key==null) bars.remove(id);
         else {
             bars.put(id,key);

@@ -313,7 +313,7 @@ final class Community {
             save.run();
         },game);
     }
-    void poll(Consumer<String> announce) {
+    void poll(TrackerLog log,Consumer<String> announce) {
         if (!enabled() || polling || System.currentTimeMillis()<nextPoll) return;
         polling=true;
         nextPoll=System.currentTimeMillis()+30000;
@@ -323,6 +323,7 @@ final class Community {
                 polling=false;
                 pollFailed=error!=null || status==null || status.now<=0 || status.dungeons==null ||
                         status.dungeons.stream().anyMatch(d->d==null || d.id==null || d.name==null || d.state==null);
+                log.poll(!pollFailed,!pollFailed && status.observations);
                 if(pollFailed) return;
                 var previous=readings(FieldNotes.BRIDGES);
                 snapshot=status;

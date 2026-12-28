@@ -85,6 +85,7 @@ public final class LootCompass {
     void initialize(KeyMapping.Category category,Consumer<KeyMapping> registerKey) {
         try { book = Book.read(file); }
         catch (Exception e) { e.printStackTrace(); }
+        scout.log.enable(verboseLogging());
         menu = key("menu", InputConstants.KEY_J,category);
         add = key("add", InputConstants.UNKNOWN.getValue(),category);
         done = key("done", InputConstants.KEY_V,category);
@@ -187,6 +188,14 @@ public final class LootCompass {
         }
     }
     boolean saveFailed() { return failed; }
+    boolean verboseLogging() {return book!=null && book.verboseLogging;}
+    void toggleVerboseLogging() {
+        if (book==null) return;
+        book.verboseLogging=!book.verboseLogging;
+        save();
+        if (failed) book.verboseLogging=!book.verboseLogging;
+        scout.log.enable(book.verboseLogging);
+    }
     boolean autoUpdates() {return !book.disableUpdateChecks;}
     void toggleUpdates() {
         book.disableUpdateChecks=!book.disableUpdateChecks;
@@ -676,6 +685,7 @@ public final class LootCompass {
         if (community==null) community=Community.create(mc);
         sync(mc);
         if (scouting()) scout.tick(mc,community,shareObservations());
+        else scout.log.idle();
         if (!prompted && book!=null && book.needsSharingChoice(publicAlias()) && mc.gui.overlay()==null &&
                 (mc.gui.screen() instanceof TitleScreen || (mc.gui.screen()==null && GateCraftRoutes.isServer(routeServer)))) {
             prompted=true;
@@ -683,7 +693,7 @@ public final class LootCompass {
             return;
         }
         if (book!=null && book.choseSharing(publicAlias()) && GateCraftRoutes.isServer(routeServer)) {
-            community.poll(msg->{
+            community.poll(scout.log,msg->{
                 if (GateCraftRoutes.isServer(routeServer) && player!=null) player.sendSystemMessage(Component.literal("Loot Compass • "+msg));
             });
             if (autoUpdates() && mc.getCurrentServer()!=null && player!=null && player.tickCount>40 && mc.gui.screen()==null) {

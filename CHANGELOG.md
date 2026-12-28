@@ -10,6 +10,7 @@ For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or F
 - Wither Dungeon has 107 active spots. Chest 81 is removed and Chest 99 now comes immediately before Chest 82. Existing reports retain their original labels. Recording skips Ender chests.
 - Run and room reports show the rarest items first, then larger stacks and item names.
 - Adding a waypoint has no default shortcut. Assign one in **Controls → Key Binds → Loot Compass** or use **J → Advanced → + Spot**. Minecraft keeps previously saved bindings.
+- **J → All worlds → Dungeon status → Verbose logging** writes local scans, tracker checks and upload results to the console and `logs/latest.log`. It starts off and leaves sharing settings unchanged.
 
 ## 1.6.9
 

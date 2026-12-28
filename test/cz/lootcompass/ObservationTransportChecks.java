@@ -18,13 +18,13 @@ final class ObservationTransportChecks {
     private static final long NOW=1_800_000_000_000L;
 
     // Let the test thread play the role of the game executor, including poll callbacks.
-    private static void poll(Community client,BlockingQueue<Runnable> game,List<String> chat) throws Exception {
+    private static void poll(Community client,BlockingQueue<Runnable> game,List<String> chat,TrackerLog log) throws Exception {
         var due=Community.class.getDeclaredField("nextPoll");
         due.setAccessible(true);
         due.setLong(client,0L);
         var polling=Community.class.getDeclaredField("polling");
         polling.setAccessible(true);
-        client.poll(chat::add);
+        client.poll(log,chat::add);
         while (polling.getBoolean(client))
             Objects.requireNonNull(game.poll(10,TimeUnit.SECONDS),"No status callback").run();
     }
@@ -71,13 +71,26 @@ final class ObservationTransportChecks {
             var bindings=new ArrayList<String>();
             var client=new Community("ScoutTest",game::add,"http://127.0.0.1:"+server.getAddress().getPort(),bindings::add);
             var signals=Map.of("g1","glowstone","g20","bedrock");
+            var lines=new ArrayList<String>();
+            var log=new TrackerLog(lines::add);
+            log.idle();
+            log.scan("disabled");
             for (int i=0;i<2;i++) {
-                if (i==1) poll(client,game,chat);
+                if (i==1) poll(client,game,chat,log);
                 assert !client.supportsObservations();
                 assert "unsupported".equals(client.observe(ROUTE,signals,0).get(5,TimeUnit.SECONDS));
                 assert paths.isEmpty() && bindings.isEmpty();
             }
-            poll(client,game,chat);
+            assert lines.isEmpty();
+            log.enable(true);
+            log.idle();
+            log.idle();
+            log.scan("test");
+            log.scan("test");
+            assert lines.stream().filter(s->s.startsWith("Scan paused")).count()==1;
+            assert Collections.frequency(lines,"Scan test")==2;
+            poll(client,game,chat,log);
+            assert lines.getLast().startsWith("Status check OK");
             assert client.supportsObservations() && chat.isEmpty();
             long start=System.nanoTime();
             var result=client.observe(ROUTE,signals,8000);
@@ -109,8 +122,21 @@ final class ObservationTransportChecks {
             assert event.get("signals").equals(JsonParser.parseString("{\"g1\":\"glowstone\",\"g20\":\"bedrock\"}"));
             long at=event.get("at").getAsLong();
             assert at>=NOW+52_000 && at<=NOW+52_000+TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start)+1000;
-            poll(client,game,chat);
-            poll(client,game,chat);
+            var field=new FieldNotes();
+            field.see("g2","bedrock",NOW);
+            field.flush(client,ROUTE,NOW,log);
+            assert lines.getLast().equals("Upload queued blazing-bridges {g2=bedrock}");
+            Objects.requireNonNull(game.poll(10,TimeUnit.SECONDS),"No upload callback").run();
+            assert lines.getLast().equals("Upload result blazing-bridges observed");
+            log.result(ROUTE,"secret response body");
+            assert lines.stream().noneMatch(s->s.contains("secret") || s.contains("ScoutTest") || s.contains(SESSION));
+            log.enable(false);
+            int count=lines.size();
+            log.bossBar("furious");
+            log.scan("disabled");
+            poll(client,game,chat,log);
+            poll(client,game,chat,log);
+            assert lines.size()==count;
             assert chat.size()==1 && chat.getFirst().contains("Blazing Bridges") : chat;
             System.out.println("OK: signed observations over loopback, old tracker stays silent, one glowstone return notice");
         } finally {

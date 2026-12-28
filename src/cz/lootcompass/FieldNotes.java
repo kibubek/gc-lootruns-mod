@@ -139,13 +139,15 @@ final class FieldNotes {
         if ("dead".equals(changed.get("boss"))) oldest=local.get("boss").at;
         return changed.isEmpty()?null:new Batch(Map.copyOf(changed),now-oldest);
     }
-    void flush(Community community,String route,long now) {
+    void flush(Community community,String route,long now,TrackerLog log) {
         var batch=delta(now);
         if (batch==null) return;
         int token=generation;
         sending=true;
         nextSend=now+8000;
-        community.observe(route,batch.signals,batch.age).thenAcceptAsync(state->{
+        log.queued(route,batch.signals);
+        community.observe(route,batch.signals,batch.age).whenCompleteAsync((state,error)->{
+            log.result(route,error==null?state:"failed");
             if (generation!=token) return;
             sending=false;
             if ("observed".equals(state)) batch.signals.forEach((k,v)->sent.put(k,new Reading(v,now-batch.age)));

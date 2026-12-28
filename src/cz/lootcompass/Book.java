@@ -12,6 +12,7 @@ final class Book {
     int hud;
     boolean showAllPins;
     boolean disableUpdateChecks;
+    boolean verboseLogging;
     boolean manualReports, muteFanfare, anonymousShare, shareDrops;
     // Missing choices are preselected in the form only. Sharing waits for Save choice.
     Boolean autoShare, shareContents, shareObservations;
