@@ -220,12 +220,22 @@ In 1.6.11 open **J → Settings → Edit HUD** in a world. The editor uses sampl
   <a href="docs/screenshots/hud-editor.png"><img src="docs/screenshots/hud-editor.png" width="640" alt="The HUD editor with the arrow detached from the target and room panels below a boss bar."></a>
 </p>
 
-- Drag the run panel with the left mouse button. Use the wheel or **− / +** to scale the selection from 50% to 200%. Arrow keys move one GUI pixel at a time. Hold **Shift** for steps of ten.
-- **Split** lets you move and resize the arrow, target and room breakdown separately. **Group** rejoins them at the arrow. Use the leftmost selector to cycle through panels, including **Quick room** and **Recording**.
-- **Move bar** or **T** moves the tools between the top and bottom. **Preview** or **H** hides the controls to check clearance around bars from other mods. Click or press **H** again to return.
+- Hold the left mouse button anywhere on a panel and drag it. Scroll over it or use **− / +** to scale it from 50% to 200%. Arrow keys move one GUI pixel at a time. Hold **Shift** for steps of ten.
+- **Split** lets you move and resize the arrow, target and room breakdown separately. **Group** rejoins them at the arrow. The **Active run** panel always moves independently. Use the leftmost selector to reach overlapping panels, **Quick room** and **Recording**.
+- **Move bar** or **T** moves the tools between the top and bottom. **Preview** or **H** hides the controls to check clearance around bars from other mods. You can still drag and scroll over panels. Click without dragging or press **H** again to return.
 - **Save** applies the layout across worlds on this device. **Reset** previews the default layout. **Cancel** or **Esc** in the editor discards unsaved changes. HUD changes save separately from report and sharing settings.
 
 Only Loot Compass panels move. World markers stay attached to their blocks. The editor preserves the old HUD preset until you change it.
+
+### Active run
+
+The panel shows the route, completed spots, total spots and elapsed time. It starts at the bottom right above the hotbar and looks for another clear corner if your existing panels occupy that space.
+
+<p align="center">
+  <a href="docs/screenshots/active-run.png"><img src="docs/screenshots/active-run.png" width="640" alt="Training Hall with two of six spots visited and the active run panel moved to the upper right."></a>
+</p>
+
+Open chat with **T** (or your bound chat key) to free the cursor. With the chat input empty, click **End early** and choose **Confirm end** to finish the run or **Cancel** to keep going. Typing hides the panel. During normal play, left click still controls your character.
 
 ## Navigate rooms
 
