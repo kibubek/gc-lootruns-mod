@@ -1,5 +1,7 @@
 # Loot Compass 1.6.11 · In development
 
+- Open **J → Settings → Edit HUD** to drag and resize panels over the game. Split the arrow, target and room progress or move them together. Quick room prompts and the recording panel have their own previews. Existing HUD positions are preserved.
+
 - Enter any saved start zone to begin a fresh run, even with another route selected in **J**. If multiple entrances overlap, the selected matching route takes priority. Another route's entrance cannot interrupt a run. Chest starts still work from any recorded chest on supported routes.
 - Wither Dungeon starts at `56, 14, 169` and finishes at `288, 14, 261`. Recognized routes with a missing start receive it once. Custom starts, progress and previous reports stay in place.
 - Blazing Bridges starts and finishes at `13, 48, -246`. Leave the zone and return to finish. Existing routes receive both points once if neither was set.

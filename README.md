@@ -212,6 +212,21 @@ The mod looks for a standard chest inventory within about three seconds of click
 
 Recording and running are separate. Recording adds spots. A run activates markers, completion checks and loot tracking. Changing dimensions during an active run on the same connection ends it early and saves a report for the original route. Only loot from the previous world counts. Pause the run first if you want to resume it later. Death in the same dimension or a disconnect pauses the run. Changing worlds stops recording.
 
+## Move and resize the HUD
+
+In 1.6.11 open **J → Settings → Edit HUD** in a world. The editor uses sample loot and room progress, so you can arrange the display before starting a run. It leaves the game visible and does not pause it.
+
+<p align="center">
+  <a href="docs/screenshots/hud-editor.png"><img src="docs/screenshots/hud-editor.png" width="640" alt="The HUD editor with the arrow detached from the target and room panels below a boss bar."></a>
+</p>
+
+- Drag the run panel with the left mouse button. Use the wheel or **− / +** to scale the selection from 50% to 200%. Arrow keys move one GUI pixel at a time. Hold **Shift** for steps of ten.
+- **Split** lets you move and resize the arrow, target and room breakdown separately. **Group** rejoins them at the arrow. Use the leftmost selector to cycle through panels, including **Quick room** and **Recording**.
+- **Move bar** or **T** moves the tools between the top and bottom. **Preview** or **H** hides the controls to check clearance around bars from other mods. Click or press **H** again to return.
+- **Save** applies the layout across worlds on this device. **Reset** previews the default layout. **Cancel** or **Esc** in the editor discards unsaved changes. HUD changes save separately from report and sharing settings.
+
+Only Loot Compass panels move. World markers stay attached to their blocks. The editor preserves the old HUD preset until you change it.
+
 ## Navigate rooms
 
 <p align="center">
@@ -238,7 +253,7 @@ The entrance uses a 5×5×3 zone around the block at your feet. On routes with r
 | **Unbound** | Add the targeted block or your current position. |
 | **V** | Check off the nearest spot within six blocks, enter a nearby room or confirm the active Quick room. |
 
-Rebind keys in Minecraft's controls under **Loot Compass**. If Minecraft saved **N** for **Add the targeted block or current position** before the update, select that binding and press **Esc** to clear it. Use **HUD** under **Advanced → Spots** to move the arrow. Use the mouse wheel or page buttons for longer lists.
+Rebind keys in Minecraft's controls under **Loot Compass**. If Minecraft saved **N** for **Add the targeted block or current position** before the update, select that binding and press **Esc** to clear it. **Advanced → Spots → Edit HUD** opens the same layout editor. Use the mouse wheel or page buttons for longer lists.
 
 Use **J → Advanced → + Spot** for manual coordinates. Use **…** on a spot to edit its name, location or trigger, or delete it. You can also use its checkbox to correct a Detailed or standalone spot from a distance.
 
