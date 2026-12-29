@@ -114,7 +114,7 @@ final class ReportScreen extends Screen {
         return super.keyPressed(key);
     }
     @Override public boolean mouseClicked(MouseButtonEvent e, boolean twice) {
-        if (e.button()!=0) return super.mouseClicked(e,twice);
+        if (e.button()!=InputConstants.MOUSE_BUTTON_LEFT) return super.mouseClicked(e,twice);
         var s=result.status();
         if (s!=null && e.y()>=bar && e.y()<bar+18 && e.x()>=l+w-82 && e.x()<l+w &&
                 mod.connected() && !s.busy && !s.shared && s.reason==null && !(s.partial && s.accepted)) {

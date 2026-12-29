@@ -1,6 +1,7 @@
 package cz.lootcompass;
 
 import cz.lootcompass.Book.*;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.*;
@@ -237,7 +238,7 @@ final class RoomScreen extends Screen {
     }
     @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
         int offset=(int)event.y()-t-58;
-        if(view==View.ASSIGN && event.button()==0 && event.x()>=l+23 && event.x()<l+w && offset>=0 &&
+        if(view==View.ASSIGN && event.button()==InputConstants.MOUSE_BUTTON_LEFT && event.x()>=l+23 && event.x()<l+w && offset>=0 &&
                 offset<rows*21 && offset%21<18 && page*rows+offset/21<order.size()){
             toggle(order.get(page*rows+offset/21));return true;
         }

@@ -2,6 +2,7 @@ package cz.lootcompass;
 
 import cz.lootcompass.Book.*;
 import cz.lootcompass.CompassButton.Tone;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -662,7 +663,7 @@ final class RunScreen extends Screen {
         btn("Back",w-79,h-18,79,this::backFromHistory);
     }
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice) {
-        if (view==View.HISTORY && e.button()==0 && e.x()>=left && e.x()<left+w-50) {
+        if (view==View.HISTORY && e.button()==InputConstants.MOUSE_BUTTON_LEFT && e.x()>=left && e.x()<left+w-50) {
             double offset=e.y()-top-81;
             int i=page*rows+(int)(offset/21);
             if (offset>=0 && offset<rows*21 && offset%21<18 && i<historyRows.size()) {

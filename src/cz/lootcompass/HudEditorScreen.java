@@ -113,7 +113,7 @@ final class HudEditorScreen extends Screen {
         if(preview){setPreview(false);return true;}
         if(tools(e.x(),e.y()))return super.mouseClicked(e,twice);
         var part=hit(e.x(),e.y());
-        if(e.button()!=0 || part==null)return false;
+        if(e.button()!=InputConstants.MOUSE_BUTTON_LEFT || part==null)return false;
         clearFocus();
         select(part);
         var b=box(part);
@@ -123,15 +123,21 @@ final class HudEditorScreen extends Screen {
         return true;
     }
     private void move(int x,int y){
+        var old=box(selected);
+        if(x==old.x() && y==old.y())return;
         draft.place(selected,width,height,x,y,draft.percent(selected));
     }
-    @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){
-        if(!dragging)return super.mouseDragged(e,dx,dy);
+    private void follow(MouseButtonEvent e){
         move((int)Math.round(e.x()-grabX),(int)Math.round(e.y()-grabY));
+    }
+    @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){
+        if(!dragging || e.button()!=InputConstants.MOUSE_BUTTON_LEFT)return super.mouseDragged(e,dx,dy);
+        follow(e);
         return true;
     }
     @Override public boolean mouseReleased(MouseButtonEvent e){
-        if(!dragging || e.button()!=0)return super.mouseReleased(e);
+        if(!dragging || e.button()!=InputConstants.MOUSE_BUTTON_LEFT)return super.mouseReleased(e);
+        follow(e);
         dragging=false;
         var b=box(selected);
         if(b.overlaps(left-9,bar-9,W+18,H+18) && !b.overlaps(left-9,height-bar-H-9,W+18,H+18)){
