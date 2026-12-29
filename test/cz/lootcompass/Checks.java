@@ -342,6 +342,7 @@ public class Checks {
         BossLootChecks.run();
         ChaosChecks.run();
         GateStartChecks.run();
+        HudLayoutChecks.run();
         presets();
         evidence();
         depletedLoop();

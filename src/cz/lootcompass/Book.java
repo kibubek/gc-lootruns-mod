@@ -10,6 +10,7 @@ final class Book {
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     Map<String, Zone> zones = new LinkedHashMap<>();
     int hud;
+    HudLayout hudLayout;
     boolean showAllPins;
     boolean disableUpdateChecks;
     boolean verboseLogging;
