@@ -3,6 +3,7 @@ package cz.lootcompass;
 import cz.lootcompass.Book.Route;
 import cz.lootcompass.Book.Room;
 import cz.lootcompass.Book.Spot;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.joml.Matrix4f;
@@ -12,7 +13,7 @@ final class Markers {
     private static final int GOLD=0xffffdd88, MINT=0xffaaff88, INK=0xb3000000;
 
     // Project the saved block centers once per frame. HUD geometry deliberately has no world depth test.
-    static void draw(Minecraft mc, GuiGraphicsExtractor g, Route route,Room active, Spot nearest,int hudX,int hudY,int hudHeight,String doneKey,boolean showAll) {
+    static void draw(Minecraft mc, GuiGraphicsExtractor g, Route route,Room active, Spot nearest,List<HudLayout.Box> obstacles,String doneKey,boolean showAll) {
         var camera=mc.gameRenderer.mainCamera();
         var origin=camera.position();
         var matrix=camera.getViewRotationProjectionMatrix(new Matrix4f());
@@ -32,6 +33,8 @@ final class Markers {
             if (v.w<=0.05f || Math.abs(v.x)>v.w || Math.abs(v.y)>v.w) continue;
             int x=Math.round((1+v.x/v.w)*width*.5f);
             int y=Math.round((1-v.y/v.w)*height*.5f);
+            // A pin behind a translucent panel would cut through the HUD text.
+            if(covered(x,y,obstacles))continue;
             if (s==nearest) {tx=x;ty=y;}
             else if (s==route.finishPoint) flag(g,x,y);
             else if (room!=null) door(g,mc,room,x,y,MINT,doneKey);
@@ -45,13 +48,34 @@ final class Markers {
         long meters=Math.round(Math.sqrt(nearest.distanceSq(mc.player.getX(),mc.player.getY(),mc.player.getZ())));
         String text=mc.font.plainSubstrByWidth(nearest==route.finishPoint?"Finish":nearest.name,98)+"  •  "+meters+" m";
         int tw=mc.font.width(text);
+        if (width<tw+10 || height<16) return;
         int x=Math.clamp(tx-tw/2,5,width-tw-5);
-        int y=ty>=30?ty-26:ty+13;
-        if (x+tw+4>hudX && x-4<hudX+156 && y-3<hudY+hudHeight && y+11>hudY)
-            y=ty+25<height ? ty+14:ty-29;
+        // Move only the caption. Keep the pin on the block even with a split or enlarged HUD.
+        int y;
+        if (fits(x,ty-26,tw,width,height,obstacles)) y=ty-26;
+        else if (fits(x,ty+14,tw,width,height,obstacles)) y=ty+14;
+        else {
+            y=Math.clamp(ty-4,4,height-12);
+            if (fits(tx+18,y,tw,width,height,obstacles)) x=tx+18;
+            else if (fits(tx-18-tw,y,tw,width,height,obstacles)) x=tx-18-tw;
+            else return;
+        }
         g.fill(x-4,y-3,x+tw+4,y+11,INK);
         g.fill(x-4,y-3,x-2,y+11,GOLD);
         g.text(mc.font,text,x,y,GOLD,false);
+    }
+
+    private static boolean covered(int x,int y,List<HudLayout.Box> obstacles){
+        for(var box:obstacles)if(box.overlaps(x-10,y-13,21,24))return true;
+        return false;
+    }
+
+    private static boolean fits(int x,int y,int tw,int width,int height,List<HudLayout.Box> obstacles) {
+        if (x<5 || x+tw+5>width || y<4 || y+12>height) return false;
+        for (var box:obstacles) {
+            if (box.overlaps(x-4,y-3,tw+8,14)) return false;
+        }
+        return true;
     }
 
     private static void door(GuiGraphicsExtractor g,Minecraft mc,Room r,int x,int y,int color,String doneKey) {

@@ -55,7 +55,7 @@ public final class LootCompass {
     private boolean failed,finishingAtGate;
     private final Gates gates = new Gates();
     private final DimensionExit dimensionExit=new DimensionExit();
-    private final Arrow3D arrow = new Arrow3D();
+    private final HudRenderer hud = new HudRenderer();
     private final LootItems items=new LootItems();
     private Report pendingReport;
     private String pendingName;
@@ -89,6 +89,7 @@ public final class LootCompass {
     void initialize(KeyMapping.Category category,Consumer<KeyMapping> registerKey) {
         try { book = Book.read(file); }
         catch (Exception e) { e.printStackTrace(); }
+        if (book!=null && book.hudLayout==null) book.hudLayout=new HudLayout(book.hud);
         scout.log.enable(verboseLogging());
         menu = key("menu", InputConstants.KEY_J,category);
         add = key("add", InputConstants.UNKNOWN.getValue(),category);
@@ -221,15 +222,17 @@ public final class LootCompass {
             if (player!=null) player.sendSystemMessage(Component.literal("Loot Compass • "+text));
         });
     }
-    String hudPosition() {
-        return switch (book.hud) {
-            case 1 -> "left";
-            case 2 -> "right";
-            case 3 -> "bottom";
-            default -> "top";
-        };
+    HudLayout editHud() { return book.hudLayout.copy(); }
+    boolean saveHud(HudLayout draft) {
+        var old=book.hudLayout;
+        book.hudLayout=draft.copy();
+        save();
+        if(failed) book.hudLayout=old;
+        return !failed;
     }
-    void moveHud() { book.hud = (book.hud+1)%4; save(); }
+    void previewHud(GuiGraphicsExtractor g,HudLayout layout,HudLayout.Part part) {
+        hud.preview(g,layout,part,doneKey(),roomButton(),menu.getTranslatedKeyMessage().getString());
+    }
     boolean allPins() {return book.showAllPins;}
     void togglePins() {book.showAllPins=!book.showAllPins;save();}
     void pause() {
@@ -1066,89 +1069,35 @@ public final class LootCompass {
     void draw(GuiGraphicsExtractor g, DeltaTracker time) {
         var mc = Minecraft.getInstance();
         if ((running==null && recording==null) || mc.player != player || mc.level != level || mc.gui.hud.isHidden() || mc.gui.screen()!=null) return;
-        var f = mc.font;
-        int x = switch (book.hud) {
-            case 1 -> 6;
-            case 2 -> g.guiWidth()-162;
-            default -> g.guiWidth()/2-78;
-        };
-        List<Room.Count> rows=activeRoom==null || activeRoom.quick?List.of():activeRoom.breakdown();
-        int hudHeight=rows.isEmpty()?44:62+11*rows.size();
-        int cx=x+78, y=book.hud==3 ? g.guiHeight()-60-hudHeight : 8;
+        var layout=book.hudLayout;
+        int w=g.guiWidth(),h=g.guiHeight();
         if (recording!=null) {
-            g.fill(x,y,x+156,y+46,0xb3000000);
-            g.fill(x,y,x+2,y+46,0xffff6767);
-            g.fill(x+8,y+7,x+14,y+13,0xffff6767);
-            g.text(f,failed?"Save failed":"RECORDING  +"+recorded,x+19,y+6,0xffff8787);
-            String hint="["+menu.getTranslatedKeyMessage().getString()+"]";
-            g.text(f,f.plainSubstrByWidth(hint,42),x+150-Math.min(42,f.width(hint)),y+6,0xffbbbbbb);
-            int size=recording.spots.size();
-            String total=size+(size==1?" spot":" spots");
-            g.text(f,f.plainSubstrByWidth(recording.name,136-f.width(total)),x+8,y+19,0xffffffff);
-            g.text(f,total,x+150-f.width(total),y+19,0xffaaff88);
             String roomText=roomButton()+" "+(recordingRoom==null?"Start room":"End • "+recordingRoom.door.name+" ("+recordingRoom.members.size()+")");
-            g.text(f,f.plainSubstrByWidth(roomText,142),x+8,y+32,0xffffffff);
+            hud.recording(g,layout.box(HudLayout.Part.RECORDING,w,h,0),recording.name,recording.spots.size(),
+                    recorded,failed,menu.getTranslatedKeyMessage().getString(),roomText);
             return;
         }
         if (activeRoom!=null && activeRoom.quick) {
-            g.fill(x,y,x+156,y+43,0xb3000000);
-            g.fill(x,y,x+2,y+43,0xffaaaaaa);
-            g.centeredText(f,f.plainSubstrByWidth(activeRoom.door.name,143),cx,y+5,0xffaaff88);
-            g.centeredText(f,"["+doneKey()+"] Confirm room",cx,y+17,0xffffffff);
-            g.centeredText(f,roomButton()+" Leave without marking",cx,y+29,0xffcccccc);
+            hud.quick(g,layout.box(HudLayout.Part.QUICK,w,h,0),activeRoom.door.name,doneKey(),roomButton());
             return;
         }
+        List<Room.Count> rows=activeRoom==null?List.of():activeRoom.breakdown();
+        var panels=layout.panels(w,h,rows.size());
         Spot s=nearest(running);
         if (s==null) s=running.finishPoint;
-        if (s!=null) Markers.draw(mc,g,running,activeRoom,s,x,y,hudHeight,doneKey(),allPins());
-        int n=running.done(), total=running.total();
-        if (!rows.isEmpty()) {
-            g.fill(x,y+44,x+156,y+hudHeight,0xb3000000);
-            String roomProgress=activeRoom.progress();
-            int right=x+150-f.width(roomProgress);
-            g.text(f,f.plainSubstrByWidth(activeRoom.door.name,right-x-9),x+6,y+48,0xffffffff);
-            g.text(f,roomProgress,right,y+48,0xffaaff88);
-            int rowY=y+60;
-            for(var row:rows) {
-                int fg=row.taken()==row.total()?0xffaaff88:0xffcccccc;
-                String count=row.taken()+"/"+row.total();
-                g.text(f,row.kind().category,x+6,rowY,fg);
-                g.text(f,count,x+150-f.width(count),rowY,fg);
-                int bar=77-f.width(count);
-                if(bar>0) {
-                    g.fill(x+66,rowY+3,x+66+bar,rowY+5,0xff555555);
-                    if(row.taken()>0) g.fill(x+66,rowY+3,x+66+bar*row.taken()/row.total(),rowY+5,0xff80ff20);
-                }
-                rowY+=11;
-            }
+        String loot=itemCount(running.loot);
+        HudRenderer.Target target=null;
+        if (s!=null) {
+            Markers.draw(mc,g,running,activeRoom,s,panels,doneKey(),allPins());
+            var camera=mc.gameRenderer.mainCamera();
+            var pos=player.getPosition(time.getGameTimeDeltaPartialTick(false));
+            double d=Math.sqrt(distanceSq(s));
+            boolean finish=s==running.finishPoint;
+            String hint=running.entrance(s)!=null?"Entrance":!finish && d<=6 ? "["+doneKey()+"]" : "+"+loot;
+            target=new HudRenderer.Target(finish?"Finish":s.name,hint,s.x+.5-pos.x,s.y-pos.y,s.z+.5-pos.z,
+                    camera.yRot(),camera.xRot(),d,s.y-player.blockPosition().getY(),d<=6 || finish);
         }
-        g.fill(x,y,x+156,y+44,0xb3000000);
-        g.fill(x,y+42,x+156,y+44,0xff555555);
-        if (n>0) g.fill(x,y+42,x+156*n/total,y+44,0xff80ff20);
-        if (s==null) {
-            g.centeredText(f,"Route complete",cx,y+10,0xffaaff88);
-            g.centeredText(f,"Loot  +"+itemCount(running.loot),cx,y+23,0xffffffff);
-            return;
-        }
-        var camera=mc.gameRenderer.mainCamera();
-        var pos=player.getPosition(time.getGameTimeDeltaPartialTick(false));
-        double d=Math.sqrt(distanceSq(s));
-        int dy=s.y-player.blockPosition().getY();
-        boolean finish=s==running.finishPoint;
-        int color=d<=6 || finish ? 0xffaaff88 : 0xffffdd88;
-        g.fill(x+41,y+5,x+42,y+37,0xff777777);
-        boolean behind=arrow.draw(g,x+21,y+21,s.x+.5-pos.x,s.y-pos.y,s.z+.5-pos.z,
-                camera.yRot(),camera.xRot(),d<=6 || finish);
-        String progress=total==0?"":n+"/"+total;
-        int right=x+150-f.width(progress);
-        g.text(f,f.plainSubstrByWidth(finish?"Finish":s.name,Math.max(1,right-x-52)),x+47,y+5,0xffffffff);
-        g.text(f,progress,right,y+5,0xffaaff88);
-        String dist=Math.round(d)+" m  Y "+(dy>0?"+":"")+dy;
-        g.text(f,f.plainSubstrByWidth(dist,103),x+47,y+17,color);
-        Room entrance=running.entrance(s);
-        String hint=entrance!=null?"Entrance":!finish && d<=6 ? "["+doneKey()+"]" : "+"+itemCount(running.loot);
-        String heading=d<.7?"Here":behind?"Behind":"Ahead";
-        g.text(f,heading,x+47,y+29,behind?0xffff7777:0xffcccccc);
-        if (f.width(heading)+f.width(hint)<100) g.text(f,hint,x+150-f.width(hint),y+29,0xffcccccc);
+        hud.navigation(g,panels,target,running.done(),running.total(),loot,
+                activeRoom==null?"":activeRoom.door.name,activeRoom==null?"":activeRoom.progress(),rows);
     }
 }

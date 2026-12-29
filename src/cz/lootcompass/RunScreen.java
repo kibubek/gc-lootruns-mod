@@ -149,7 +149,7 @@ final class RunScreen extends Screen {
         String dim=fit(context,w-(settings?182:110));
         label(dim,w-font.width(dim)-(settings?72:0),3,mod.recording()?RED:mod.running!=null?GOLD:MUTED);
         if (settings) tip(btn("Settings",w-66,0,66,()->minecraft.gui.setScreen(new SharingScreen(mod,this,false))),
-                "GateCraft leaderboard • Automatic or ask each run");
+                "HUD layout, sharing, privacy, reports and sound");
         if (view==View.END) {
             endForm();
         } else if (view==View.GATES) {
@@ -253,7 +253,7 @@ final class RunScreen extends Screen {
                 ready?"Quit Minecraft to install.":mod.updates.pending()?"Downloading and verifying the update.":
                 found?"Loot Compass "+mod.updates.available()+" is available.":"Check for new versions on GitHub.");
         tip(btn("Settings",w-66,0,66,()->minecraft.gui.setScreen(new SharingScreen(mod,this,false))),
-                "Sharing, privacy, reports and sound");
+                "HUD layout, sharing, privacy, reports and sound");
     }
     private void updatesMenu() {
         var checker=mod.updates;
@@ -539,8 +539,8 @@ final class RunScreen extends Screen {
                     "Show only the target or all available markers. Room navigation follows recording order.");
             tip(btn(route.auto ? "Auto • On" : "Auto • Off",97+ctl*2,foot,w-97-ctl*2,()->{route.auto=!route.auto;mod.save();init();}),
                 "When you gain an item, check off the nearest standard spot within 4 blocks. Any source can trigger this.");
-            tip(btn("HUD "+mod.hudPosition(),93+ctl,foot,ctl,()->{mod.moveHud();init();}),
-                    "Move the arrow to the next position on screen.");
+            tip(btn("Edit HUD",93+ctl,foot,ctl,()->minecraft.gui.setScreen(new HudEditorScreen(mod,this))),
+                    "Move and resize Loot Compass panels over the game.");
         } else {
             var scroll=btn("Report",87,foot,Math.min(79,w-237),()->{
                 Report result=report==0?route.history.getFirst():route.history.get(report-1);

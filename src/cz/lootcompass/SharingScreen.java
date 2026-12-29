@@ -95,10 +95,18 @@ final class SharingScreen extends Screen {
             logging.setTooltip(Tooltip.create(Component.literal(
                     "Log scans, boss bars, runs, rooms, pickups and uploads to the console and logs/latest.log. Stays on this computer.")));
         }
-        var cancel=addRenderableWidget(new CompassButton(first?"Decide later":"Cancel",x+4,y+192,half,20,this::onClose));
+        int actionWidth=first?half:(w-16)/3;
+        if (!first) {
+            var edit=addRenderableWidget(new CompassButton("Edit HUD",x+4,y+192,actionWidth,20,
+                    ()->minecraft.gui.setScreen(new HudEditorScreen(mod,this))));
+            edit.setTooltip(Tooltip.create(Component.literal(
+                    "Move and resize Loot Compass panels over the game. Your HUD layout saves separately.")));
+        }
+        int cancelX=first?x+4:x+(w-actionWidth)/2;
+        var cancel=addRenderableWidget(new CompassButton(first?"Decide later":"Cancel",cancelX,y+192,actionWidth,20,this::onClose));
         if (first) cancel.setTooltip(Tooltip.create(Component.literal(
                 "Keep current run and loot choices. GateCraft block and boss signals continue. Review choices in J > Settings.")));
-        addRenderableWidget(new CompassButton("Save choice",x+w-4-half,y+192,half,20,()->{
+        addRenderableWidget(new CompassButton("Save choice",x+w-4-actionWidth,y+192,actionWidth,20,()->{
             if (mod.chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents,verbose)) onClose();
             else failed=true;
         }));
