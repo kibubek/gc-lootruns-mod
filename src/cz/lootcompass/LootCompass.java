@@ -4,6 +4,7 @@ import cz.lootcompass.Book.*;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.function.Consumer;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -1066,6 +1067,30 @@ public final class LootCompass {
         previous = now;
     }
 
+    // Chat frees the cursor without taking a key or intercepting normal gameplay clicks.
+    private static LootCompass chatRun(ChatScreen screen) {
+        var mc=Minecraft.getInstance();
+        var mod=active;
+        if (mod==null || mod.running==null || mod.recording!=null || mod.zone==null || mod.zone.route()!=mod.running ||
+                mc.player==null || mc.player!=mod.player || mc.level!=mod.level || !mc.player.isAlive() ||
+                mc.gui.screen()!=screen || mc.gui.hud.isHidden() || mc.gui.overlay()!=null) return null;
+        return mod;
+    }
+    public static void drawRunStatus(ChatScreen screen, GuiGraphicsExtractor g, int mx, int my) {
+        var mod=chatRun(screen);
+        if (mod==null) return;
+        var box=mod.book.hudLayout.chatStatus(screen.width,screen.height);
+        var r=mod.running;
+        g.nextStratum();
+        mod.hud.status(g,box,r.name,r.done(),r.total(),r.ticks,itemCount(r.loot),HudLayout.endHit(box,mx,my));
+    }
+    public static boolean clickRunStatus(ChatScreen screen, double x, double y) {
+        var mod=chatRun(screen);
+        if (mod==null || !HudLayout.endHit(mod.book.hudLayout.chatStatus(screen.width,screen.height),x,y)) return false;
+        Minecraft.getInstance().gui.setScreen(new RunScreen(mod,true));
+        return true;
+    }
+
     void draw(GuiGraphicsExtractor g, DeltaTracker time) {
         var mc = Minecraft.getInstance();
         if ((running==null && recording==null) || mc.player != player || mc.level != level || mc.gui.hud.isHidden() || mc.gui.screen()!=null) return;
@@ -1077,6 +1102,9 @@ public final class LootCompass {
                     recorded,failed,menu.getTranslatedKeyMessage().getString(),roomText);
             return;
         }
+        var summary=layout.box(HudLayout.Part.STATUS,w,h,0);
+        int doneNow=running.done(),totalNow=running.total();
+        hud.status(g,summary,running.name,doneNow,totalNow,running.ticks,null,false);
         if (activeRoom!=null && activeRoom.quick) {
             hud.quick(g,layout.box(HudLayout.Part.QUICK,w,h,0),activeRoom.door.name,doneKey(),roomButton());
             return;
@@ -1088,7 +1116,9 @@ public final class LootCompass {
         String loot=itemCount(running.loot);
         HudRenderer.Target target=null;
         if (s!=null) {
-            Markers.draw(mc,g,running,activeRoom,s,panels,doneKey(),allPins());
+            var obstacles=new ArrayList<>(panels);
+            obstacles.add(summary);
+            Markers.draw(mc,g,running,activeRoom,s,obstacles,doneKey(),allPins());
             var camera=mc.gameRenderer.mainCamera();
             var pos=player.getPosition(time.getGameTimeDeltaPartialTick(false));
             double d=Math.sqrt(distanceSq(s));
@@ -1097,7 +1127,7 @@ public final class LootCompass {
             target=new HudRenderer.Target(finish?"Finish":s.name,hint,s.x+.5-pos.x,s.y-pos.y,s.z+.5-pos.z,
                     camera.yRot(),camera.xRot(),d,s.y-player.blockPosition().getY(),d<=6 || finish);
         }
-        hud.navigation(g,panels,target,running.done(),running.total(),loot,
+        hud.navigation(g,panels,target,doneNow,totalNow,loot,
                 activeRoom==null?"":activeRoom.door.name,activeRoom==null?"":activeRoom.progress(),rows);
     }
 }

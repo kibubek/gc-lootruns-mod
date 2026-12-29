@@ -17,8 +17,27 @@ final class HudLayoutChecks {
         var old=new HudLayout(3);
         assert old.box(RUN,w,h,0).equals(new Box(82,136,156,44,1f));
         assert old.box(RUN,w,h,2).equals(new Box(82,96,156,84,1f));
+        var fallback=old.box(STATUS,w,h,0);
+        assert fallback.y()>=18 && !fallback.overlaps(82,74,156,106);
+        assert fallback.equals(old.chatStatus(w,h));
 
         var layout=new HudLayout(0);
+        assert layout.box(STATUS,w,h,0).equals(new Box(170,126,144,54,1f));
+        var moved=layout.copy();
+        moved.place(RUN,w,h,15,72,110);
+        var clear=moved.box(STATUS,w,h,0);
+        assert clear.y()>=18 && !clear.overlaps(15,72,172,117);
+        layout.place(STATUS,w,h,66,159,150);
+        var status=layout.box(STATUS,w,h,0);
+        assert status.equals(new Box(66,159,216,81,1.5f));
+        var chat=layout.chatStatus(w,h);
+        assert chat.equals(new Box(66,139,216,81,1.5f));
+        assert HudLayout.endHit(chat,chat.x()+116,chat.y()+50);
+        assert HudLayout.endHit(chat,chat.x()+208,chat.y()+76);
+        assert !HudLayout.endHit(chat,chat.x()+115,chat.y()+51);
+        assert !HudLayout.endHit(chat,chat.x()+209,chat.y()+51);
+        assert !HudLayout.endHit(chat,chat.x()+116,chat.y()+77);
+        assert !HudLayout.endHit(chat,chat.x()+116,chat.y()+49);
         layout.place(RUN,w,h,40,52,100);
         var original=layout.box(RUN,w,h,ROWS);
         assert original.x()==40 && original.y()==52;
@@ -38,6 +57,9 @@ final class HudLayoutChecks {
         assert Math.abs(2*(larger.x()-original.x())+larger.w()-original.w())<=1;
         assert Math.abs(2*(larger.y()-original.y())+larger.h()-original.h())<=1;
         draft.toggleSplit(w,h);
+        assert draft.box(STATUS,w,h,0).equals(status);
+        draft.resize(STATUS,w,h,-20);
+        assert draft.percent(STATUS)==130 && layout.percent(STATUS)==150 && draft.percent(ARROW)==110;
         assert !layout.split && layout.box(RUN,w,h,ROWS).equals(original);
 
         layout.toggleSplit(w,h);
@@ -104,6 +126,6 @@ final class HudLayoutChecks {
             Files.deleteIfExists(file);
             Files.deleteIfExists(file.resolveSibling(file.getFileName()+".bak"));
         }
-        System.out.println("OK: HUD presets, separate panels, scaling, screen bounds, isolated drafts and persistence");
+        System.out.println("OK: HUD presets, separate panels, scaling, active run button, screen bounds, isolated drafts and persistence");
     }
 }

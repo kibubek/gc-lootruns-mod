@@ -20,7 +20,7 @@ final class HudEditorScreen extends Screen {
     private final Book.Zone zone;
     private HudLayout draft;
     private Part selected;
-    private boolean top,preview,dragging,failed;
+    private boolean top,preview,dragging,dragMoved,quickPreview,failed;
     private int left,bar;
     private double grabX,grabY;
     private CompassButton selector,split,smaller,larger;
@@ -50,9 +50,9 @@ final class HudEditorScreen extends Screen {
         left=(width-W)/2;
         bar=top?10:height-H-10;
         if(preview)return;
-        button("Preview",189,0,49,()->setPreview(true),"Hide tools. Click or press H to return.");
+        button("Preview",189,0,49,()->setPreview(true),"Hide tools and keep dragging. Click or press H to return.");
         button("Move bar",240,0,60,()->{top=!top;init();},"Move the controls to the opposite edge. Shortcut: T");
-        selector=button("",0,21,72,this::cycle,"Cycle through panels, including quick rooms and recording. Use arrow keys for fine movement.");
+        selector=button("",0,21,72,this::cycle,"Cycle through navigation, active run, quick rooms and recording. Drag each panel or nudge it with arrow keys.");
         split=button("",74,21,40,()->{
             draft.toggleSplit(width,height);
             select(draft.split?ARROW:RUN);
@@ -74,18 +74,21 @@ final class HudEditorScreen extends Screen {
         preview=value;
         init();
     }
-    private boolean runMode(){return selected!=QUICK && selected!=RECORDING;}
+    private boolean runMode(){return !quickPreview && selected!=RECORDING;}
     private void select(Part part){
         selected=part;
+        if(part!=STATUS)quickPreview=part==QUICK;
+        if(preview)return;
         selector.setMessage(Component.literal(part.label+" >"));
         split.setMessage(Component.literal(draft.split?"Group":"Split"));
-        split.active=runMode();
+        split.active=runMode() && selected!=STATUS;
         smaller.active=draft.percent(part)>HudLayout.MIN;
         larger.active=draft.percent(part)<HudLayout.MAX;
     }
     private void cycle(){
         select(switch(selected){
-            case RUN,ROOM -> QUICK;
+            case RUN,ROOM -> STATUS;
+            case STATUS -> quickPreview?RECORDING:QUICK;
             case QUICK -> RECORDING;
             case RECORDING -> draft.split?ARROW:RUN;
             case ARROW -> TARGET;
@@ -95,6 +98,9 @@ final class HudEditorScreen extends Screen {
     private Box box(Part part){return draft.box(part,width,height,HudLayout.ROWS);}
     private Part hit(double x,double y){
         if(box(selected).contains(x,y))return selected;
+        if(selected!=RECORDING && box(STATUS).contains(x,y))return STATUS;
+        if(quickPreview && box(QUICK).contains(x,y))return QUICK;
+        if(runMode() && !draft.split && box(RUN).contains(x,y))return RUN;
         if(runMode() && draft.split){
             if(box(TARGET).contains(x,y))return TARGET;
             if(box(ARROW).contains(x,y))return ARROW;
@@ -110,9 +116,9 @@ final class HudEditorScreen extends Screen {
         return x>=left-9 && x<left+W+9 && y>=bar-9 && y<bar+H+9;
     }
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice){
-        if(preview){setPreview(false);return true;}
-        if(tools(e.x(),e.y()))return super.mouseClicked(e,twice);
+        if(!preview && tools(e.x(),e.y()))return super.mouseClicked(e,twice);
         var part=hit(e.x(),e.y());
+        if(preview && part==null){setPreview(false);return true;}
         if(e.button()!=InputConstants.MOUSE_BUTTON_LEFT || part==null)return false;
         clearFocus();
         select(part);
@@ -120,11 +126,13 @@ final class HudEditorScreen extends Screen {
         grabX=e.x()-b.x();
         grabY=e.y()-b.y();
         dragging=true;
+        dragMoved=false;
         return true;
     }
     private void move(int x,int y){
         var old=box(selected);
         if(x==old.x() && y==old.y())return;
+        dragMoved=true;
         draft.place(selected,width,height,x,y,draft.percent(selected));
     }
     private void follow(MouseButtonEvent e){
@@ -139,6 +147,10 @@ final class HudEditorScreen extends Screen {
         if(!dragging || e.button()!=InputConstants.MOUSE_BUTTON_LEFT)return super.mouseReleased(e);
         follow(e);
         dragging=false;
+        if(preview){
+            if(!dragMoved)setPreview(false);
+            return true;
+        }
         var b=box(selected);
         if(b.overlaps(left-9,bar-9,W+18,H+18) && !b.overlaps(left-9,height-bar-H-9,W+18,H+18)){
             top=!top;
@@ -147,8 +159,9 @@ final class HudEditorScreen extends Screen {
         return true;
     }
     @Override public boolean mouseScrolled(double x,double y,double horizontal,double vertical){
-        if(preview || dragging || vertical==0)return false;
-        var part=tools(x,y)?null:hit(x,y);
+        if(dragging || vertical==0)return false;
+        var part=!preview && tools(x,y)?null:hit(x,y);
+        if(preview && part==null)return false;
         if(part!=null)select(part);
         resizeBy(vertical>0?10:-10);
         return true;
@@ -183,7 +196,7 @@ final class HudEditorScreen extends Screen {
             g.fill(width/2,0,width/2+1,height,0x55ffffff);
             g.fill(0,height/2,width,height/2+1,0x55ffffff);
         }
-        mod.previewHud(g,draft,selected);
+        mod.previewHud(g,draft,quickPreview?QUICK:selected);
         if(preview)return;
         if(!dragging && !tools(mx,my)){
             var hover=hit(mx,my);

@@ -8,7 +8,8 @@ final class HudLayout {
     static final int ROWS=Book.Kind.values().length;
     enum Part {
         RUN("Run HUD",156), ARROW("Arrow",42), TARGET("Target",114),
-        ROOM("Room",156), QUICK("Quick room",156), RECORDING("Recording",156);
+        ROOM("Room",156), QUICK("Quick room",156), RECORDING("Recording",156),
+        STATUS("Active run",144);
         final String label;
         final int width;
         Part(String label,int width){this.label=label;this.width=width;}
@@ -18,6 +19,7 @@ final class HudLayout {
                 case RUN -> 44+room;
                 case ROOM -> room;
                 case RECORDING -> 46;
+                case STATUS -> 54;
                 case QUICK -> 43;
                 default -> 44;
             };
@@ -37,13 +39,13 @@ final class HudLayout {
     }
     private int preset;
     boolean split;
-    private Placement run,arrow,target,room,quick,recording;
+    private Placement run,arrow,target,room,quick,recording,status;
     HudLayout(int preset){this.preset=preset;}
     HudLayout copy(){
         var other=new HudLayout(preset);
         other.split=split;
         other.run=run;other.arrow=arrow;other.target=target;
-        other.room=room;other.quick=quick;other.recording=recording;
+        other.room=room;other.quick=quick;other.recording=recording;other.status=status;
         return other;
     }
     private Placement placement(Part part) {
@@ -54,6 +56,7 @@ final class HudLayout {
             case ROOM -> room;
             case QUICK -> quick;
             case RECORDING -> recording;
+            case STATUS -> status;
         };
     }
     private void set(Part part,Placement p){
@@ -64,11 +67,12 @@ final class HudLayout {
             case ROOM -> room=p;
             case QUICK -> quick=p;
             case RECORDING -> recording=p;
+            case STATUS -> status=p;
         }
     }
     int percent(Part part){
         var p=placement(part);
-        if(p==null)p=run;
+        if(p==null && part!=Part.STATUS)p=run;
         return p==null?100:p.percent;
     }
     private static int scaled(int n,float scale){return Math.round(n*scale);}
@@ -91,7 +95,23 @@ final class HudLayout {
         int w=scaled(part.width,scale),h=scaled(baseH,scale);
         int dx=width-w,dy=height-h;
         int x,y;
-        if(p==null){
+        if(p==null && part==Part.STATUS){
+            // Only the unplaced panel yields to an existing layout. Use the full room
+            // height so the panel stays put as rooms or chat open and close.
+            int right=Math.max(0,dx-6),bottom=Math.max(0,dy-60);
+            var nav=panels(width,height,ROWS);
+            var prompt=box(Part.QUICK,width,height,0);
+            if(clear(nav,prompt,right,bottom,w,h))return new Box(right,bottom,w,h,scale);
+            int left=Math.min(6,dx);
+            if(clear(nav,prompt,left,bottom,w,h))return new Box(left,bottom,w,h,scale);
+            // A single boss bar occupies the first 17 pixels on the smallest GUI.
+            for(int top:new int[]{24,18,8}){
+                if(top>dy)continue;
+                if(clear(nav,prompt,right,top,w,h))return new Box(right,top,w,h,scale);
+                if(clear(nav,prompt,left,top,w,h))return new Box(left,top,w,h,scale);
+            }
+            return new Box(right,bottom,w,h,scale);
+        }else if(p==null){
             // Preserve all four old positions, including the bottom hotbar margin.
             x=switch(preset){case 1->6;case 2->dx-6;default->dx/2;};
             y=preset==3?dy-60:8;
@@ -102,6 +122,21 @@ final class HudLayout {
             y=(int)Math.round(p.top*Math.max(0,travel));
         }
         return new Box(Math.clamp(x,0,dx),Math.clamp(y,0,dy),w,h,scale);
+    }
+    private static boolean clear(List<Box> nav,Box prompt,int x,int y,int w,int h){
+        if(prompt.overlaps(x,y,w,h))return false;
+        for(var b:nav)if(b.overlaps(x,y,w,h))return false;
+        return true;
+    }
+    Box chatStatus(int width,int height){
+        Box b=box(Part.STATUS,width,height,0);
+        // Keep Minecraft's chat input available even with a custom bottom-edge position.
+        return new Box(b.x,Math.clamp(b.y,0,Math.max(0,height-20-b.h)),b.w,b.h,b.scale);
+    }
+    static final int END_X=77,END_Y=33,END_W=62,END_H=18;
+    static boolean endHit(Box b,double mx,double my){
+        double x=(mx-b.x)/b.scale,y=(my-b.y)/b.scale;
+        return x>=END_X && x<END_X+END_W && y>=END_Y && y<END_Y+END_H;
     }
     List<Box> panels(int width,int height,int rows){
         if(!split)return List.of(box(Part.RUN,width,height,rows));

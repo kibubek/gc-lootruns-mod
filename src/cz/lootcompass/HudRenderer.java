@@ -7,17 +7,31 @@ import cz.lootcompass.HudLayout.Part;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Items;
+
+import static cz.lootcompass.HudLayout.END_H;
+import static cz.lootcompass.HudLayout.END_W;
+import static cz.lootcompass.HudLayout.END_X;
+import static cz.lootcompass.HudLayout.END_Y;
 
 /** Same panels for the live HUD and the editor. No route or inventory is needed to preview them. */
 final class HudRenderer {
     private static final int PANEL=0xb3000000,WHITE=0xffffffff,LIGHT=0xffcccccc,GREEN=0xffaaff88;
+    private static final Identifier BUTTON=Identifier.withDefaultNamespace("widget/button");
+    private static final Identifier HOVER=Identifier.withDefaultNamespace("widget/button_highlighted");
     private static final List<Count> EXAMPLE=List.of(new Count(Kind.BARREL,9,20),
             new Count(Kind.CHEST,3,3),new Count(Kind.GLOW,1,2),new Count(Kind.OTHER,0,1));
     private final Arrow3D arrow=new Arrow3D();
+    private long displayedSecond=-1;
+    private String elapsed;
     record Target(String name,String hint,double dx,double dy,double dz,float yaw,float pitch,
                   double distance,int elevation,boolean near) {}
     void preview(GuiGraphicsExtractor g,HudLayout layout,Part selected,String done,String roomKey,String menu) {
         int w=g.guiWidth(),h=g.guiHeight();
+        if(selected!=Part.RECORDING)
+            status(g,layout.box(Part.STATUS,w,h,0),"Wither Dungeon",38,107,287*20,null,false);
         switch(selected){
             case RECORDING -> recording(g,layout.box(selected,w,h,0),"Wither Dungeon",107,8,false,menu,roomKey+" End • Room 4 (8)");
             case QUICK -> quick(g,layout.box(selected,w,h,0),"Room 4",done,roomKey);
@@ -25,6 +39,37 @@ final class HudRenderer {
                     new Target("Barrel 12","+23 items",-9,4,11,0,0,14.76,4,false),
                     38,107,"23 items","Room 4","13/26",EXAMPLE);
         }
+    }
+    // The editor and gameplay show a hint until the player frees the cursor with chat.
+    void status(GuiGraphicsExtractor g,Box box,String name,int done,int total,long ticks,String loot,boolean hover){
+        var mc=Minecraft.getInstance();
+        var f=mc.font;
+        begin(g,box);
+        g.fill(0,0,Part.STATUS.width,Part.STATUS.height(0),0xcc080808);
+        g.item(Items.CHEST.getDefaultInstance(),4,3);
+        String title=f.width(name)<=113?name:f.plainSubstrByWidth(name,113-f.width("…"))+"…";
+        g.text(f,title,24,7,WHITE);
+        if(displayedSecond!=ticks/20){
+            displayedSecond=ticks/20;
+            elapsed=ticks<20?"00:00":ReportScreen.duration(ticks);
+        }
+        g.text(f,elapsed,138-f.width(elapsed),20,0xffffdd88);
+        String progress=done+"/"+total;
+        String unit=total==1?" spot":" spots";
+        if(f.width(progress+unit)+f.width(elapsed)<125)progress+=unit;
+        g.text(f,progress,6,20,GREEN);
+        g.fill(5,30,139,32,0xff555555);
+        if(total>0 && done>0)g.fill(5,30,5+134*done/total,32,0xff80ff20);
+        String hint=loot;
+        if(hint==null){
+            var chat=mc.options.keyChat;
+            hint="["+chat.getTranslatedKeyMessage().getString()+"] to click";
+            if(chat.isUnbound() || f.width(hint)>67)hint="Open chat";
+        }
+        g.text(f,f.plainSubstrByWidth(hint,67),6,38,LIGHT);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED,hover?HOVER:BUTTON,END_X,END_Y,END_W,END_H);
+        g.centeredText(f,"End early",END_X+END_W/2,END_Y+5,hover?0xffffdd88:WHITE);
+        g.pose().popMatrix();
     }
     private static void begin(GuiGraphicsExtractor g,Box box) {
         var p=g.pose();
