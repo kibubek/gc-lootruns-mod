@@ -32,7 +32,7 @@ final class RunScreen extends Screen {
     private View view = View.PLAYER, beforePrompt;
     private int routePage=-1;
     private Map<String,Community.Availability> tracker=Map.of();
-    private int trackerTicks;
+    private int trackerTicks,trackerRow,extraRows;
     private boolean trackerRoot;
     private View menuParent=View.PLAYER;
     private int menuPage;
@@ -110,7 +110,7 @@ final class RunScreen extends Screen {
         if (view==View.TRACKER && ++trackerTicks>=5) {
             trackerTicks=0;
             var updated=mod.allRouteStatuses();
-            if (updated.size()!=tracker.size()) init();
+            if (updated.size()!=tracker.size() || sightingRows(updated)!=extraRows) init();
             else tracker=updated;
         }
         if (view==View.END && !mod.canEnd(route)) {onClose();return;}
@@ -338,11 +338,17 @@ final class RunScreen extends Screen {
         String label=mod.updates.pending()?"Check now":busy?"Checking…":seconds>0?"Check in "+(seconds>=60?(seconds+59)/60+"m":seconds+"s"):"Check now";
         if (!checkNow.getMessage().getString().equals(label)) checkNow.setMessage(Component.literal(label));
     }
+    private static int sightingRows(Map<String,Community.Availability> data) {
+        return (int)data.values().stream().filter(a->!a.sighting().isEmpty()).count();
+    }
     private void trackerMenu() {
         tracker=mod.allRouteStatuses();
-        rows=Math.min(Math.max(4,tracker.size()),Math.clamp((height-115)/15,4,16));
+        extraRows=sightingRows(tracker);
+        int room=height-115-extraRows*10;
+        trackerRow=Math.clamp(room/Math.max(4,tracker.size()),13,15);
+        rows=Math.min(Math.max(4,tracker.size()),Math.clamp(room/trackerRow,4,16));
         paginate(tracker.size());
-        h=97+15*rows;
+        h=97+trackerRow*rows+extraRows*10;
         top=(height-h)/2;
         menuHeader("All worlds");
         label("Dungeon",6,24,MUTED);
@@ -379,26 +385,31 @@ final class RunScreen extends Screen {
             return;
         }
         int i=0;
+        int y=top+36;
         String hint="Respawn times come from player reports.";
         for (var entry:tracker.entrySet()) {
             int row=i++-page*rows;
             if (row<0) continue;
             if (row>=rows) break;
             var state=entry.getValue();
-            int y=top+36+row*15;
-            boolean hover=mx>=left && mx<left+w && my>=y && my<y+14;
-            CompassButton.slot(g,left,y,w,14);
-            if (hover) g.fill(left+1,y+1,left+w-1,y+13,0x33ffffff);
+            int rh=trackerRow+(state.sighting().isEmpty()?0:10);
+            boolean hover=mx>=left && mx<left+w && my>=y && my<y+rh-1;
+            CompassButton.slot(g,left,y,w,rh-1);
+            if (hover) g.fill(left+1,y+1,left+w-1,y+rh-2,0x33ffffff);
+            int baseline=y+(trackerRow-9)/2;
             String status=fit(state.label(),104);
             int sx=left+w-6-font.width(status);
             int world=left+w/2-24;
-            g.text(font,fit(entry.getKey(),world-left-10),left+6,y+3,LIGHT,true);
-            g.text(font,fit(state.world(),sx-world-6),world,y+3,MUTED,true);
-            g.text(font,status,sx,y+3,state.color(),true);
+            g.text(font,fit(entry.getKey(),world-left-10),left+6,baseline,LIGHT,true);
+            g.text(font,fit(state.world(),sx-world-6),world,baseline,MUTED,true);
+            g.text(font,status,sx,baseline,state.color(),true);
+            if (!state.sighting().isEmpty())
+                g.text(font,fit(state.sighting(),w-12),left+6,baseline+10,MUTED,true);
+            y+=rh;
             if (hover) {
-                hint=state.detail();
-                if (font.width(hint)>w-(pages>1?92:0))
-                    g.setTooltipForNextFrame(font.split(Component.literal(hint),w-40),mx,my);
+                hint=state.detail().replace('\n',' ');
+                if (!state.sighting().isEmpty() || font.width(hint)>w-(pages>1?92:0))
+                    g.setTooltipForNextFrame(font.split(Component.literal(state.detail()),w-40),mx,my);
             }
         }
         int inset=pages>1?92:0;
@@ -455,7 +466,10 @@ final class RunScreen extends Screen {
             g.fill(stateX-8,y+10,stateX-4,y+14,status.color());
             g.text(font,state,stateX,y+8,status.color(),true);
             if (isHovered() || (isFocused() || selected) && hoverDetail==null) {
-                hoverDetail=locked?(mod.recording()?"Stop recording":"Pause your run")+" to switch routes.":status.detail();
+                hoverDetail=locked?(mod.recording()?"Stop recording":"Pause your run")+" to switch routes.":
+                        status.sighting().isEmpty()?status.detail().replace('\n',' '):status.sighting();
+                if (isHovered() && !status.sighting().isEmpty())
+                    g.setTooltipForNextFrame(font.split(Component.literal(status.detail()),w-40),mx,my);
                 hoverColor=locked?GOLD:status.color();
             }
         }

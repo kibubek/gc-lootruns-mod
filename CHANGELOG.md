@@ -1,4 +1,10 @@
-# Loot Compass 1.6.11
+# Loot Compass 1.6.12 · In development
+
+- **J → All worlds** shows the last shared observation alongside run starts and respawn timers. Hover over individual markers in either dungeon tab for the exact local time and age. An asterisk marks older observations.
+- **Blazing Bridges** keeps the last reading per spot for two hours. Bedrock warnings and shared block scans have separate timestamps. Entering a loaded preset spot during a run records bedrock even between passive scans.
+- **Wither Dungeon** keeps observations for one hour and the final boss for four hours. A confirmed reset clears outdated progress. Older readings cannot start a timer or repeat a chat announcement.
+
+## 1.6.11
 
 For Minecraft Java 26.3 with Java 25. Install one build for your loader. Fabric also requires Fabric API.
 

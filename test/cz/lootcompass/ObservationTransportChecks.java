@@ -47,15 +47,20 @@ final class ObservationTransportChecks {
                 }
                 String json=switch(path) {
                     case "/api/v1/status" -> {
+                        assert "include=pending&history=1".equals(exchange.getRequestURI().getQuery());
                         int n=reads.incrementAndGet();
                         // First reply simulates a tracker without observation support.
                         long now=NOW+30_000L*n;
                         String observation=n==1?"":"""
                             ,"observation":{"signals":{"g1":{"value":"%s","at":%d}}}
                             """.formatted(n==2?"bedrock":"glowstone",now);
+                        if (n>=4) observation="""
+                            ,"observation":{"signals":{},"history":{"g1":{"value":"bedrock","at":%d,"until":%d}}},
+                             "warningAt":%d
+                            """.formatted(now-38*60000,now+82*60000,now-3*60000);
                         yield """
-                            {"now":%d,%s"dungeons":[{"name":"Blazing Bridges","id":"blazing-bridges","state":"unknown"%s}]}
-                            """.formatted(now,n==1?"":n==2?"\"observations\":true,":"\"observations\":true,\"witherLava\":true,",observation);
+                            {"now":%d,%s"dungeons":[{"name":"Blazing Bridges","id":"blazing-bridges","state":"%s"%s}]}
+                            """.formatted(now,n==1?"":n==2?"\"observations\":true,":"\"observations\":true,\"witherLava\":true,",n>=4?"bedrock":"unknown",observation);
                     }
                     case "/api/v2/challenge" -> "{\"nonce\":\""+"n".repeat(43)+"\"}";
                     case "/api/v2/login" -> "{\"session\":\""+SESSION+"\"}";
@@ -173,7 +178,10 @@ final class ObservationTransportChecks {
             assert verify.verify(decoder.decode(lava.get("signature").getAsString()));
             poll(client,game,chat,log);
             assert lines.size()==count;
-            assert chat.size()==1 && chat.getFirst().contains("Blazing Bridges") : chat;
+            assert chat.size()==2 && chat.getFirst().contains("Glowstone is back") && chat.getLast().contains("Possibly looted") : chat;
+            var status=client.availability(ROUTE);
+            assert status.sighting().contains("38m ago") && status.sighting().contains("1 bedrock");
+            assert status.report().contains("3m ago") && status.label().contains("3m ago");
             System.out.println("OK: signed observations over loopback, old tracker stays silent, one glowstone return notice");
         } finally {
             server.stop(0);

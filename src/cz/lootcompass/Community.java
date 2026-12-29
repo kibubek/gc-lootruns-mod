@@ -129,59 +129,81 @@ final class Community {
     CompletableFuture<String> shareBoss(BossShare.Upload upload) {
         return send(upload);
     }
-    record Availability(String label,String detail,int color,String world) {
-        Availability(String label,String detail,int color) { this(label,detail,color,""); }
+    record Availability(String label,String detail,int color,String world,String sighting,String report,long scanAt) {
+        Availability(String label,String detail,int color) { this(label,detail,color,"","","",0); }
     }
 
     Map<String,Availability> allRouteStatuses() {
         Map<String,Availability> entries=new LinkedHashMap<>();
-        if (snapshot!=null) for (Dungeon d:snapshot.dungeons) {
-            Availability a=availability(d.id);
-            entries.put(d.name,new Availability(a.label,a.detail,a.color,Objects.toString(d.worldName,"")));
-        }
+        if (snapshot!=null) for (Dungeon d:snapshot.dungeons) entries.put(d.name,availability(d));
         return entries;
     }
 
     Availability availability(String id) {
-        int mint=0xff88dd88, gold=0xffffdd88, muted=0xffbbbbbb, red=0xffff7777;
-        if (pollFailed || snapshot!=null && System.nanoTime()-receivedNanos>TimeUnit.SECONDS.toNanos(65))
-            return new Availability("No live data","Tracker unavailable. Retrying automatically.",muted);
-        if (snapshot==null) return new Availability("Checking…","Waiting for the community tracker.",muted);
-        for (Dungeon d:snapshot.dungeons) {
-            if (!id.equals(d.id)) continue;
-            Last last=d.last;
-            long now=snapshot.now+TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-receivedNanos);
-            if (StartNotices.recent(d.id,d.startedAt,now,d.state))
-                return new Availability("Run started","A player recently started this route. No new reset yet.",gold);
-            if (FieldNotes.BRIDGES.equals(id) && supportsObservations() && d.observation!=null &&
-                    d.observation.signals()!=null && (last==null || last.ready<=now)) {
-                int glow=0,rock=0;
-                for (var r:d.observation.signals().values()) {
-                    if (r==null || !r.fresh(now)) continue;
-                    if ("glowstone".equals(r.value())) glow++;
-                    if ("bedrock".equals(r.value())) rock++;
-                }
-                if (glow+rock>0) return new Availability(glow+"/20 glowstone",
-                        rock+" bedrock, "+(20-glow-rock)+" unknown. Open Blazing Bridges for details.",glow>0?mint:rock==20?red:gold);
+        if (snapshot==null) return new Availability("Checking…","Waiting for the community tracker.",0xffbbbbbb);
+        for (Dungeon d:snapshot.dungeons) if (id.equals(d.id)) return availability(d);
+        return new Availability("Not tracked","No tracker support for this route yet.",0xffbbbbbb);
+    }
+
+    private Availability availability(Dungeon d) {
+        long serverNow=trackerNow();
+        Availability base=estimate(d,serverNow);
+        String label=base.label,detail=base.detail,summary="",report="";
+        int color=base.color;
+        long scanAt=0;
+        boolean bridges=FieldNotes.BRIDGES.equals(d.id);
+        // Keep the overview and shared scan time in sync with the website.
+        // The individual dungeon screens can additionally show local evidence.
+        if (supportsObservations() && (bridges || FieldNotes.WITHER.equals(d.id))) {
+            long now=System.currentTimeMillis();
+            var view=new FieldNotes().view(now,d.observation,serverNow);
+            String latest=view.latest();
+            if (latest!=null) {
+                scanAt=view.history().get(latest).at();
+                summary=SightingText.summary(view,bridges,now);
             }
-            return switch (d.state) {
-                case "pending" -> new Availability("Tracking pending","This dungeon has no supported preset yet.",muted);
-                case "unknown" -> new Availability("Likely unlooted","No recent clear reported. Availability is an estimate.",mint);
-                case "cooldown","estimated" -> {
-                    if (last==null || last.ready<=0) yield new Availability("No live data","The tracker has no reset time.",muted);
-                    long left=(last.ready-now+999)/1000;
-                    if (left<=0) yield new Availability("Likely ready","The estimated respawn time has passed.",mint);
-                    String label=resetLabel(left);
-                    String detail="partial".equals(last.kind)?"Partial run reported. Some spots may still have loot.":
-                            "Estimated reset after a clear"+(last.alias==null?".":" by "+last.alias+".");
-                    yield new Availability(label,detail,gold);
+            if (bridges && d.warningAt!=null && "bedrock".equals(d.state)) {
+                long age=serverNow-d.warningAt;
+                if (age>=0 && age<7_200_000) {
+                    label="Bedrock · "+SightingText.ago(now-age,now);
+                    report="Bedrock report · "+SightingText.when(now-age,now);
+                    detail=report+"\nReset time unknown.";
                 }
-                case "empty" -> new Availability("Empty container","Possibly looted. No confirmed reset time.",red);
-                case "bedrock" -> new Availability("Bedrock seen","Possibly looted. No confirmed reset time.",red);
-                default -> new Availability("No live data","No current report for this route.",muted);
-            };
+            } else if (bridges && latest!=null && ("unknown".equals(d.state) || "estimated".equals(d.state)) &&
+                    !StartNotices.recent(d.id,d.startedAt,serverNow,d.state)) {
+                boolean glow=view.seenCount("glowstone")>0,rock=view.seenCount("bedrock")>0;
+                label=glow && rock?"Mixed sightings":glow?"Glowstone seen":"Bedrock seen";
+                detail="Last known blocks. Open Blazing Bridges for individual times.";
+                color=0xffffdd88;
+            }
+            if (!summary.isEmpty()) detail=summary+"\n"+detail;
         }
-        return new Availability("Not tracked","No tracker support for this route yet.",muted);
+        return new Availability(label,detail,color,Objects.toString(d.worldName,""),summary,report,scanAt);
+    }
+
+    private Availability estimate(Dungeon d,long now) {
+        int mint=0xff88dd88, gold=0xffffdd88, muted=0xffbbbbbb, red=0xffff7777;
+        if (pollFailed || now-snapshot.now>=65_000)
+            return new Availability("No live data","Tracker unavailable. Retrying automatically.",muted);
+        Last last=d.last;
+        if (StartNotices.recent(d.id,d.startedAt,now,d.state))
+            return new Availability("Run started","A player recently started this route. No new reset yet.",gold);
+        return switch (d.state) {
+            case "pending" -> new Availability("Tracking pending","This dungeon has no supported preset yet.",muted);
+            case "unknown" -> new Availability("Likely unlooted","No recent clear reported. Availability is an estimate.",mint);
+            case "cooldown","estimated" -> {
+                if (last==null || last.ready<=0) yield new Availability("No live data","The tracker has no reset time.",muted);
+                long left=(last.ready-now+999)/1000;
+                if (left<=0) yield new Availability("Likely ready","The estimated respawn time has passed.",mint);
+                String label=resetLabel(left);
+                String detail="partial".equals(last.kind)?"Partial run reported. Some spots may still have loot.":
+                        "Estimated reset after a clear"+(last.alias==null?".":" by "+last.alias+".");
+                yield new Availability(label,detail,gold);
+            }
+            case "empty" -> new Availability("Empty container","Possibly looted. No confirmed reset time.",red);
+            case "bedrock" -> new Availability("Bedrock seen","Possibly looted. No confirmed reset time.",red);
+            default -> new Availability("No live data","No current report for this route.",muted);
+        };
     }
 
     static Community create(Minecraft mc) {
@@ -328,7 +350,7 @@ final class Community {
         if (!enabled() || polling || System.currentTimeMillis()<nextPoll) return;
         polling=true;
         nextPoll=System.currentTimeMillis()+30000;
-        client.sendAsync(request("v1/status?include=pending").GET().build(),HttpResponse.BodyHandlers.ofString())
+        client.sendAsync(request("v1/status?include=pending&history=1").GET().build(),HttpResponse.BodyHandlers.ofString())
             .thenApply(r->r.statusCode()==200?JSON.fromJson(r.body(),Status.class):null)
             .whenCompleteAsync((status,error)->{
                 polling=false;
