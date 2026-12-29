@@ -928,8 +928,14 @@ public final class LootCompass {
         for (Spot s : running.spots) {
             if (s.owner!=activeRoom || (activeRoom!=null && activeRoom.quick)) continue;
             if (s.trigger==Trigger.ENTRY && s.entered(p.getX(),p.getY(),p.getZ())) {
-                if (s.type()==Kind.GLOW && player.level().getBlockState(new BlockPos(s.x,s.y,s.z)).is(Blocks.BEDROCK))
-                    unavailable(s,"bedrock");
+                if (s.type()==Kind.GLOW) {
+                    var pos=new BlockPos(s.x,s.y,s.z);
+                    var state=DungeonScout.loaded(Minecraft.getInstance().level,pos);
+                    if (state!=null && state.is(Blocks.BEDROCK)) {
+                        unavailable(s,"bedrock");
+                        if (scouting()) scout.bridgeBedrock(running,dimension,pos,community);
+                    }
+                }
                 s.done=true;
                 running.visit(s.name);
                 changed++;

@@ -60,6 +60,15 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
         var chunk=level.getChunkSource().getChunk(pos.getX()>>4,pos.getZ()>>4,false);
         return chunk==null?null:chunk.getBlockState(pos);
     }
+    // A direct visit can begin and end between two passive scans.
+    void bridgeBedrock(Book.Route route,String dimension,BlockPos pos,Community community) {
+        int index=lights.indexOf(pos);
+        if (index<0 || !FieldNotes.BRIDGES.equals(GateCraftRoutes.identify(route,dimension))) return;
+        long now=System.currentTimeMillis();
+        bridges.see("g"+(index+1),"bedrock",now);
+        if (community!=null && community.supportsObservations())
+            bridges.flush(community,FieldNotes.BRIDGES,now,log);
+    }
     BlockPos bossChest() {return chest;}
     boolean bossChestAt(ClientLevel level,BlockPos pos) {
         if (pos.getX()<202 || pos.getX()>207 || pos.getY()<26 || pos.getY()>30 ||

@@ -339,6 +339,7 @@ public class Checks {
         RarityChecks.run();
         ObservationTransportChecks.run();
         ScoutChecks.run();
+        BridgeEntryChecks.run();
         BossLootChecks.run();
         ChaosChecks.run();
         GateStartChecks.run();
