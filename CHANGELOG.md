@@ -1,9 +1,10 @@
-# Loot Compass 1.6.11 · In development
+# Loot Compass 1.6.11
+
+For Minecraft Java 26.3 with Java 25. Install one build for your loader. Fabric also requires Fabric API.
 
 - The **Active run** panel shows the route, spot count, progress bar and time. Drag or resize it independently. Open empty chat with **T** to click **End early** and confirm or cancel.
 - Fixed left-click handling in the HUD editor, history, reports and room assignment on Minecraft 26.3. You can also drag and resize panels with the editor controls hidden.
 - Open **J → Settings → Edit HUD** to drag and resize panels over the game. Split the arrow, target and room progress or move them together. Quick room prompts and the recording panel have their own previews. Existing HUD positions are preserved.
-
 - Enter any saved start zone to begin a fresh run, even with another route selected in **J**. If multiple entrances overlap, the selected matching route takes priority. Another route's entrance cannot interrupt a run. Chest starts still work from any recorded chest on supported routes.
 - Wither Dungeon starts at `56, 14, 169` and finishes at `288, 14, 261`. Recognized routes with a missing start receive it once. Custom starts, progress and previous reports stay in place.
 - Blazing Bridges starts and finishes at `13, 48, -246`. Leave the zone and return to finish. Existing routes receive both points once if neither was set.
