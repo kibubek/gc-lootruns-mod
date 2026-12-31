@@ -1,4 +1,4 @@
-# Loot Compass 1.6.12 · In development
+# Loot Compass 1.6.12
 
 - **Frost** adds Pillager Village (9 chests), Pillager Tree (4) and Christmas Village Tree (4). Open any chest on a route to start it. Each location has its own estimated one-hour reset, independent of the rotating event.
 

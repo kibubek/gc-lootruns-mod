@@ -13,17 +13,17 @@ Plan your next GateCraft run, follow a 3D arrow from room to room and see what y
 
 ## Pick your loader
 
-**New in [1.6.11](https://github.com/kibubek/gc-lootruns-mod/releases/tag/v1.6.11)** · Walk into any saved start zone while idle to begin its route. Open **J → Settings → Edit HUD** to drag panels away from boss bars and resize them with the mouse wheel. The **Active run** panel shows the route, progress and elapsed time. Open empty chat with **T** to click **End early**.
+**New in [1.6.12](https://github.com/kibubek/gc-lootruns-mod/releases/tag/v1.6.12)** · Open any route chest to start Pillager Village, Pillager Tree or Christmas Village Tree in Frost. Follow rotating Snowy Land events on the [tracker](https://gatecraft.chillenzie.cz/), check recent observations in **J → All worlds** and browse release notes in **J → Updates → Changelog**.
 
 Press **J** in the Overworld to check dungeon timers, see which Blazing Bridges spots have returned and follow the Wither encounter. The lava pool near the Wither entrance can signal a likely encounter reset. On GateCraft, the tracker receives anonymous dungeon sightings even outside a run.
 
 Use Minecraft Java 26.3 with Java 25. Download **one JAR** for the loader in your Minecraft instance. Close Minecraft, replace any older Loot Compass JAR in the instance's `mods` folder, then launch the game. Press **J** on GateCraft to see your routes.
 
-| Loader | Download for 1.6.11 | Tested with |
+| Loader | Download for 1.6.12 | Tested with |
 | --- | --- | --- |
-| Fabric | [Fabric JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.11/lootcompass-fabric-1.6.11+mc26.3.jar) | Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3 |
-| NeoForge | [NeoForge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.11/lootcompass-neoforge-1.6.11+mc26.3.jar) | NeoForge 26.3.0.119 |
-| Forge | [Forge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.11/lootcompass-forge-1.6.11+mc26.3.jar) | Forge 66.1.13 |
+| Fabric | [Fabric JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.12/lootcompass-fabric-1.6.12+mc26.3.jar) | Fabric Loader 0.20.1 and Fabric API 0.170.0+26.3 |
+| NeoForge | [NeoForge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.12/lootcompass-neoforge-1.6.12+mc26.3.jar) | NeoForge 26.3.0.119 |
+| Forge | [Forge JAR](https://github.com/kibubek/gc-lootruns-mod/releases/download/v1.6.12/lootcompass-forge-1.6.12+mc26.3.jar) | Forge 66.1.13 |
 
 All three builds are client-side and use the same routes, key bindings, reports and web tracker. You move and open containers yourself. No server installation is needed. Fabric API is only required for the Fabric build.
 
@@ -112,7 +112,7 @@ Starting with 1.6.9, the tracker's regular 30-second status response can also in
 
 The checker reads the 30 most recent [GitHub releases](https://github.com/kibubek/gc-lootruns-mod/releases) and looks for a stable JAR matching both your mod loader and your exact Minecraft version. It skips previews and sends no Minecraft name, UUID, credentials, routes or loot to GitHub. If a check fails, you can keep playing and see its status in **Updates**.
 
-**In development for 1.6.12** — Open [**J → Updates → Changelog**](docs/screenshots/changelog.png) to read the notes included in your installation. Browse older versions and turn pages with the buttons, mouse wheel or Page Up and Page Down. Works offline, including with automatic checks disabled.
+Open [**J → Updates → Changelog**](docs/screenshots/changelog.png) to read the notes included in your installation. Browse older versions and turn pages with the buttons, mouse wheel or Page Up and Page Down. Works offline, including with automatic checks disabled.
 
 ## Frost events
 
@@ -134,7 +134,7 @@ Open **J → All worlds** and select **Wither Dungeon** or **Blazing Bridges**. 
 
 The scanner runs every 40 client ticks (about two seconds). New observations for each dungeon can go out every eight seconds. Unchanged live mobs are eligible again after 25 seconds and unchanged blocks after three minutes if still visible.
 
-**In development for 1.6.12** — The **All worlds** overview shows the latest shared scan alongside the run status. In a dungeon tab, hover over a spot, gate, lever or boss for its local time and age. An asterisk marks a last known state that may have changed. The tracker remembers each Blazing Bridges spot for two hours, Wither Dungeon markers for one hour and the final boss for four hours. The tabs also show your own fresh observations while you are nearby.
+The **All worlds** overview shows the latest shared scan alongside the run status. In a dungeon tab, hover over a spot, gate, lever or boss for its local time and age. An asterisk marks a last known state that may have changed. The tracker remembers each Blazing Bridges spot for two hours, Wither Dungeon markers for one hour and the final boss for four hours. The tabs also show your own fresh observations while you are nearby.
 
 Turn on **J → Settings → Verbose logging** and select **Save choice**. Filter the console or `logs/latest.log` for `[LootCompass/Tracker]`. The log includes dungeon scans, boss bars, tracker checks, recording, run and room progress, pickup counts and upload results. `recentBoss` shows the latest local evidence and `Upload result … observed` means the tracker accepted the update. Logging is local and off by default.
 
