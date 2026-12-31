@@ -110,6 +110,22 @@ Starting with 1.6.9, the tracker's regular 30-second status response can also in
 
 The checker reads the 30 most recent [GitHub releases](https://github.com/kibubek/gc-lootruns-mod/releases) and looks for a stable JAR matching both your mod loader and your exact Minecraft version. It skips previews and sends no Minecraft name, UUID, credentials, routes or loot to GitHub. If a check fails, you can keep playing and see its status in **Updates**.
 
+**In development for 1.6.12** — Open [**J → Updates → Changelog**](docs/screenshots/changelog.png) to read the notes included in your installation. Browse older versions and turn pages with the buttons, mouse wheel or Page Up and Page Down. Works offline, including with automatic checks disabled.
+
+## Frost events
+
+The [community tracker](https://gatecraft.chillenzie.cz/) shows one Snowy Land announcement at a time. Click the coordinates to copy X, Y, Z. The latest event stays until another replaces it. The times use your device's local clock.
+
+![Example of a Saint Nicholas sighting with coordinates on the tracker.](docs/screenshots/frost.png)
+
+In 1.6.12 the mod recognizes the four server announcements from anywhere on GateCraft. Nearby players in Frost can confirm an event without starting a run.
+
+* **Grandfather Elsa and Pine Monster** show the last sighting and its age. A witnessed death or matching reward near the spawn confirms the kill. Leaving the area does not count as a kill.
+* **Christmas Tree** shows how many nearby copper chests are unchecked, empty or still have loot. Open one to check it. Reopening it updates the same chest. Double chests count once. Counts include only chests detected by participating clients.
+* **Saint Nicholas** shows when a player last spotted the merchant.
+
+Event observations are signed. They contain the event type, announced coordinates, time and either a predefined status or a list of chest offsets and states. The public tracker shows no player name. The mod does not upload chat text, player coordinates or the contents of event chests.
+
 ## Check a dungeon without starting a run
 
 Open **J → All worlds** and select **Wither Dungeon** or **Blazing Bridges**. In the GateCraft Overworld, **J** takes you straight to the overview. In Inferno, the client reads only chunks already present in Minecraft's client cache. Two matching samples confirm a block. A missing chunk or unrecognised block supplies no evidence. Scouting leaves your checklist, leaderboard score and chest timers unchanged.
