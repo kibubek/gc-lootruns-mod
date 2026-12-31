@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.CopperChestBlock;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.AABB;
 
-/** Client-thread observations for one announced Frost spawn. No run or inventory tracking. */
+/** Client-thread observations for one announced Frost spawn. Never reads player inventory. */
 final class FrostScout implements ClientboundBossEventPacket.Handler {
     private static final int RADIUS=56, TREE_RADIUS=16, MAX_CHESTS=32;
     private static final Pattern NAME=Pattern.compile(
@@ -25,6 +25,7 @@ final class FrostScout implements ClientboundBossEventPacket.Handler {
             +"(?:\\s*[-|•:·(\\[]?\\s*(?:lv\\.?|level)?\\s*\\d[\\d /.,%k❤♥)\\]]*)?$");
     private final Map<UUID,String> bars=new HashMap<>();
     private final Set<BlockPos> discovered=new HashSet<>();
+    private final Map<BlockPos,Map<Label,Integer>> originals=new HashMap<>();
     private final List<Opened> menus=new ArrayList<>();
     private Frost.Event active;
     private UUID mob;
@@ -39,6 +40,7 @@ final class FrostScout implements ClientboundBossEventPacket.Handler {
         mob=null;
         defeated=false;
         discovered.clear();
+        originals.clear();
         menus.clear();
         pending=null;
     }
@@ -67,7 +69,7 @@ final class FrostScout implements ClientboundBossEventPacket.Handler {
         }
         if ("tree".equals(event.type())) {
             if (pending!=null && ticks>=deadline) pending=null;
-            menus.removeIf(open->open.sample(mc.player.containerMenu!=open.menu,sink));
+            menus.removeIf(open->open.sample(mc.player.containerMenu!=open.menu,sink,originals));
             if (ticks%100==0) discover(mc.level,sink);
         } else if (!defeated && ticks%10==0) {
             scanMob(mc.level,sink);
@@ -171,33 +173,60 @@ final class FrostScout implements ClientboundBossEventPacket.Handler {
                 !validSlots(clicked.slots,menu.getContainer().getContainerSize(),packet.items().size())) return;
         if (discovered.size()>=MAX_CHESTS && !discovered.contains(clicked.pos)) return;
         discovered.add(clicked.pos);
-        menus.add(new Opened(clicked.pos,menu));
+        // Snapshot immediately. A shift-click can remove items before the next tick.
+        var first=stock(menu);
+        if (!first.isEmpty()) originals.putIfAbsent(clicked.pos,first);
+        menus.add(new Opened(clicked.pos,menu,new Contents()));
     }
     static boolean validSlots(int expected,int storage,int supplied) {
         return (expected==27 || expected==54) && storage==expected && supplied==storage+36;
     }
+    record Label(String name,int color) {}
+    private static Map<Label,Integer> stock(ChestMenu menu) {
+        var container=menu.getContainer();
+        var counts=new LinkedHashMap<Label,Integer>();
+        for (int i=0;i<container.getContainerSize();i++) {
+            var stack=container.getItem(i);
+            if (stack.isEmpty()) continue;
+            var label=new Label(Community.displayName(stack.getHoverName().getString()),LootItems.color(stack)&0xffffff);
+            counts.merge(label,Math.min(128,stack.getCount()),Integer::sum);
+        }
+        return counts;
+    }
     // Retain the synced chest menu through close, including a same-tick switch.
-    // Only the container's empty flag is read. The player's 36 slots are ignored.
     private record Opened(BlockPos pos,ChestMenu menu,Contents contents) {
-        Opened(BlockPos pos,ChestMenu menu) {this(pos,menu,new Contents());}
-        boolean sample(boolean closed,Frost.Sink sink) {
-            String next=contents.change(menu.getContainer().isEmpty(),closed);
-            if (next!=null) sink.record(next,pos);
+        boolean sample(boolean closed,Frost.Sink sink,Map<BlockPos,Map<Label,Integer>> originals) {
+            var current=stock(menu);
+            // An empty opening must never start exporting the player's own deposits.
+            var next=contents.change(originals.getOrDefault(pos,Map.of()),current,closed);
+            if (next!=null) sink.record(next.state,pos,next.items);
             return closed;
         }
     }
+    record Reading(String state,List<Frost.Item> items) {}
     static final class Contents {
-        private Boolean last;
+        private Reading last,candidate;
         private int changed;
-        String change(boolean empty,boolean closed) {
-            if (last!=null && last==empty) {
-                changed=0;
-                return null;
+        Reading change(Map<Label,Integer> first,Map<Label,Integer> current,boolean closed) {
+            var items=new ArrayList<Frost.Item>();
+            boolean reduced=false;
+            // Keep the original quantities across reopens. Ignore deposits and slot moves.
+            for (var entry:first.entrySet()) {
+                var label=entry.getKey();
+                int left=Math.min(entry.getValue(),current.getOrDefault(label,0));
+                if (left<entry.getValue()) reduced=true;
+                if (left>0) items.add(new Frost.Item(label.name,left,label.color));
             }
-            if (last!=null && !closed && ++changed<4) return null;
+            var next=new Reading(current.isEmpty()?"empty":reduced?"partial":"stocked",
+                    items.isEmpty()?null:List.copyOf(items));
+            if (!next.equals(candidate)) {
+                candidate=next;
+                changed=0;
+            }
+            if (next.equals(last) || last!=null && !closed && ++changed<4) return null;
             changed=0;
-            last=empty;
-            return empty?"empty":"stocked";
+            last=next;
+            return next;
         }
     }
 }

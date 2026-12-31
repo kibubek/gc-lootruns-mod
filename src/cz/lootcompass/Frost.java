@@ -10,9 +10,15 @@ final class Frost {
     static final String WORLD="minecraft:world_christmas";
     record Event(String type,int x,int y,int z,long at,Long defeatedAt) {}
     record Announcement(String kind,String type,int x,int y,int z,long at) {}
-    record Chest(int dx,int dy,int dz,String state) {}
+    record Item(String name,int count,int color) {}
+    record Chest(int dx,int dy,int dz,String state,List<Item> items) {
+        Chest withoutItems() {return items==null?this:new Chest(dx,dy,dz,state,null);}
+    }
     record Check(String kind,long spawnAt,long at,String state,List<Chest> chests) {}
-    interface Sink {void record(String state,BlockPos chest);}
+    interface Sink {
+        void record(String state,BlockPos chest,List<Item> items);
+        default void record(String state,BlockPos chest) {record(state,chest,null);}
+    }
     private static final String XYZ="(-?\\d{1,8}),\\s*(-?\\d{1,3}),\\s*(-?\\d{1,8}) in Snowy Land";
     private static final Map<String,Pattern> SPAWNS=Map.of(
         "elsa",Pattern.compile("\\[Grandfather Elsa] Frost chills down your spine as Grandfather Elsa appears at "+XYZ+"\\.?"),
@@ -49,7 +55,7 @@ final class Frost {
     final FrostScout scout=new FrostScout();
     private Announcement pending;
     private Event active;
-    private final Map<BlockPos,String> chests=new LinkedHashMap<>();
+    private final Map<BlockPos,Chest> chests=new LinkedHashMap<>();
     private String mob;
     private long observedAt,nextAlive,nextUpload;
     private boolean sending;
@@ -76,12 +82,14 @@ final class Frost {
         mob=null;
         chests.clear();
     }
-    void record(String state,BlockPos chest) {
+    void record(String state,BlockPos chest) {record(state,chest,null);}
+    void record(String state,BlockPos chest,List<Item> items) {
         if (active==null || active.defeatedAt!=null) return;
         long now=System.currentTimeMillis();
         if (chest!=null) {
             if (!FrostScout.atTree(active,chest) || "found".equals(state) && chests.containsKey(chest)) return;
-            chests.put(chest.immutable(),state);
+            chests.put(chest.immutable(),new Chest(chest.getX()-active.x,chest.getY()-active.y,
+                    chest.getZ()-active.z,state,items));
         } else {
             if ("defeated".equals(mob) || (now<nextAlive && !"defeated".equals(state))) return;
             mob=state;
@@ -89,7 +97,7 @@ final class Frost {
         }
         observedAt=now;
     }
-    void tick(Minecraft mc,boolean inFrost,Community community,TrackerLog log) {
+    void tick(Minecraft mc,boolean inFrost,Community community,TrackerLog log,boolean shareContents) {
         long now=System.currentTimeMillis();
         if (pending!=null && now-pending.at>75_000) pending=null;
         if (pending!=null) {
@@ -120,6 +128,7 @@ final class Frost {
         }
         if (active==null || active.defeatedAt!=null) return;
         if (inFrost) scout.tick(mc,active,this::record);
+        if (!shareContents && !chests.isEmpty()) chests.replaceAll((_,chest)->chest.withoutItems());
         if (!sending && observedAt!=0 && community.supportsFrost() && now>=nextUpload) flush(community,log,now);
     }
     private void flush(Community community,TrackerLog log,long now) {
@@ -130,12 +139,16 @@ final class Frost {
             observedAt=0;
             return;
         }
-        var batch=Map.copyOf(chests);
+        // Even 96 fully JSON-escaped characters per name fit the 128 KiB signed check
+        // with at most three detailed double chests. Keep the rest for the next batch.
+        var batch=new LinkedHashMap<BlockPos,Chest>();
+        int detailed=0;
+        for (var entry:chests.entrySet()) {
+            if (entry.getValue().items!=null && ++detailed>3) continue;
+            batch.put(entry.getKey(),entry.getValue());
+        }
         var signal=mob;
-        var points=batch.isEmpty()?null:batch.entrySet().stream().map(e->{
-            var pos=e.getKey();
-            return new Chest(pos.getX()-active.x,pos.getY()-active.y,pos.getZ()-active.z,e.getValue());
-        }).toList();
+        var points=batch.isEmpty()?null:List.copyOf(batch.values());
         var check=new Check("frost-check",active.at,Math.max(active.at,community.trackerNow()-age),signal,points);
         int token=generation;
         sending=true;

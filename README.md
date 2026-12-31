@@ -121,10 +121,10 @@ The [community tracker](https://gatecraft.chillenzie.cz/) shows one Snowy Land a
 In 1.6.12 the mod recognizes the four server announcements from anywhere on GateCraft. Nearby players in Frost can confirm an event without starting a run.
 
 * **Grandfather Elsa and Pine Monster** show the last sighting and its age. A witnessed death or matching reward near the spawn confirms the kill. Leaving the area does not count as a kill.
-* **Christmas Tree** shows how many nearby copper chests are unchecked, empty or still have loot. Open one to check it. Reopening it updates the same chest. Double chests count once. Counts include only chests detected by participating clients.
+* **Christmas Tree** shows nearby copper chests. Open one to check it. **Partially looted** means a decrease was observed and items remain. If the first check happened after someone took items, the original quantities are unknown. Reopening a chest updates its last observation. Both halves of a double chest count once.
 * **Saint Nicholas** shows when a player last spotted the merchant.
 
-Event observations are signed. They contain the event type, announced coordinates, time and either a predefined status or a list of chest offsets and states. The public tracker shows no player name. The mod does not upload chat text, player coordinates or the contents of event chests.
+Event observations are signed. They contain the event type, announced coordinates, time and either a predefined status or a list of chest offsets and states. **Share chest stats** also publishes remaining item names, colors and quantities per Christmas Tree chest automatically, even outside runs. Custom item names may identify you. With that option off, checks still send chest states without item details. The tracker omits your player name. The mod does not upload chat text, player coordinates or your inventory.
 
 ## Check a dungeon without starting a run
 

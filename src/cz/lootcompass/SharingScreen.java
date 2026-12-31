@@ -85,7 +85,7 @@ final class SharingScreen extends Screen {
         }));
         containers.choose(shareContents);
         containers.setTooltip(Tooltip.create(Component.literal(
-                "Contribute item names, colors, opening and remaining counts and preset spot numbers for chests and barrels. Sent with shared runs and automatically with partial timers. Public totals omit your nickname. Custom names may identify you.")));
+                "Share item names, colors and counts per chest or barrel with public runs and partial timers. Also publish remaining items at the Christmas Tree automatically, even outside runs. Chest stats omit your nickname. Custom names may identify you.")));
         if (!first) {
             logging=addRenderableWidget(new CompassButton("Verbose logging",x+w-4-half,y+154,half,20,()->{
                 verbose=!verbose;

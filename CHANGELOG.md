@@ -1,6 +1,7 @@
 # Loot Compass 1.6.12 · In development
 
 - **Frost events** show the latest Snowy Land announcement and its coordinates on the tracker. See sightings of Grandfather Elsa, Pine Monster and Saint Nicholas, confirmed boss defeats and checked copper chests at the Christmas Tree. Each new announcement replaces the previous event.
+- **Christmas Tree** shows **Partially looted** when players take some items and leave others. With **Share chest stats** enabled, the tracker shows the last observed items and quantities in each chest.
 - Read the bundled **Changelog** in **J → Updates**, including past versions, even offline.
 
 - **J → All worlds** shows the last shared observation alongside run starts and respawn timers. Hover over individual markers in either dungeon tab for the exact local time and age. An asterisk marks older observations.

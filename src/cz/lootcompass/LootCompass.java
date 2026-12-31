@@ -810,7 +810,7 @@ public final class LootCompass {
             return;
         }
         if (trackerConnected()) {
-            frost.tick(mc,inFrost(),community,scout.log);
+            frost.tick(mc,inFrost(),community,scout.log,shareContents());
             community.poll(scout.log,msg->{
                 if (GateCraftRoutes.isServer(routeServer) && player!=null) player.sendSystemMessage(Component.literal("Loot Compass • "+msg));
             });

@@ -189,33 +189,47 @@ final class ObservationTransportChecks {
             assert !client.supportsFrost();
             var frost=new Frost();
             frost.system(FrostChecks.ELSA,null,log);
-            frost.tick(null,false,client,log);
+            frost.tick(null,false,client,log,false);
             assert posts.isEmpty();
             poll(client,game,chat,log);
             assert client.supportsFrost() && client.frostEvent().type().equals("tree");
             Thread.sleep(510); // wait for the announcement to settle
-            frost.tick(null,false,client,log);
+            frost.tick(null,false,client,log,false);
             Objects.requireNonNull(game.poll(10,TimeUnit.SECONDS),"No Frost announcement callback").run();
             var spawn=JsonParser.parseString(posts.remove().get("payload").getAsString()).getAsJsonObject();
             assert spawn.keySet().equals(Set.of("kind","type","x","y","z","at"));
             assert spawn.get("type").getAsString().equals("elsa") && spawn.get("z").getAsInt()==-339;
             assert !client.supportsFrost();
             poll(client,game,chat,log);
-            frost.tick(null,false,client,log);
+            frost.tick(null,false,client,log,false);
             var pos=new net.minecraft.core.BlockPos(815,70,-594);
             frost.record("found",pos);
             frost.record("stocked",pos);
             frost.record("empty",pos);
             frost.record("found",pos);
             frost.record("stocked",pos.east(25));
-            frost.tick(null,false,client,log);
+            var jewels=List.of(new Frost.Item("Gem",2,1234));
+            frost.record("partial",pos.north(),jewels);
+            frost.tick(null,false,client,log,false);
             Objects.requireNonNull(game.poll(10,TimeUnit.SECONDS),"No Frost chest callback").run();
             var check=JsonParser.parseString(posts.remove().get("payload").getAsString()).getAsJsonObject();
             assert check.keySet().equals(Set.of("kind","spawnAt","at","chests"));
             assert check.get("spawnAt").getAsLong()==NOW+130000;
-            assert check.get("chests").equals(JsonParser.parseString("[{\"dx\":1,\"dy\":0,\"dz\":0,\"state\":\"empty\"}]"));
-            frost.tick(null,false,client,log);
+            assert check.get("chests").equals(JsonParser.parseString("""
+                    [{"dx":1,"dy":0,"dz":0,"state":"empty"},{"dx":1,"dy":0,"dz":-1,"state":"partial"}]
+                    """));
+            frost.tick(null,false,client,log,true);
             assert posts.isEmpty();
+            var sharing=new Frost();
+            sharing.tick(null,false,client,log,true);
+            sharing.record("stocked",pos,List.of(new Frost.Item("Gem",4,1234)));
+            sharing.record("partial",pos,jewels);
+            sharing.tick(null,false,client,log,true);
+            Objects.requireNonNull(game.poll(10,TimeUnit.SECONDS),"No Frost items callback").run();
+            var detailed=JsonParser.parseString(posts.remove().get("payload").getAsString()).getAsJsonObject();
+            assert detailed.get("chests").equals(JsonParser.parseString("""
+                    [{"dx":1,"dy":0,"dz":0,"state":"partial","items":[{"name":"Gem","count":2,"color":1234}]}]
+                    """));
             System.out.println("OK: signed Frost spawn, no chat or player position, deduplicated copper checks");
             System.out.println("OK: signed observations over loopback, old tracker stays silent, one glowstone return notice");
         } finally {

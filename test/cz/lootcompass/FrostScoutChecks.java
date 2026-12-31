@@ -1,6 +1,8 @@
 package cz.lootcompass;
 
 import net.minecraft.core.BlockPos;
+import java.util.List;
+import java.util.Map;
 
 final class FrostScoutChecks {
     static void run() {
@@ -32,16 +34,28 @@ final class FrostScoutChecks {
         assert !FrostScout.validSlots(54,54,54);
         assert !FrostScout.validSlots(9,9,45);
         var contents=new FrostScout.Contents();
-        assert "stocked".equals(contents.change(false,false));
-        assert contents.change(true,false)==null;
-        assert contents.change(false,false)==null; // temporary cursor swap
-        for (int i=0;i<3;i++) assert contents.change(true,false)==null;
-        assert "empty".equals(contents.change(true,false));
-        assert contents.change(true,true)==null; // no duplicate on close
+        var gem=new FrostScout.Label("Gem",0x112233);
+        var gift=new FrostScout.Label("Gift",0xabcdef);
+        var first=Map.of(gem,6,gift,1);
+        var remaining=Map.of(gem,3);
+        var partial=new FrostScout.Reading("partial",List.of(new Frost.Item("Gem",3,0x112233)));
+        var empty=new FrostScout.Reading("empty",null);
+        assert "stocked".equals(contents.change(first,first,false).state());
+        assert contents.change(first,Map.of(),false)==null;
+        assert contents.change(first,first,false)==null; // temporary cursor swap
+        for (int i=0;i<3;i++) assert contents.change(first,remaining,false)==null;
+        assert partial.equals(contents.change(first,remaining,false));
+        assert contents.change(first,remaining,true)==null;
+        assert partial.equals(new FrostScout.Contents().change(first,remaining,false)); // reopen
+        var deposit=new FrostScout.Label("Personal item",0);
+        assert new FrostScout.Contents().change(Map.of(),Map.of(deposit,1),true).items()==null;
+        assert partial.equals(new FrostScout.Contents().change(first,Map.of(gem,3,deposit,1),true));
+        assert empty.equals(contents.change(first,Map.of(),true));
+        assert contents.change(first,Map.of(),true)==null; // no duplicate on close
         var quick=new FrostScout.Contents();
-        assert "stocked".equals(quick.change(false,false));
-        assert "empty".equals(quick.change(true,true)); // immediate close after pickup
-        assert "empty".equals(new FrostScout.Contents().change(true,true));
+        assert "stocked".equals(quick.change(first,first,false).state());
+        assert partial.equals(quick.change(first,remaining,true)); // immediate close after pickup
+        assert empty.equals(new FrostScout.Contents().change(Map.of(),Map.of(),true));
         System.out.println("OK: Frost names, event radius, copper chest identity, menu validation and close");
     }
 }

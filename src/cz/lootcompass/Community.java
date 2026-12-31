@@ -41,7 +41,7 @@ final class Community {
         if (report.status()==null || report.status().presetSpots==0) return LootCompass.count(report.loot());
         return trackedDrops(report).stream().mapToInt(Book.Drop::count).sum();
     }
-    private static String displayName(String raw) {
+    static String displayName(String raw) {
         String name=HIDDEN.matcher(Objects.toString(raw,"")).replaceAll(" ").replace('\u00a0',' ').strip();
         if (name.isBlank() || IDENTIFIER.matcher(name).find()) return "Unnamed item";
         return name.codePointCount(0,name.length())>96?name.substring(0,name.offsetByCodePoints(0,95))+"…":name;
