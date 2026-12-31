@@ -105,7 +105,7 @@ final class SharingScreen extends Screen {
         int cancelX=first?x+4:x+(w-actionWidth)/2;
         var cancel=addRenderableWidget(new CompassButton(first?"Decide later":"Cancel",cancelX,y+192,actionWidth,20,this::onClose));
         if (first) cancel.setTooltip(Tooltip.create(Component.literal(
-                "Keep current run and loot choices. GateCraft block and boss signals continue. Review choices in J > Settings.")));
+                "Keep current run and loot choices. Dungeon and Frost sightings continue. Review choices in J > Settings.")));
         addRenderableWidget(new CompassButton("Save choice",x+w-4-actionWidth,y+192,actionWidth,20,()->{
             if (mod.chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents,verbose)) onClose();
             else failed=true;
@@ -129,8 +129,8 @@ final class SharingScreen extends Screen {
         if (font.width(identity)>space) identity=font.plainSubstrByWidth(identity,space-font.width("..."))+"...";
         g.text(font,identity,titleX,y+16,alias.isEmpty()?MUTED:OK,true);
         CompassButton.slot(g,x+4,y+29,w-8,62);
-        row(g,34,"On GateCraft, Loot Compass always sends",WHITE);
-        row(g,45,"block and boss sightings, even outside runs.",WHITE);
+        row(g,34,"On GateCraft, Loot Compass always shares",WHITE);
+        row(g,45,"dungeon sightings and Frost event updates.",WHITE);
         row(g,56,"The tracker verifies your Minecraft account.",WHITE);
         row(g,67,"Sightings and Inferno or Mining starts are",MUTED);
         row(g,78,"public without your name.",MUTED);

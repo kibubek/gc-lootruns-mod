@@ -85,7 +85,8 @@ final class Community {
     private record Last(long at,long ready,String alias,String kind) {}
     private record Observation(String kind,String route,long at,Map<String,String> signals) {}
     private record Dungeon(String id,String name,String worldName,String state,Last last,Long warningAt,Long startedAt,FieldNotes.View observation) {}
-    private record Status(long now,List<Dungeon> dungeons,String latestRelease,boolean containerStats,boolean observations,boolean witherLava) {}
+    private record Status(long now,List<Dungeon> dungeons,String latestRelease,boolean containerStats,boolean observations,boolean witherLava,
+                          boolean frostEnabled,Frost.Event frost) {}
     private final String alias,endpoint;
     private final Proof proof;
     private static final Base64.Encoder B64=Base64.getUrlEncoder().withoutPadding();
@@ -115,6 +116,17 @@ final class Community {
     boolean supportsObservations() {
         return enabled() && !pollFailed && snapshot!=null && snapshot.observations && trackerNow()-snapshot.now<65_000;
     }
+    private long frostAfter;
+    boolean supportsFrost() {
+        return supportsObservations() && snapshot.frostEnabled && snapshot.now>=frostAfter;
+    }
+    Frost.Event frostEvent() {return snapshot.frost;}
+    void refreshFrost() {
+        frostAfter=trackerNow();
+        nextPoll=0;
+    }
+    CompletableFuture<String> frost(Frost.Announcement announcement) {return send(announcement);}
+    CompletableFuture<String> frost(Frost.Check check) {return send(check);}
     FieldNotes.View readings(String route) {
         if (supportsObservations()) for (Dungeon d:snapshot.dungeons)
             if (route.equals(d.id)) return d.observation;

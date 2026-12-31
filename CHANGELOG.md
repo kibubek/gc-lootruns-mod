@@ -1,5 +1,8 @@
 # Loot Compass 1.6.12 · In development
 
+- **Frost events** show the latest Snowy Land announcement and its coordinates on the tracker. See sightings of Grandfather Elsa, Pine Monster and Saint Nicholas, confirmed boss defeats and checked copper chests at the Christmas Tree. Each new announcement replaces the previous event.
+- Read the bundled **Changelog** in **J → Updates**, including past versions, even offline.
+
 - **J → All worlds** shows the last shared observation alongside run starts and respawn timers. Hover over individual markers in either dungeon tab for the exact local time and age. An asterisk marks older observations.
 - **Blazing Bridges** keeps the last reading per spot for two hours. Bedrock warnings and shared block scans have separate timestamps. Entering a loaded preset spot during a run records bedrock even between passive scans.
 - **Wither Dungeon** keeps observations for one hour and the final boss for four hours. A confirmed reset clears outdated progress. Older readings cannot start a timer or repeat a chat announcement.

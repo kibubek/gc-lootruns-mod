@@ -341,6 +341,9 @@ public class Checks {
         ScoutChecks.run();
         BridgeEntryChecks.run();
         SightingChecks.run();
+        ReleaseNotesChecks.run();
+        FrostScoutChecks.run();
+        FrostChecks.run();
         BossLootChecks.run();
         ChaosChecks.run();
         GateStartChecks.run();

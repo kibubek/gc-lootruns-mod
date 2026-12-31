@@ -283,7 +283,9 @@ final class RunScreen extends Screen {
             },Tone.GOLD);
             return;
         }
-        center("Installed version   "+checker.installed,27,LIGHT);
+        label(fit("Installed version   "+checker.installed,w-94),2,27,LIGHT);
+        tip(btn("Changelog",w-88,22,88,()->minecraft.gui.setScreen(new ChangelogScreen(this,checker.installed))),
+                "Read changes in this version and earlier releases.");
         boolean found=checker.available()!=null;
         boolean installable=found && checker.download().installable(checker.minecraft);
         String status=switch (displayedCheck) {

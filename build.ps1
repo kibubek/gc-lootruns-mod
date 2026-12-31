@@ -87,6 +87,7 @@ function Build-JavaFiles($folder,$dest,$classpath,$extra) {
 }
 Build-JavaFiles $sources $classes.FullName $cp "distributions\$Distribution\src"
 Copy-Item 'resources\*' -Destination $classes.FullName -Recurse -Exclude 'fabric.mod.json'
+Copy-Item -LiteralPath 'CHANGELOG.md' -Destination "$classes\assets\lootcompass\changelog.md"
 if ($ModLoader -eq 'fabric') {
     Copy-Item 'resources\fabric.mod.json' -Destination $classes.FullName
 } else {

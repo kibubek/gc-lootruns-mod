@@ -41,6 +41,7 @@ public final class LootCompass {
     private final Path file = Platform.configDir().resolve("lootcompass.json");
     private Community community;
     final DungeonScout scout=new DungeonScout();
+    private final Frost frost=new Frost();
     final UpdateChecker updates=new UpdateChecker(Platform.versionOf("lootcompass"),Platform.versionOf("minecraft"));
     private boolean prompted;
     private ChestMenu watching;
@@ -105,16 +106,25 @@ public final class LootCompass {
     private boolean scouting() {
         return book!=null && player!=null && player.isAlive() && !player.isSpectator() && DungeonScout.inferno(routeServer,dimension);
     }
-    private static DungeonScout encounter(ClientPacketListener source) {
+    private boolean inFrost() {
+        return Frost.WORLD.equals(dimension) && trackerConnected() && player!=null && player.isAlive() && !player.isSpectator();
+    }
+    private static boolean currentConnection(ClientPacketListener source) {
         var mc=Minecraft.getInstance();
-        return mc.isSameThread() && active!=null && mc.getConnection()==source && active.player==mc.player &&
-                active.level==mc.level && active.scouting() && DungeonScout.inDungeon(mc.player.blockPosition())?active.scout:null;
+        return mc.isSameThread() && active!=null && mc.getConnection()==source && mc.player!=null &&
+                active.player==mc.player && active.level==mc.level;
+    }
+    private static DungeonScout encounter(ClientPacketListener source) {
+        return currentConnection(source) && active.scouting() && DungeonScout.inDungeon(active.player.blockPosition())?active.scout:null;
     }
     public static void dungeonSystem(ClientPacketListener source,Component line) {
+        if (currentConnection(source) && active.trackerConnected())
+            active.frost.system(line.getString(),active.inFrost()?active.player.blockPosition():null,active.scout.log);
         var scout=encounter(source);
         if (scout!=null) scout.system(line.getString());
     }
     public static void dungeonBoss(ClientPacketListener source,net.minecraft.network.protocol.game.ClientboundBossEventPacket packet) {
+        if (currentConnection(source) && active.inFrost()) active.frost.scout.boss(packet);
         var scout=encounter(source);
         if (scout!=null) packet.dispatch(scout);
     }
@@ -127,6 +137,7 @@ public final class LootCompass {
     }
     public static void containerSynced(ClientPacketListener source,ClientboundContainerSetContentPacket packet) {
         var client=Minecraft.getInstance();
+        if (currentConnection(source) && active.inFrost()) active.frost.scout.synced(client,packet);
         if (client.isSameThread() && client.getConnection()==source && active!=null && active.bossMenu!=null &&
                 client.player==active.player && client.level==active.level && active.player.containerMenu==active.bossMenu &&
                 packet.containerId()==active.bossMenu.containerId && !active.bossLoot.hasStock())
@@ -166,6 +177,7 @@ public final class LootCompass {
         mod.ground.take(mod.running,item.getUUID(),ours?mod.items.key(stack):null,Math.min(packet.getAmount(),stack.getCount()));
     }
     void blockClick(Player who,BlockPos pos) {
+        if (who==player && who.level()==level && inFrost()) frost.scout.click(pos,Minecraft.getInstance());
         if (who==player && who.level()==level && !who.isSpectator() &&
                 (recording!=null || running!=null || hasGateCraftRoutes())) observeClick(pos);
     }
@@ -740,6 +752,8 @@ public final class LootCompass {
         if (bossMenu!=null) closeBossChest();
         community.cancelObservations();
         scout.reset();
+        frost.scout.reset();
+        if (mc.getCurrentServer()==null || !GateCraftRoutes.isServer(mc.getCurrentServer().ip)) frost.disconnect();
         if (player!=null) dimensionExit.leave(running,routeServer,dimension,player.connection.getConnection());
         pause();
         pendingReport=null;
@@ -788,7 +802,7 @@ public final class LootCompass {
         if (community==null) community=Community.create(mc);
         sync(mc);
         if (scouting()) scout.tick(mc,community);
-        else scout.log.idle();
+        else if (!inFrost()) scout.log.idle();
         if (!prompted && book!=null && book.needsSharingChoice(publicAlias()) && mc.gui.overlay()==null &&
                 (mc.gui.screen() instanceof TitleScreen || (mc.gui.screen()==null && GateCraftRoutes.isServer(routeServer)))) {
             prompted=true;
@@ -796,6 +810,7 @@ public final class LootCompass {
             return;
         }
         if (trackerConnected()) {
+            frost.tick(mc,inFrost(),community,scout.log);
             community.poll(scout.log,msg->{
                 if (GateCraftRoutes.isServer(routeServer) && player!=null) player.sendSystemMessage(Component.literal("Loot Compass • "+msg));
             });
