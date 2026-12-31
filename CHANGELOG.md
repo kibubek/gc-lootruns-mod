@@ -1,5 +1,7 @@
 # Loot Compass 1.6.12 · In development
 
+- **Frost** adds Pillager Village (9 chests), Pillager Tree (4) and Christmas Village Tree (4). Open any chest on a route to start it. Each location has its own estimated one-hour reset, independent of the rotating event.
+
 - **Frost events** show the latest Snowy Land announcement and its coordinates on the tracker. See sightings of Grandfather Elsa, Pine Monster and Saint Nicholas, confirmed boss defeats and checked copper chests at the Christmas Tree. Each new announcement replaces the previous event.
 - **Christmas Tree** shows **Partially looted** when players take some items and leave others. With **Share chest stats** enabled, the tracker shows the last observed items and quantities in each chest.
 - Read the bundled **Changelog** in **J → Updates**, including past versions, even offline.

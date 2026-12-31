@@ -8,7 +8,7 @@ version="1.6.12"
 displayName="Loot Compass"
 logoFile="assets/lootcompass/icon.png"
 displayURL="https://github.com/kibubek/gc-lootruns-mod"
-description="Track GateCraft loot across Inferno, Chaosphere and Mining with 3D navigation, shared respawn timers and dungeon observations."
+description="Track GateCraft loot across Inferno, Chaosphere, Mining and Frost with 3D navigation, shared respawn timers and dungeon observations."
 
 [[mixins]]
 config="lootcompass.mixins.json"

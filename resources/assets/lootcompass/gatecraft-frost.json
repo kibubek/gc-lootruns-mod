@@ -1,0 +1,188 @@
+{
+  "dimension": "minecraft:world_christmas",
+  "presets": [
+    {
+      "id": "pillager-village",
+      "chestStart": true,
+      "route": {
+        "name": "Pillager Village",
+        "spots": [
+          {
+            "name": "Chest 1",
+            "x": 250,
+            "y": 71,
+            "z": -497,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 2",
+            "x": 218,
+            "y": 70,
+            "z": -467,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 3",
+            "x": 210,
+            "y": 72,
+            "z": -407,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 4",
+            "x": 305,
+            "y": 72,
+            "z": -454,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 5",
+            "x": 368,
+            "y": 70,
+            "z": -369,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 6",
+            "x": 336,
+            "y": 72,
+            "z": -370,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 7",
+            "x": 315,
+            "y": 71,
+            "z": -392,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 8",
+            "x": 288,
+            "y": 72,
+            "z": -418,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 9",
+            "x": 295,
+            "y": 72,
+            "z": -424,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          }
+        ],
+        "rooms": []
+      }
+    },
+    {
+      "id": "pillager-tree",
+      "chestStart": true,
+      "route": {
+        "name": "Pillager Tree",
+        "spots": [
+          {
+            "name": "Chest 1",
+            "x": 273,
+            "y": 70,
+            "z": -456,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 2",
+            "x": 274,
+            "y": 70,
+            "z": -452,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 3",
+            "x": 278,
+            "y": 70,
+            "z": -451,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 4",
+            "x": 279,
+            "y": 70,
+            "z": -455,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          }
+        ],
+        "rooms": []
+      }
+    },
+    {
+      "id": "christmas-village-tree",
+      "chestStart": true,
+      "route": {
+        "name": "Christmas Village Tree",
+        "spots": [
+          {
+            "name": "Chest 1",
+            "x": 701,
+            "y": 72,
+            "z": -684,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 2",
+            "x": 702,
+            "y": 72,
+            "z": -680,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 3",
+            "x": 706,
+            "y": 72,
+            "z": -679,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          },
+          {
+            "name": "Chest 4",
+            "x": 707,
+            "y": 72,
+            "z": -683,
+            "trigger": "OPEN",
+            "kind": "CHEST",
+            "roomId": 0
+          }
+        ],
+        "rooms": []
+      }
+    }
+  ]
+}

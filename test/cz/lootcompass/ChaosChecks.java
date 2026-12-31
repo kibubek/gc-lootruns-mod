@@ -15,6 +15,8 @@ final class ChaosChecks {
         assert Community.resetLabel(3599).equals("Reset 59:59");
         checkPack("gatecraft-chaos.json",CHAOS);
         checkPack("gatecraft-mining.json",MINES);
+        checkPack("gatecraft-frost.json",Frost.WORLD);
+        checkFrost();
         checkCopper();
         checkChaos();
     }
@@ -189,6 +191,34 @@ final class ChaosChecks {
         checkRecorded(r,MINES,"copper-dungeon",Kind.CHEST,points);
     }
 
+    private static void checkFrost() throws Exception {
+        var zone=new Zone();
+        String world=Frost.WORLD;
+        assert GateCraftRoutes.install(zone,"example.org",world,false)==0;
+        assert GateCraftRoutes.install(zone,SERVER,world,false)==3;
+        assert GateCraftRoutes.install(zone,SERVER,world,false)==0;
+        var seen=new HashSet<String>();
+        for (var r:zone.routes) {
+            assert GateCraftRoutes.chestStart(r,world);
+            assert GateCraftRoutes.identify(r,MINES)==null;
+            assert StartNotices.supported(GateCraftRoutes.identify(r,world));
+            for (Spot s:r.spots) assert seen.add(s.x+"/"+s.y+"/"+s.z);
+            assert !GateCraftRoutes.startsAt(r,world,s->s.x==533 && s.y==68 && s.z==-869);
+        }
+        assert seen.size()==17;
+        assert zone.routes.get(0).name.equals("Pillager Village");
+        checkRecorded(zone.routes.get(0),world,"pillager-village",Kind.CHEST,
+                new int[][]{{250,71,-497},{218,70,-467},{210,72,-407},{305,72,-454},
+                        {368,70,-369},{336,72,-370},{315,71,-392},{288,72,-418},{295,72,-424}});
+        assert zone.routes.get(1).name.equals("Pillager Tree");
+        checkRecorded(zone.routes.get(1),world,"pillager-tree",Kind.CHEST,
+                new int[][]{{273,70,-456},{274,70,-452},{278,70,-451},{279,70,-455}});
+        assert zone.routes.get(2).name.equals("Christmas Village Tree");
+        checkRecorded(zone.routes.get(2),world,"christmas-village-tree",Kind.CHEST,
+                new int[][]{{701,72,-684},{702,72,-680},{706,72,-679},{707,72,-683}});
+        System.out.println("OK: 17 Frost chests start only their own route, separate from the event");
+    }
+
     private static void checkPale(Route r) throws Exception {
         assert r.loop() && !GateCraftRoutes.chestStart(r,CHAOS) && GateCraftRoutes.identify(r,MINES)==null;
         for (Spot gate:List.of(r.startPoint,r.finishPoint))
@@ -226,7 +256,7 @@ final class ChaosChecks {
         r.ticks=120;
         var existing=new Zone();
         existing.routes.add(r);
-        int added=dim.equals(CHAOS)?4:0;
+        int added=dim.equals(CHAOS)?4:dim.equals(Frost.WORLD)?2:0;
         assert GateCraftRoutes.install(existing,SERVER,dim,false)==added;
         assert GateCraftRoutes.install(existing,SERVER,dim,false)==0;
         assert existing.routes.size()==added+1 && existing.route()==r && last.done;
