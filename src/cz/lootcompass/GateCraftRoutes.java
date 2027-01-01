@@ -250,6 +250,16 @@ final class GateCraftRoutes {
             }
             // Gates changed independently of the spot count. Respect later manual deletions.
             boolean bridges=preset.id.equals("blazing-bridges");
+            // Only rename the old bundled route once. Preserve player names, progress and history.
+            if (bridges && zone.importedPresets.add(preset.id+"@name") &&
+                    zone.routes.stream().noneMatch(r->preset.name.equalsIgnoreCase(r.name))) {
+                for (Route route:zone.routes) {
+                    if ("Blazing Bridges".equals(route.name) && preset.id.equals(identify(route,dimension))) {
+                        route.name=preset.name;
+                        break;
+                    }
+                }
+            }
             if ((bridges || preset.id.equals("wither-dungeon")) && zone.importedPresets.add(preset.id+"@start")) {
                 for (Route route:zone.routes) {
                     if (route.startPoint!=null || (bridges && route.finishPoint!=null)) continue;

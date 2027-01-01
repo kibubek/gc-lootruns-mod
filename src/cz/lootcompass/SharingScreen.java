@@ -105,7 +105,7 @@ final class SharingScreen extends Screen {
         int cancelX=first?x+4:x+(w-actionWidth)/2;
         var cancel=addRenderableWidget(new CompassButton(first?"Decide later":"Cancel",cancelX,y+192,actionWidth,20,this::onClose));
         if (first) cancel.setTooltip(Tooltip.create(Component.literal(
-                "Keep current run and loot choices. Dungeon and Frost sightings continue. Review choices in J > Settings.")));
+                "Keep current run and loot choices. Dungeon and Snowy Land sightings continue. Review choices in J > Settings.")));
         addRenderableWidget(new CompassButton("Save choice",x+w-4-actionWidth,y+192,actionWidth,20,()->{
             if (mod.chooseSharing(automatic,manual,muted,anonymous,shareDrops,shareContents,verbose)) onClose();
             else failed=true;
@@ -130,10 +130,10 @@ final class SharingScreen extends Screen {
         g.text(font,identity,titleX,y+16,alias.isEmpty()?MUTED:OK,true);
         CompassButton.slot(g,x+4,y+29,w-8,62);
         row(g,34,"On GateCraft, Loot Compass always shares",WHITE);
-        row(g,45,"dungeon sightings and Frost event updates.",WHITE);
+        row(g,45,"dungeon sightings and Snowy Land event updates.",WHITE);
         row(g,56,"The tracker verifies your Minecraft account.",WHITE);
-        row(g,67,"Sightings and Inferno or Mining starts are",MUTED);
-        row(g,78,"public without your name.",MUTED);
+        row(g,67,"Sightings and starts outside Chaosphere",MUTED);
+        row(g,78,"are public without your name.",MUTED);
         String who=anonymous?"Anonymous": "Your name";
         row(g,96,"Public runs • "+who+(automatic?" • Automatic":" • Ask each run"),WHITE);
         row(g,179,failed?"Save failed. Try again.":"Runs include dungeon, times, counts and warnings.",failed?ERROR:MUTED);

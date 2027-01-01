@@ -47,7 +47,7 @@ final class ObservationTransportChecks {
                 }
                 String json=switch(path) {
                     case "/api/v1/status" -> {
-                        assert "include=pending&history=1".equals(exchange.getRequestURI().getQuery());
+                        assert "include=pending&history=1&names=2".equals(exchange.getRequestURI().getQuery());
                         int n=reads.incrementAndGet();
                         // First reply simulates a tracker without observation support.
                         long now=NOW+30_000L*n;
@@ -63,7 +63,7 @@ final class ObservationTransportChecks {
                              "warningAt":%d
                             """.formatted(now-38*60000,now+82*60000,now-3*60000);
                         yield """
-                            {"now":%d,%s"dungeons":[{"name":"Blazing Bridges","id":"blazing-bridges","state":"%s"%s}]}
+                            {"now":%d,%s"dungeons":[{"name":"Blaze Bridges","id":"blazing-bridges","state":"%s"%s}]}
                             """.formatted(now,n==1?"":n==2?"\"observations\":true,":"\"observations\":true,\"witherLava\":true,",n>=4?"bedrock":"unknown",observation);
                     }
                     case "/api/v2/challenge" -> "{\"nonce\":\""+"n".repeat(43)+"\"}";

@@ -654,6 +654,9 @@ public final class LootCompass {
     Map<String,Community.Availability> allRouteStatuses() {
         return trackerConnected()?community.allRouteStatuses():Map.of();
     }
+    Community.Availability dungeonAvailability(String id) {
+        return trackerConnected()?community.availability(id):null;
+    }
     Community.Availability routeStatus(Route route) {
         String id=hasGateCraftRoutes()?GateCraftRoutes.identify(route,dimension):null;
         if (id==null) return new Community.Availability("Local route","Only matching GateCraft routes have shared timers.",0xffbbbbbb);

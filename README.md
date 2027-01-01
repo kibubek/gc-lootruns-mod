@@ -13,9 +13,9 @@ Plan your next GateCraft run, follow a 3D arrow from room to room and see what y
 
 ## Pick your loader
 
-**New in [1.6.12](https://github.com/kibubek/gc-lootruns-mod/releases/tag/v1.6.12)** · Open any route chest to start Pillager Village, Pillager Tree or Christmas Village Tree in Frost. Follow rotating Snowy Land events on the [tracker](https://gatecraft.chillenzie.cz/), check recent observations in **J → All worlds** and browse release notes in **J → Updates → Changelog**.
+**New in [1.6.12](https://github.com/kibubek/gc-lootruns-mod/releases/tag/v1.6.12)** · Open any route chest to start Pillager Village, Pillager Tree or Christmas Village Tree in Snowy Land. Follow rotating Snowy Land events on the [tracker](https://gatecraft.chillenzie.cz/), check recent observations in **J → All worlds** and browse release notes in **J → Updates → Changelog**.
 
-Press **J** in the Overworld to check dungeon timers, see which Blazing Bridges spots have returned and follow the Wither encounter. The lava pool near the Wither entrance can signal a likely encounter reset. On GateCraft, the tracker receives anonymous dungeon sightings even outside a run.
+Press **J** in the Overworld to check dungeon timers, see which Blaze Bridges spots have returned and follow the Wither encounter. The lava pool near the Wither entrance can signal a likely encounter reset. On GateCraft, the tracker receives anonymous dungeon sightings even outside a run.
 
 Use Minecraft Java 26.3 with Java 25. Download **one JAR** for the loader in your Minecraft instance. Close Minecraft, replace any older Loot Compass JAR in the instance's `mods` folder, then launch the game. Press **J** on GateCraft to see your routes.
 
@@ -35,13 +35,13 @@ Join GateCraft and enter **Inferno** (`minecraft:world_inferno_2`). In 1.6.11, e
 
 The Wither route has 107 active spots (64 barrels and 43 chests) across nine rooms and 11 standalone locations. It skips Chests 8, 12 and 81. Visit Chest 99 immediately before Chest 82. Chest 101 remains temporarily disabled while it has no loot. Its saved settings are kept for a future fix. The remaining labels keep their original numbers.
 
-**Blazing Bridges** starts and finishes at `13, 48, -246` in 1.6.11. Leave the start zone, visit the 20 glowstone zones and return to finish. The update adds both points once to recognized routes that have neither. If you already set either point, your layout stays intact.
+**Blaze Bridges** starts and finishes at `13, 48, -246` in 1.6.11. Leave the start zone, visit the 20 glowstone zones and return to finish. The update adds both points once to recognized routes that have neither. If you already set either point, your layout stays intact.
 
 Right-click each glowstone, then walk over the drops before you finish the run. The mod watches for new stacks within three blocks of the clicked glowstone for 2.5 seconds and follows them for up to a minute while the run is active. It matches your pickups with inventory gains, even if you collect several stacks at different times. The first matched pickup sets the spot’s timer. The report shows how many preset spots had tracked loot. A checkmark alone records a visit.
 
 In **Chaosphere** (`minecraft:world_chaos`), open **any recorded chest** in **Enderia** (10 chests), **Marshes of Oblivion** (46 chests), **Skeledar** (15 chests) or **Chaos Maze** (45 chests). The first chest you open starts the matching route and counts toward its progress, even if a different route is selected. Opening another chest in the same run never restarts it. There are no gates on these four presets. Open all the remaining chests in any order and close the final one to finish. A click without an opened container, an unrelated chest, recording mode or another active run cannot trigger this start. If you pause, use **Resume** to continue or **Reset** to arm a new attempt.
 
-**Frost** (`minecraft:world_christmas`) has three independent routes. Open any route chest to begin **Pillager Village** (9), **Pillager Tree** (4) or **Christmas Village Tree** (4). Close the last chest to finish. Each location has its own estimated one-hour cooldown. The rotating Christmas Tree event uses separate copper chests and never counts toward a fixed route.
+**Snowy Land** (`minecraft:world_christmas`) has three independent routes. Open any route chest to begin **Pillager Village** (9), **Pillager Tree** (4) or **Christmas Village Tree** (4). Close the last chest to finish. Each location has its own estimated one-hour cooldown. The rotating Christmas Tree event uses separate copper chests and never counts toward a fixed route.
 
 **Pale Cave** in Chaosphere and **Copper Dungeon** in Mining are available from 1.6.9.
 
@@ -60,7 +60,7 @@ These are snapshots. Markers use only saved positions. Check the server's rules 
 
 Press **J** in GateCraft's Overworld to see **All worlds** with live respawn estimates. Select **Routes** for the current dimension. In other worlds **J** opens the route list directly. Each row shows how to start or where you left off, how many spots you visited and the latest community status. Select a route to see its next step and use **History** or **Loot** to review your attempts. Pause an active run before switching routes.
 
-Open **All worlds** to check other dungeons before travelling. Blazing Bridges has a **2-hour** reset estimate. All other tracked dungeons use **1 hour**. The tracker estimates availability from reports by other players. Someone without Loot Compass may have cleared a dungeon since the last update.
+Open **All worlds** to check other dungeons before travelling. Blaze Bridges has a **2-hour** reset estimate. All other tracked dungeons use **1 hour**. The tracker estimates availability from reports by other players. Someone without Loot Compass may have cleared a dungeon since the last update.
 
 | Status | What it means |
 | --- | --- |
@@ -75,7 +75,7 @@ Open **All worlds** to check other dungeons before travelling. Blazing Bridges h
 Use **Advanced** for recording, room assignments, marker options and route editing. While recording, **J** opens the editor directly so you can quickly choose **Stop**.
 
 <p align="center">
-  <a href="docs/screenshots/all-worlds.png"><img src="docs/screenshots/all-worlds.png" width="396" alt="All worlds lists eight dungeons across Inferno, Chaosphere, Mining and Frost with estimated availability."></a>
+  <a href="docs/screenshots/all-worlds.png"><img src="docs/screenshots/all-worlds.png" width="396" alt="All worlds lists eight dungeons across Inferno, Chaosphere, Mining and Snowy Land with estimated availability."></a>
   <a href="docs/screenshots/sharing.png"><img src="docs/screenshots/sharing.png" width="396" alt="Minecraft-style settings for reports, sharing and local verbose logging."></a>
 </p>
 
@@ -114,13 +114,13 @@ The checker reads the 30 most recent [GitHub releases](https://github.com/kibube
 
 Open [**J → Updates → Changelog**](docs/screenshots/changelog.png) to read the notes included in your installation. Browse older versions and turn pages with the buttons, mouse wheel or Page Up and Page Down. Works offline, including with automatic checks disabled.
 
-## Frost events
+## Snowy Land events
 
 The [community tracker](https://gatecraft.chillenzie.cz/) shows one Snowy Land announcement at a time. Click the coordinates to copy X, Y, Z. The latest event stays until another replaces it. The times use your device's local clock.
 
 ![Example of a Saint Nicholas sighting with coordinates on the tracker.](docs/screenshots/frost.png)
 
-In 1.6.12 the mod recognizes the four server announcements from anywhere on GateCraft. Nearby players in Frost can confirm an event without starting a run.
+In 1.6.12 the mod recognizes the four server announcements from anywhere on GateCraft. Nearby players in Snowy Land can confirm an event without starting a run.
 
 * **Grandfather Elsa and Pine Monster** show the last sighting and its age. A witnessed death or matching reward near the spawn confirms the kill. Leaving the area does not count as a kill.
 * **Christmas Tree** shows nearby copper chests. Open one to check it. **Partially looted** means a decrease was observed and items remain. If the first check happened after someone took items, the original quantities are unknown. Reopening a chest updates its last observation. Both halves of a double chest count once.
@@ -130,15 +130,15 @@ Event observations are signed. They contain the event type, announced coordinate
 
 ## Check a dungeon without starting a run
 
-Open **J → All worlds** and select **Wither Dungeon** or **Blazing Bridges**. In the GateCraft Overworld, **J** takes you straight to the overview. In Inferno, the client reads only chunks already present in Minecraft's client cache. Two matching samples confirm a block. A missing chunk or unrecognised block supplies no evidence. Scouting leaves your checklist, leaderboard score and chest timers unchanged.
+Open **J → All worlds** and select **Wither Dungeon** or **Blaze Bridges**. In the GateCraft Overworld, **J** takes you straight to the overview. In Inferno, the client reads only chunks already present in Minecraft's client cache. Two matching samples confirm a block. A missing chunk or unrecognised block supplies no evidence. Scouting leaves your checklist, leaderboard score and chest timers unchanged.
 
 The scanner runs every 40 client ticks (about two seconds). New observations for each dungeon can go out every eight seconds. Unchanged live mobs are eligible again after 25 seconds and unchanged blocks after three minutes if still visible.
 
-The **All worlds** overview shows the latest shared scan alongside the run status. In a dungeon tab, hover over a spot, gate, lever or boss for its local time and age. An asterisk marks a last known state that may have changed. The tracker remembers each Blazing Bridges spot for two hours, Wither Dungeon markers for one hour and the final boss for four hours. The tabs also show your own fresh observations while you are nearby.
+The **All worlds** overview shows the latest shared scan alongside the run status. In a dungeon tab, hover over a spot, gate, lever or boss for its local time and age. An asterisk marks a last known state that may have changed. The tracker remembers each Blaze Bridges spot for two hours, Wither Dungeon markers for one hour and the final boss for four hours. The tabs also show your own fresh observations while you are nearby.
 
 Turn on **J → Settings → Verbose logging** and select **Save choice**. Filter the console or `logs/latest.log` for `[LootCompass/Tracker]`. The log includes dungeon scans, boss bars, tracker checks, recording, run and room progress, pickup counts and upload results. `recentBoss` shows the latest local evidence and `Upload result … observed` means the tracker accepted the update. Logging is local and off by default.
 
-* **Blazing Bridges** shows each of the 20 preset blocks. Glowstone suggests available loot, bedrock suggests a pickup and a question mark means unknown. The percentage counts fresh glowstone sightings across all 20 points. A new bedrock-to-glowstone sighting can trigger a local chat notice. The two-hour pickup estimate remains independent.
+* **Blaze Bridges** shows each of the 20 preset blocks. Glowstone suggests available loot, bedrock suggests a pickup and a question mark means unknown. The percentage counts fresh glowstone sightings across all 20 points. A new bedrock-to-glowstone sighting can trigger a local chat notice. The two-hour pickup estimate remains independent.
 * [**Bedrock reports**](docs/screenshots/bedrock-report.png) come from runs. A report can be newer than the last shared scan because a warning alone contains no block number. In 1.6.12, directly entering an official spot during a run also records the exact marker when its loaded block is bedrock. A report never changes the other 19 spots.
 * **Wither Dungeon** shows Witherflame, Lavafang, the first gate, four levers, the arena barrier and the final loot gate. Hover over a lever to see its block coordinates. Lever numbers follow the route, so the fourth switch you activate can be Lever 3. Lever 2 requires a unique lever in the loaded area around its waypoint. A reported tally such as 1/2 or 3/4 leaves individual unseen bosses and switches unknown.
 * **Lava pool** (1.6.11) checks `60, 8, 173` near the Wither entrance. Still or flowing lava means **Filled**, air means **Dry** and anything else supplies no reading. A full pool suggests a possible encounter reset. When the tracker sees a dry pool refill within five minutes, it highlights a likely reset for 90 seconds and hides older open gates, miniboss defeats and lever progress. Chest availability remains unconfirmed and both respawn estimates stay independent.
@@ -151,7 +151,7 @@ Block and progress readings stay live for five minutes. Living mob sightings sta
 
 <p align="center">
   <a href="docs/screenshots/wither-status.png"><img src="docs/screenshots/wither-status.png" width="396" alt="Wither Dungeon shows the last sighting of the boss and the age of a lava pool observation."></a>
-  <a href="docs/screenshots/bridges-status.png"><img src="docs/screenshots/bridges-status.png" width="396" alt="Blazing Bridges shows fresh glowstone, historical bedrock with asterisks and unknown spots."></a>
+  <a href="docs/screenshots/bridges-status.png"><img src="docs/screenshots/bridges-status.png" width="396" alt="Blaze Bridges shows fresh glowstone, historical bedrock with asterisks and unknown spots."></a>
 </p>
 
 Sightings are signed and sent automatically even outside runs. The event carries only a dungeon ID, timestamp and predefined marker states. The tracker verifies your account and publishes combined readings without a player name. Chat text, coordinates, entity IDs and inventory contents stay out of these events.
@@ -170,10 +170,10 @@ Visit [the tracker](https://gatecraft.chillenzie.cz/) without an account. Use a 
 
 ![The GateCraft dungeon tracker shows sample respawn timers, a partial run with four unlooted spots and filters for each world.](docs/screenshots/tracker.png)
 
-An enabled client checks the available timers every 30 seconds while connected to GateCraft. It shows local messages when a cooldown begins, a dungeon may have respawned, or someone reports an empty spot. All times are estimates based on community observations. Submissions are restricted to matching presets in Inferno, Chaosphere, Mining and Frost. “Likely unlooted” means there is no recent evidence. “Tracking pending” marks locations without an active preset.
+An enabled client checks the available timers every 30 seconds while connected to GateCraft. It shows local messages when a cooldown begins, a dungeon may have respawned, or someone reports an empty spot. All times are estimates based on community observations. Submissions are restricted to matching presets in Inferno, Chaosphere, Mining and Snowy Land. “Likely unlooted” means there is no recent evidence. “Tracking pending” marks locations without an active preset.
 
 * **Account verification.** The mod uses Minecraft’s session service to verify your name and UUID. Your Minecraft access token goes only to the game’s session service. The tracker receives your name, a temporary public key and proof of the account from the session service. It stores a profile identifier derived from the verified UUID. Your local signing key stays in memory. An expired session renews on the next write.
-* **Automatic status.** Both modes send the preset ID, the layout size for Chaos Maze and Wither Dungeon, a random run reference and signed events for the start, observations and finish. In Inferno, Mining and Frost, the tracker shows an anonymous start for up to two minutes on the website, in **J** and in local chat. Starting a route never starts or extends a cooldown. During a cooldown the timer takes priority. Chaosphere starts stay private. From 1.6.6, even private timer updates include the numbers and timing of confirmed preset pickups. Expand a timer to see each recorded spot’s first pickup and estimated reset in local time. The dungeon estimate ends at the last of those resets. Older reports without pickup times use the time the tracker received the report. A private entry shows no public player name. The host can authenticate the sender. The leaderboard uses the longer of server elapsed time (including pauses) and client play time.
+* **Automatic status.** Both modes send the preset ID, the layout size for Chaos Maze and Wither Dungeon, a random run reference and signed events for the start, observations and finish. In Inferno, Mining and Snowy Land, the tracker shows an anonymous start for up to two minutes on the website, in **J** and in local chat. Starting a route never starts or extends a cooldown. During a cooldown the timer takes priority. Chaosphere starts stay private. From 1.6.6, even private timer updates include the numbers and timing of confirmed preset pickups. Expand a timer to see each recorded spot’s first pickup and estimated reset in local time. The dungeon estimate ends at the last of those resets. Older reports without pickup times use the time the tracker received the report. A private entry shows no public player name. The host can authenticate the sender. The leaderboard uses the longer of server elapsed time (including pauses) and client play time.
 * **Optional leaderboard.** At first launch, CurseForge builds suggest **Ask each run**. GitHub builds suggest **Automatic**. Select **Automatic** and **Save choice** to publish each new eligible run. **Decide later** or Escape leaves automatic sharing off. Choose **Ask each run** to decide on the report. Select **Share run**, review the public name, duration and item count, then **Publish**. In manual mode, closing the report keeps the stats private. Reopen an accepted result under **J → History → Report** to publish it later. Change the mode in **J → Settings**. Changing the mode does not publish earlier runs or remove existing scores. A different Minecraft name prompts you again. Once published, ask the host if you need removal.
 * **Anonymous sharing.** Select **Share anonymously** at first launch or in **J → Settings**, then **Save choice**. This option starts off and works with both sharing modes. The tracker still verifies your Minecraft account and signed requests. The public result shows **Anonymous**, the dungeon, finish date and time, duration and item count. It counts toward dungeon rankings, records and shared totals. It has no player leaderboard entry, personal best or public link to your other runs. Changing the setting leaves existing shares unchanged. An anonymous upload stays anonymous on retry.
 * **Public run details.** On the tracker, choose **View run** or browse **Shared runs**. Compare your time with the dungeon record and see your rank among all shared clears of that dungeon. Named runs also show the player's personal best. Select a player on the leaderboard to browse their named runs. Use **Copy link** to share a public result. Private timer updates and partial reports have no public result page.
@@ -227,7 +227,7 @@ Deselected spots that belonged to this room return to the route as individual sp
 2. Open barrels and chests. Recording skips Ender chests. Right-click glowstone. Each new spot is saved immediately, even outside a room. The recording panel tracks the number added.
 3. At a doorway, press **H**. Your current position becomes the entrance to a new Detailed room. Record the containers and glowstone inside. Press **H** again to end the room. Recording continues for the rest of the route.
 4. To add spots to an existing room during recording, use **J → Rooms → REC** on its row. Reopening an unassigned container or right-clicking an unassigned glowstone spot while recording a room adds that spot to the room. Already grouped spots stay where they are.
-5. Close the container and press **J → Stop**. Rename a room via **Rooms → Edit**. Use **Start** to begin a manual run, **Resume** to continue, or **New run** after finishing. For Frost, Copper Dungeon and the four chest routes in Chaosphere, open any recorded chest to start. For Pale Cave, walk into the start zone.
+5. Close the container and press **J → Stop**. Rename a room via **Rooms → Edit**. Use **Start** to begin a manual run, **Resume** to continue, or **New run** after finishing. For Snowy Land, Copper Dungeon and the four chest routes in Chaosphere, open any recorded chest to start. For Pale Cave, walk into the start zone.
 
 The mod looks for a standard chest inventory within about three seconds of clicking a barrel or chest. It records double chests once, regardless of which half you open. Reopening a saved barrel leaves one entry. For a server object that opens a different interface, use **J → Advanced → + Spot**. The client checks synchronized contents and watches for inventory gains. It cannot verify the server’s loot ownership.
 

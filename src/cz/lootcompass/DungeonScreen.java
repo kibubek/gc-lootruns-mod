@@ -37,7 +37,7 @@ final class DungeonScreen extends Screen {
         x=(width-w)/2;
         y=(height-HEIGHT)/2;
         witherTab=addRenderableWidget(new CompassButton("Wither Dungeon",x,y,w/2-2,20,()->select(false)));
-        bridgesTab=addRenderableWidget(new CompassButton("Blazing Bridges",x+w/2+2,y,w-w/2-2,20,()->select(true)));
+        bridgesTab=addRenderableWidget(new CompassButton("Blaze Bridges",x+w/2+2,y,w-w/2-2,20,()->select(true)));
         var records=mod.bossHistory();
         bossLoot=addRenderableWidget(new CompassButton("Boss loot",x,y+HEIGHT-20,78,20,()->{
             if (!records.isEmpty()) minecraft.gui.setScreen(new BossLootScreen(mod,this,records,0));
@@ -56,8 +56,9 @@ final class DungeonScreen extends Screen {
         refreshStatus();
     }
     private void refreshStatus() {
-        notes=mod.dungeonStatus(bridges?FieldNotes.BRIDGES:FieldNotes.WITHER);
-        status=mod.allRouteStatuses().get(bridges?"Blazing Bridges":"Wither Dungeon");
+        String id=bridges?FieldNotes.BRIDGES:FieldNotes.WITHER;
+        notes=mod.dungeonStatus(id);
+        status=mod.dungeonAvailability(id);
         refreshTicks=20;
     }
     @Override public void tick() {

@@ -33,7 +33,7 @@ final class TrackerLog {
     }
     void idle() {
         if (enabled && !waiting) {
-            output.accept("Scan paused. Waiting for GateCraft Inferno or Frost. Event announcements remain global.");
+            output.accept("Scan paused. Waiting for GateCraft Inferno or Snowy Land. Event announcements remain global.");
             waiting=true;
         }
     }

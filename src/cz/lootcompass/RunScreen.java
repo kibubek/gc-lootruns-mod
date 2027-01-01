@@ -196,7 +196,7 @@ final class RunScreen extends Screen {
             case "minecraft:world_inferno_2" -> "Inferno";
             case "minecraft:world_chaos" -> "Chaosphere";
             case "minecraft:world_mines" -> "Mining";
-            case Frost.WORLD -> "Frost";
+            case Frost.WORLD -> "Snowy Land";
             case "minecraft:overworld" -> "Overworld";
             case "minecraft:the_nether" -> "Nether";
             case "minecraft:the_end" -> "The End";
@@ -368,7 +368,7 @@ final class RunScreen extends Screen {
         label("Dungeon status",2,h-35,LIGHT);
         int half=(w-details-4)/2;
         btn("Wither Dungeon",details,h-40,half,()->minecraft.gui.setScreen(new DungeonScreen(mod,this,FieldNotes.WITHER)));
-        btn("Blazing Bridges",details+half+4,h-40,w-details-half-4,()->minecraft.gui.setScreen(new DungeonScreen(mod,this,FieldNotes.BRIDGES)));
+        btn("Blaze Bridges",details+half+4,h-40,w-details-half-4,()->minecraft.gui.setScreen(new DungeonScreen(mod,this,FieldNotes.BRIDGES)));
         int col=(w-12)/4;
         btn("Routes",0,h-18,col,this::playerHome);
         btn("History",col+4,h-18,col,this::openHistory);

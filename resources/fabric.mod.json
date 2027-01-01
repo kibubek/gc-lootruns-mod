@@ -5,7 +5,7 @@
   "license": "MIT",
   "icon": "assets/lootcompass/icon.png",
   "name": "Loot Compass",
-  "description": "Track GateCraft loot across Inferno, Chaosphere, Mining and Frost with 3D navigation, shared respawn timers and dungeon observations.",
+  "description": "Track GateCraft loot across Inferno, Chaosphere, Mining and Snowy Land with 3D navigation, shared respawn timers and dungeon observations.",
   "environment": "client",
   "mixins": ["lootcompass.mixins.json"],
   "entrypoints": { "client": ["cz.lootcompass.Platform"] },

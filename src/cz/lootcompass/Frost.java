@@ -66,7 +66,7 @@ final class Frost {
         if (spawn!=null) {
             pending=spawn;
             use(null);
-            log.event("Frost announcement "+spawn.type+" at "+spawn.x+", "+spawn.y+", "+spawn.z);
+            log.event("Snowy Land announcement "+spawn.type+" at "+spawn.x+", "+spawn.y+", "+spawn.z);
         } else if (reward(line,active,frostPlayer)) record("defeated",null);
     }
     void disconnect() {
@@ -111,7 +111,7 @@ final class Frost {
                 sending=true;
                 nextUpload=now+5000;
                 community.frost(message).thenAcceptAsync(state->{
-                    log.result("frost announcement",state);
+                    log.result("Snowy Land announcement",state);
                     if (generation!=token) return;
                     sending=false;
                     if ("observed".equals(state) || "conflict".equals(state)) {
@@ -153,9 +153,9 @@ final class Frost {
         int token=generation;
         sending=true;
         nextUpload=now+2500;
-        log.event("Frost check "+active.type+" "+(signal==null?batch.size()+" copper chests":signal));
+        log.event("Snowy Land check "+active.type+" "+(signal==null?batch.size()+" copper chests":signal));
         community.frost(check).thenAcceptAsync(state->{
-            log.result("frost check",state);
+            log.result("Snowy Land check",state);
             if (generation!=token) return;
             sending=false;
             if ("conflict".equals(state)) {

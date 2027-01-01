@@ -1,13 +1,13 @@
 # Loot Compass 1.6.12
 
-- **Frost** adds Pillager Village (9 chests), Pillager Tree (4) and Christmas Village Tree (4). Open any chest on a route to start it. Each location has its own estimated one-hour reset, independent of the rotating event.
+- **Snowy Land** adds Pillager Village (9 chests), Pillager Tree (4) and Christmas Village Tree (4). Open any chest on a route to start it. Each location has its own estimated one-hour reset, independent of the rotating event.
 
-- **Frost events** show the latest Snowy Land announcement and its coordinates on the tracker. See sightings of Grandfather Elsa, Pine Monster and Saint Nicholas, confirmed boss defeats and checked copper chests at the Christmas Tree. Each new announcement replaces the previous event.
+- **Snowy Land events** show the latest Snowy Land announcement and its coordinates on the tracker. See sightings of Grandfather Elsa, Pine Monster and Saint Nicholas, confirmed boss defeats and checked copper chests at the Christmas Tree. Each new announcement replaces the previous event.
 - **Christmas Tree** shows **Partially looted** when players take some items and leave others. With **Share chest stats** enabled, the tracker shows the last observed items and quantities in each chest.
 - Read the bundled **Changelog** in **J → Updates**, including past versions, even offline.
 
 - **J → All worlds** shows the last shared observation alongside run starts and respawn timers. Hover over individual markers in either dungeon tab for the exact local time and age. An asterisk marks older observations.
-- **Blazing Bridges** keeps the last reading per spot for two hours. Bedrock warnings and shared block scans have separate timestamps. Entering a loaded preset spot during a run records bedrock even between passive scans.
+- **Blaze Bridges** keeps the last reading per spot for two hours. Bedrock warnings and shared block scans have separate timestamps. Entering a loaded preset spot during a run records bedrock even between passive scans.
 - **Wither Dungeon** keeps observations for one hour and the final boss for four hours. A confirmed reset clears outdated progress. Older readings cannot start a timer or repeat a chat announcement.
 
 ## 1.6.11
@@ -19,7 +19,7 @@ For Minecraft Java 26.3 with Java 25. Install one build for your loader. Fabric 
 - Open **J → Settings → Edit HUD** to drag and resize panels over the game. Split the arrow, target and room progress or move them together. Quick room prompts and the recording panel have their own previews. Existing HUD positions are preserved.
 - Enter any saved start zone to begin a fresh run, even with another route selected in **J**. If multiple entrances overlap, the selected matching route takes priority. Another route's entrance cannot interrupt a run. Chest starts still work from any recorded chest on supported routes.
 - Wither Dungeon starts at `56, 14, 169` and finishes at `288, 14, 261`. Recognized routes with a missing start receive it once. Custom starts, progress and previous reports stay in place.
-- Blazing Bridges starts and finishes at `13, 48, -246`. Leave the zone and return to finish. Existing routes receive both points once if neither was set.
+- Blaze Bridges starts and finishes at `13, 48, -246`. Leave the zone and return to finish. Existing routes receive both points once if neither was set.
 - The Wither screen and tracker show the lava pool at `60, 8, 173`. A dry pool refilling within five minutes suggests an encounter reset. The tracker hides older open gates, miniboss defeats and lever progress. The chest and boss timers stay independent.
 - Open a dungeon by name on the web to browse its loot inventory. Select a slot for exact quantities behind short counts such as **2k**.
 
@@ -27,9 +27,9 @@ For Minecraft Java 26.3 with Java 25. Install one build for your loader. Fabric 
 
 For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or Forge.
 
-- **J** opens **All worlds** in the GateCraft Overworld, with respawn estimates and separate **Blazing Bridges** and **Wither Dungeon** tabs. Use **Routes** to return to the route list. Menus use Minecraft's own button and checkbox sprites.
+- **J** opens **All worlds** in the GateCraft Overworld, with respawn estimates and separate **Blaze Bridges** and **Wither Dungeon** tabs. Use **Routes** to return to the route list. Menus use Minecraft's own button and checkbox sprites.
 - Inferno scans now run every 40 client ticks (about two seconds). Only chunks in the client cache count. Unloaded areas no longer look like open gates.
-- Blazing Bridges tracks glowstone and bedrock at the 20 preset blocks in loaded chunks. A new sighting can announce returning glowstone. Pickup timers remain separate.
+- Blaze Bridges tracks glowstone and bedrock at the 20 preset blocks in loaded chunks. A new sighting can announce returning glowstone. Pickup timers remain separate.
 - Wither Dungeon tracks both entry bosses, four levers, the arena barrier, the loot gate and all three known Wither Boss phases. Hover over a lever for its position. The boss chest is optional and its detected coordinates stay local.
 - A confirmed quest kill or an observed loot gate opening as the Furious boss disappears starts a separate four-hour estimate. Arriving at an already open gate leaves the kill time unknown.
 - On GateCraft the mod always sends anonymous dungeon sightings, including outside a run. Run publishing, item details and chest statistics keep their separate settings.
@@ -55,11 +55,11 @@ For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or F
 
 - Changing dimensions ends an active run early and saves the original route's report. Pause before leaving to keep a run resumable.
 - Wither Dungeon now has 108 active spots. Chest 12 is removed, Chest 11 stays, and Chest 101 is temporarily disabled. Older reports keep their original numbers.
-- Blazing Bridges and Wither Dungeon show anonymous start notices for up to two minutes on the tracker, in the route menu and in local chat. A start never changes the reset timer. Chaosphere starts stay private.
+- Blaze Bridges and Wither Dungeon show anonymous start notices for up to two minutes on the tracker, in the route menu and in local chat. A start never changes the reset timer. Chaosphere starts stay private.
 
 ## 1.6.7
 
-- Fixed missing Blazing Bridges loot when drops land on the ground and you collect them later. Multiple stacks from one glowstone can now arrive separately.
+- Fixed missing Blaze Bridges loot when drops land on the ground and you collect them later. Multiple stacks from one glowstone can now arrive separately.
 - The mod matches newly dropped items to your own pickups and inventory gains. The first matched pickup starts the spot’s two-hour reset estimate.
 - The in-game report shows how many preset spots contributed loot. Existing sharing preferences stay in place. Earlier reports remain unchanged.
 
@@ -75,7 +75,7 @@ For Minecraft Java 26.3 with Java 25. Choose one build for Fabric, NeoForge or F
 
 - Chaos Maze now has 45 unique chests. Chest 14 moves to the correct side of the map and two new chests join the route. Open any of the 45 to start.
 - The original complete preset upgrades once. Previous reports keep their original chest numbers. Finish a paused 43-chest run before updating, as it cannot be resumed on the new layout.
-- The tracker estimates two hours for Blazing Bridges and one hour for every other active dungeon. Long countdowns now show hours, minutes and seconds.
+- The tracker estimates two hours for Blaze Bridges and one hour for every other active dungeon. Long countdowns now show hours, minutes and seconds.
 - CurseForge builds open the CurseForge files page for updates and start with **Ask each run** selected. GitHub builds keep the optional install-on-exit flow. Existing sharing preferences stay in place.
 
 ## 1.6.4

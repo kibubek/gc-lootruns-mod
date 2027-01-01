@@ -185,7 +185,7 @@ final class Community {
                     !StartNotices.recent(d.id,d.startedAt,serverNow,d.state)) {
                 boolean glow=view.seenCount("glowstone")>0,rock=view.seenCount("bedrock")>0;
                 label=glow && rock?"Mixed sightings":glow?"Glowstone seen":"Bedrock seen";
-                detail="Last known blocks. Open Blazing Bridges for individual times.";
+                detail="Last known blocks. Open Blaze Bridges for individual times.";
                 color=0xffffdd88;
             }
             if (!summary.isEmpty()) detail=summary+"\n"+detail;
@@ -362,7 +362,7 @@ final class Community {
         if (!enabled() || polling || System.currentTimeMillis()<nextPoll) return;
         polling=true;
         nextPoll=System.currentTimeMillis()+30000;
-        client.sendAsync(request("v1/status?include=pending&history=1").GET().build(),HttpResponse.BodyHandlers.ofString())
+        client.sendAsync(request("v1/status?include=pending&history=1&names=2").GET().build(),HttpResponse.BodyHandlers.ofString())
             .thenApply(r->r.statusCode()==200?JSON.fromJson(r.body(),Status.class):null)
             .whenCompleteAsync((status,error)->{
                 polling=false;
@@ -383,9 +383,9 @@ final class Community {
                                 && after.at()>before.at() && after.fresh(status.now)) returned++;
                     }
                     long at=current.returnedAt()==null?0:current.returnedAt();
-                    if (returned>0) announce.accept("Blazing Bridges • Glowstone is back at "+returned+(returned==1?" spot.":" spots."));
+                    if (returned>0) announce.accept("Blaze Bridges • Glowstone is back at "+returned+(returned==1?" spot.":" spots."));
                     else if (at>lastReturn && at<=status.now && status.now-at<=90_000)
-                        announce.accept("Blazing Bridges • A player spotted glowstone returning.");
+                        announce.accept("Blaze Bridges • A player spotted glowstone returning.");
                 }
                 if (current!=null && current.returnedAt()!=null) lastReturn=Math.max(lastReturn,current.returnedAt());
                 for (Dungeon d:status.dungeons) {

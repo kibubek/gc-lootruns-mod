@@ -181,7 +181,7 @@ final class DungeonScout implements ClientboundBossEventPacket.Handler {
         }
         boolean upload=community.supportsObservations();
         if (verbose) {
-            log.scan("Blazing Bridges loaded="+loadedLights+"/"+lights.size()+" glowstone="+glow+" bedrock="+rock
+            log.scan("Blaze Bridges loaded="+loadedLights+"/"+lights.size()+" glowstone="+glow+" bedrock="+rock
                     +" | Wither Dungeon blocks="+new TreeMap<>(blocks)
                     +(inside?" mobs="+recognized+" unmatchedNames="+unmatched:" mobs=outside")
                     +" recentBoss="+Objects.toString(wither.value("boss",now),"unknown")

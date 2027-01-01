@@ -10,7 +10,7 @@ displayName="Loot Compass"
 displayURL="https://github.com/kibubek/gc-lootruns-mod"
 logoFile="assets/lootcompass/icon.png"
 displayTest="IGNORE_ALL_VERSION"
-description="Track GateCraft loot across Inferno, Chaosphere, Mining and Frost with 3D navigation, shared respawn timers and dungeon observations."
+description="Track GateCraft loot across Inferno, Chaosphere, Mining and Snowy Land with 3D navigation, shared respawn timers and dungeon observations."
 
 [[dependencies.lootcompass]]
 modId="forge"
